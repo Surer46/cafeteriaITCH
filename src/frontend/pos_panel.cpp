@@ -1,5 +1,7 @@
 #include "src/frontend/pos_panel.hpp"
 #include "src/frontend/checkout_dialog.hpp"
+#include "src/frontend/checkout_flow.hpp"
+#include "src/frontend/cart_summary_card.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include "src/frontend/ticket_history_dialog.hpp"
 #include "src/frontend/theme.hpp"
@@ -299,83 +301,13 @@ void PosPanel::setup_ui() {
     // =========================================================================
     // Columna Derecha: CUENTA ACTUAL (Tarjeta blanca Cupertino)
     // =========================================================================
-    auto* account_card = new CardPanel(this);
-    const int card_w = FromDIP(touch ? 295 : 285);
-    account_card->SetMinSize(wxSize(card_w, -1));
-    account_card->SetMaxSize(wxSize(card_w, -1));
-
-    auto* acc_sizer = new wxBoxSizer(wxVERTICAL);
-    const int pad_lr = FromDIP(touch ? 18 : 16);
-
-    auto* acc_title = new wxStaticText(account_card, wxID_ANY, wxT("CUENTA ACTUAL"));
-    acc_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
-    acc_title->SetForegroundColour(Theme::ColorText);
-    acc_sizer->Add(acc_title, 0, wxALL, pad_lr);
-
-    lbl_shift_status_ = new wxStaticText(account_card, wxID_ANY, wxT("Turno: Verificando..."));
-    lbl_shift_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
-    lbl_shift_status_->SetForegroundColour(Theme::ColorTextMuted);
-    acc_sizer->Add(lbl_shift_status_, 0, wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-
-    lbl_items_count_ = new wxStaticText(account_card, wxID_ANY, wxT("0 artículos en carrito"));
-    lbl_items_count_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-    lbl_items_count_->SetForegroundColour(Theme::ColorTextSecondary);
-    acc_sizer->Add(lbl_items_count_, 0, wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-
-    acc_sizer->Add(new wxStaticLine(account_card, wxID_ANY), 0, wxEXPAND | wxLEFT | wxRIGHT, pad_lr);
-    acc_sizer->AddSpacer(FromDIP(touch ? 16 : 12));
-
-    auto make_summary_row = [&](const wxString& label, wxStaticText** out_val, bool is_total = false, wxStaticText** out_cap = nullptr) {
-        auto* row = new wxBoxSizer(wxHORIZONTAL);
-        auto* l = new wxStaticText(account_card, wxID_ANY, label);
-        auto* v = new wxStaticText(account_card, wxID_ANY, wxT("$0.00"), wxDefaultPosition, wxDefaultSize, wxALIGN_RIGHT);
-        *out_val = v;
-        if (out_cap) {
-            *out_cap = l;
-        }
-
-        if (is_total) {
-            l->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
-            l->SetForegroundColour(Theme::ColorText);
-            v->SetFont(Theme::get_font_hero(wxFONTWEIGHT_BOLD));
-            v->SetForegroundColour(Theme::ColorBrand);
-        } else {
-            l->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-            l->SetForegroundColour(Theme::ColorTextSecondary);
-            v->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-            v->SetForegroundColour(Theme::ColorText);
-        }
-        row->Add(l, 0, wxALIGN_CENTER_VERTICAL);
-        row->AddStretchSpacer(1);
-        row->Add(v, 0, wxALIGN_CENTER_VERTICAL);
-        return row;
-    };
-
-    acc_sizer->Add(make_summary_row(wxT("Subtotal:"), &lbl_subtotal_val_), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-    acc_sizer->Add(make_summary_row(wxT("Descuento:"), &lbl_discount_val_, false, &lbl_discount_caption_), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-    lbl_discount_caption_->Hide();
-    lbl_discount_val_->Hide();
-    acc_sizer->Add(make_summary_row(wxT("TOTAL:"), &lbl_total_val_, true), 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-
-    // Botón Cobrar (verde éxito Cupertino #166534 con receipt_long)
-    const int checkout_h = touch ? 60 : 50;
-    btn_checkout_ = new wxButton(account_card, wxID_ANY, wxT("Cobrar"));
-    Theme::style_button_success(btn_checkout_, checkout_h);
-    Theme::setup_button_icon(btn_checkout_, "receipt_long", wxSize(touch ? 26 : 22, touch ? 26 : 22), Theme::ColorSurface);
-    Theme::ensure_button_min_size(btn_checkout_, -1, checkout_h);
-    acc_sizer->Add(btn_checkout_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-
-    // Botón Cancelar Pedido (separado y distinguido de quitar línea)
-    const int cancel_h = touch ? 48 : 36;
-    btn_cancel_order_ = new wxButton(account_card, wxID_ANY, wxT("Cancelar pedido"));
-    Theme::style_button_secondary(btn_cancel_order_, cancel_h);
-    Theme::setup_button_icon(btn_cancel_order_, "cancel", wxSize(touch ? 18 : 16, touch ? 18 : 16), Theme::ColorTextSecondary);
-    Theme::ensure_button_min_size(btn_cancel_order_, -1, cancel_h);
-    btn_cancel_order_->SetToolTip(wxT("Vaciar el carrito actual sin cobrar"));
-    acc_sizer->Add(btn_cancel_order_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad_lr);
-
-    acc_sizer->AddStretchSpacer(1);
-    account_card->SetSizer(acc_sizer);
+    // T18: la tarjeta «CUENTA ACTUAL» es la misma que usa el Catálogo visual (cart_summary_card).
+    summary_card_ = new CartSummaryCard(this, false);
+    auto* account_card = summary_card_;
+    lbl_shift_status_ = summary_card_->shift_label();
+    lbl_total_val_ = summary_card_->total_label();
+    btn_checkout_ = summary_card_->checkout_button();
+    btn_cancel_order_ = summary_card_->cancel_button();
 
     main_sizer->Add(account_card, 0, wxEXPAND);
 
@@ -710,19 +642,7 @@ void PosPanel::on_more_actions(wxCommandEvent&) {
 }
 
 void PosPanel::update_shift_display() {
-    if (!services_.shift_service) return;
-
-    auto shift_res = services_.shift_service->get_current_shift();
-    if (shift_res.is_success()) {
-        lbl_shift_status_->SetLabel(wxString::Format(
-            wxT("Turno activo: %s"),
-            wxString::FromUTF8(shift_res.value().register_name.c_str())
-        ));
-        lbl_shift_status_->SetForegroundColour(wxColour(34, 150, 70));
-    } else {
-        lbl_shift_status_->SetLabel(wxT("Caja Principal · Cerrada"));
-        lbl_shift_status_->SetForegroundColour(wxColour(180, 20, 30));
-    }
+    summary_card_->update_shift(services_);
 }
 
 void PosPanel::load_catalog_products(const std::string& query) {
@@ -825,23 +745,7 @@ void PosPanel::refresh_cart() {
     }
     update_list_column_widths();
 
-    const bool has_discount = cart.discount.cents() > 0;
-    lbl_items_count_->SetLabel(wxString::Format(wxT("%lld artículos en carrito"), cart.total_items));
-    lbl_subtotal_val_->SetLabel(wxString::FromUTF8(cart.subtotal.to_string().c_str()));
-    if (has_discount) {
-        lbl_discount_val_->SetLabel(wxString::Format(wxT("-%s"), wxString::FromUTF8(cart.discount.to_string().c_str())));
-        lbl_discount_val_->SetForegroundColour(Theme::ColorSuccess);
-    }
-    if (lbl_discount_caption_) lbl_discount_caption_->Show(has_discount);
-    lbl_discount_val_->Show(has_discount);
-    lbl_total_val_->SetLabel(wxString::FromUTF8(cart.total.to_string().c_str()));
-
-    lbl_subtotal_val_->InvalidateBestSize();
-    lbl_discount_val_->InvalidateBestSize();
-    lbl_total_val_->InvalidateBestSize();
-    if (lbl_subtotal_val_->GetParent()) {
-        lbl_subtotal_val_->GetParent()->Layout();
-    }
+    summary_card_->update(cart);
     Layout();
 
     update_contextual_actions();
@@ -997,136 +901,21 @@ void PosPanel::on_item_activated(wxListEvent&) {
 }
 
 void PosPanel::on_cancel_order(wxCommandEvent&) {
-    if (current_cart_items_.empty()) {
-        wxMessageBox(wxT("El carrito ya está vacío."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
-        return;
+    if (run_cancel_order(this, services_, active_idempotency_key_)) {
+        refresh_cart();
     }
-
-    int ans = wxMessageBox(
-        wxT("¿Deseas cancelar y vaciar la orden actual sin cobrar?"),
-        wxT("Confirmar Cancelación de Pedido"),
-        wxYES_NO | wxICON_QUESTION,
-        this
-    );
-    if (ans != wxYES) return;
-
-    auto res = services_.cart_service->clear_cart();
-    if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al cancelar orden: %s"), wxString::FromUTF8(res.error_message().c_str())),
-            wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
-        );
-        return;
-    }
-
-    active_idempotency_key_.clear();
-    refresh_cart();
 }
 
 void PosPanel::on_checkout(wxCommandEvent&) {
-    if (current_cart_items_.empty()) {
-        wxMessageBox(wxT("No hay artículos en el carrito para cobrar."), wxT("Carrito Vacío"), wxOK | wxICON_WARNING, this);
-        return;
+    // T18: el cobro es el mismo flujo que usa el Catálogo visual (checkout_flow).
+    const auto outcome = run_checkout(this, services_, active_idempotency_key_, [this](bool busy) {
+        btn_checkout_->Enable(!busy);
+    });
+    if (outcome == CheckoutOutcome::NoShift) {
+        update_shift_display();
+    } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict) {
+        refresh_cart();
     }
-
-    // 1. Revalidar turno activo antes de abrir el diálogo de cobro
-    if (services_.shift_service) {
-        auto shift_res = services_.shift_service->get_current_shift();
-        if (!shift_res.is_success()) {
-            wxMessageBox(
-                wxT("No hay un turno de caja abierto para registrar ventas.\n"
-                    "Debe abrir un turno primero desde 'Caja y Reportes > Caja y turnos'."),
-                wxT("Turno Cerrado"),
-                wxOK | wxICON_WARNING,
-                this
-            );
-            update_shift_display();
-            return;
-        }
-    }
-
-    auto cart_res = services_.cart_service->get_cart();
-    if (!cart_res.is_success()) return;
-
-    contracts::Money total = cart_res.value().total;
-    contracts::Money discount = cart_res.value().discount;
-
-    CheckoutDialog dlg(this, total, discount, services_.sale_service);
-    if (dlg.ShowModal() != wxID_OK) {
-        return;
-    }
-
-    // 2. Clave de idempotencia estable para este cobro
-    if (active_idempotency_key_.empty()) {
-        auto now_ms = std::chrono::duration_cast<std::chrono::milliseconds>(
-            std::chrono::system_clock::now().time_since_epoch()).count();
-        active_idempotency_key_ = "pos-sale-" + std::to_string(now_ms);
-    }
-
-    // 3. Bloquear botón Cobrar para impedir dobles clics
-    btn_checkout_->Enable(false);
-
-    auto sale_res = services_.sale_service->confirm_sale(
-        dlg.get_payment_method(),
-        dlg.get_cash_received(),
-        active_idempotency_key_
-    );
-
-    btn_checkout_->Enable(true);
-
-    if (!sale_res.is_success()) {
-        if (sale_res.error_code() == contracts::ErrorCode::Conflict) {
-            active_idempotency_key_.clear();
-            refresh_cart();
-            wxMessageBox(
-                wxString::FromUTF8(sale_res.error_message().c_str()),
-                wxT("Promociones Actualizadas"),
-                wxOK | wxICON_WARNING,
-                this
-            );
-            return;
-        }
-        wxMessageBox(
-            wxString::Format(wxT("Error al confirmar venta: %s"), wxString::FromUTF8(sale_res.error_message().c_str())),
-            wxT("Fallo al Cobrar"),
-            wxOK | wxICON_ERROR,
-            this
-        );
-        return;
-    }
-
-    // Cobro exitoso: reiniciar la clave de idempotencia
-    active_idempotency_key_.clear();
-
-    const auto& conf = sale_res.value();
-
-    // Obtener ticket inmutable de la venta confirmada
-    auto ticket_res = services_.sale_service->get_ticket(conf.folio);
-    if (ticket_res.is_success()) {
-        contracts::PrinterStationConfig print_cfg;
-        if (services_.print_config_service) {
-            auto cfg_res = services_.print_config_service->get_station_config();
-            if (cfg_res.is_success()) {
-                print_cfg = cfg_res.value();
-            }
-        }
-        TicketPrintDialog print_dlg(this, ticket_res.value(), print_cfg);
-        print_dlg.ShowModal();
-    } else {
-        wxMessageBox(
-            wxString::Format(wxT("¡Venta confirmada exitosamente con Folio %s!\nTotal: %s\nCambio: %s"),
-                wxString::FromUTF8(conf.folio.c_str()),
-                wxString::FromUTF8(conf.total.to_string().c_str()),
-                wxString::FromUTF8(conf.change.to_string().c_str())),
-            wxT("Venta Registrada"),
-            wxOK | wxICON_INFORMATION,
-            this
-        );
-    }
-
-    refresh_cart();
 }
 
 } // namespace app::frontend

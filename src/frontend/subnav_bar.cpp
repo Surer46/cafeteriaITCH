@@ -65,9 +65,10 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
     set_section(SectionId::PointOfSale);
 }
 
-void SubnavBar::set_section(SectionId section, bool can_view_dev_server) {
+void SubnavBar::set_section(SectionId section, bool can_view_dev_server, bool can_use_visual_catalog) {
     current_section_ = section;
     can_view_dev_server_ = can_view_dev_server;
+    can_use_visual_catalog_ = can_use_visual_catalog;
     rebuild_buttons();
 }
 
@@ -79,7 +80,10 @@ void SubnavBar::rebuild_buttons() {
     std::vector<std::string> sub_names;
     switch (current_section_) {
         case SectionId::PointOfSale:
-            sub_names = {"Venta", "Catálogo visual"};
+            sub_names = {"Venta"};
+            if (can_use_visual_catalog_) {
+                sub_names.push_back("Catálogo visual");
+            }
             break;
         case SectionId::Inventory:
             sub_names = {"Existencias", "Reabastecimiento", "Productos y recetas",

@@ -184,11 +184,25 @@ def wait_until(pred, timeout=4.0, desc="condición"):
     raise AssertionError(f"Tiempo agotado esperando: {desc}")
 
 
-def bring_foreground(hwnd):
+HWND_TOPMOST = ctypes.c_void_p(-1)
+HWND_NOTOPMOST = ctypes.c_void_p(-2)
+SWP_NOSIZE = 0x0001
+SWP_NOMOVE = 0x0002
+SWP_NOACTIVATE = 0x0010
+
+
+def bring_foreground(hwnd, attempts=6):
+    """Pone la ventana del propio programa al frente y lo VERIFICA con GetForegroundWindow (reintenta).
+
+    Primero SetForegroundWindow con AttachThreadInput; si otra aplicación (por ejemplo la de Claude) sigue al frente,
+    sube el orden Z de la propia ventana con TOPMOST y de vuelta a NOTOPMOST. No envía teclas sintéticas (llegarían a
+    la ventana que esté al frente, que puede ser otra aplicación del usuario)."""
     if user32.IsIconic(hwnd):
         user32.ShowWindow(hwnd, SW_RESTORE)
-    fg = user32.GetForegroundWindow()
-    if fg != hwnd:
+    for attempt in range(attempts):
+        fg = user32.GetForegroundWindow()
+        if fg == hwnd:
+            break
         cur_tid = kernel32.GetCurrentThreadId()
         fg_tid = user32.GetWindowThreadProcessId(fg, None) if fg else 0
         if fg_tid and fg_tid != cur_tid:
@@ -197,6 +211,11 @@ def bring_foreground(hwnd):
             user32.AttachThreadInput(cur_tid, fg_tid, False)
         else:
             user32.SetForegroundWindow(hwnd)
+        if user32.GetForegroundWindow() != hwnd and attempt >= 1:
+            flags = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE
+            user32.SetWindowPos(hwnd, HWND_TOPMOST, 0, 0, 0, 0, flags)
+            user32.SetWindowPos(hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, flags)
+        time.sleep(0.08 * (attempt + 1))
     time.sleep(0.05)
 
 
@@ -429,6 +448,7 @@ def run_t5_suite(exe_path, build_label):
             post_click_button(btn_checkout)
             hwnd_chk, _ = wait_for_window(proc.pid, "Cobro de Venta", timeout=6.0)
             time.sleep(0.25)
+            bring_foreground(hwnd_chk)   # al frente y verificado antes de comprobar quién queda encima
             chk_rc = get_rect(hwnd_chk)
             assert (
                 chk_rc[0] >= mon_rc[0] and chk_rc[1] >= mon_rc[1]
