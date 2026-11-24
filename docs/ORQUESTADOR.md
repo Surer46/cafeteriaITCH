@@ -169,6 +169,21 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **Pausa del 2026-11-23, noche (retomar aquí):**
+  - **`main` en `90795cd`** (más este registro), con T16f y T18 integrados y verificados (CTest 23/23, 18 pruebas GUI). Lleva 12 commits sin subir a GitHub; en la próxima subida, actualizar el README (el Catálogo visual ya no es marcador).
+  - **T19 (Neon):** su plan ya está escrito en `Prompts/plan-2026-11-23-T19-neon.md` (sin commitear, hora de inicio 22:33) y falta revisarlo y responderlo.
+  - **B19 (Claude Code Terminal):** sección 1 de `prompts-para-pegar.md`. Hay que pegarla o comprobar si ya entregó su plan, y responderlo.
+  - **Pendientes del usuario:**
+    - Interpretación de los descuentos manuales.
+    - CFDI o autofactura.
+    - Proveedor de nube y cifrado.
+    - Ficha de la PC de caja y modelo de impresora.
+    - Claves de firma, prueba con UAC y pasada al 100 %.
+  - **Reanudar:**
+    - AntiGravity (Neon): `agy --conversation=564aa917-e6e5-473d-81d8-ddfb503cba5c`, en `C:\Cafeteria_ITCH\cafeteriaITCH`.
+    - Claude Code Terminal: `claude --resume 26192e61-ffdd-4be3-abd0-3a95f0fe470f`, en `C:\Cafeteria_ITCH\Cafeteria_ITCH_backend`.
+    - Orquestador: conversación `6fbbf53f-3bf2-4bac-8571-90797a3e1b3e` (Claude, app de escritorio).
+  - **Copia de las conversaciones** en `C:\Cafeteria_ITCH\respaldo-conversaciones\2026-11-23\`.
 - **T16f y T18 aceptados (2026-11-23)**: historial de cortes verificado con datos; Catálogo visual integrado (`b092192`) con cobro compartido. Main verificado: CTest 23/23 y 18 pruebas GUI. Siguientes, en paralelo: B19 (Claude Code Terminal, lista de compras en la térmica) y T19 (Neon en High, navegación y botones frecuentes en cuadros para Táctil, con los pendientes de T18).
 - **Pausa del 2026-11-23 (madrugada)**: T16e y T17b aceptados e integrados (`2027584`, `e922de5`); main verificado: CTest 23/23 y 21 pruebas GUI. I7 queda sin excepciones en la prueba de pantalla completa. Siguiente: T16f (historial de cortes medido con datos; la prueba dependía del día de la semana) para Neon en Medium. Después: pasada al 100 % de escala, revisión humana y datos de la PC de caja. Reanudar: `agy --conversation=564aa917-e6e5-473d-81d8-ddfb503cba5c` en la copia principal y `claude --resume 26192e61-ffdd-4be3-abd0-3a95f0fe470f` en el worktree del backend.
 - **T16e y T17b aceptados (2026-11-23)**: Nombre entero en Promociones; Caja y Bitácora con márgenes de 16 y textos envueltos; 8 pantallas terminadas; test_f7 mide solo lo visible (autorizado). T17b: cobro Táctil sin franja vacía y reembolso en 583 de alto.
