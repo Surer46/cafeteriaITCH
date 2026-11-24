@@ -11,6 +11,8 @@
 
 namespace app::frontend {
 
+class CartSummaryCard;
+
 class PosPanel : public wxPanel {
 public:
     PosPanel(
@@ -65,10 +67,7 @@ private:
     wxButton* btn_edit_notes_{nullptr};
     wxButton* btn_more_actions_{nullptr};
 
-    wxStaticText* lbl_items_count_{nullptr};
-    wxStaticText* lbl_subtotal_val_{nullptr};
-    wxStaticText* lbl_discount_caption_{nullptr};
-    wxStaticText* lbl_discount_val_{nullptr};
+    CartSummaryCard* summary_card_{nullptr};
     wxStaticText* lbl_total_val_{nullptr};
     wxButton* btn_checkout_{nullptr};
     wxButton* btn_cancel_order_{nullptr};

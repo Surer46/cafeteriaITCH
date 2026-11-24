@@ -256,6 +256,12 @@ if(wxWidgets_FOUND)
         src/frontend/ticket_history_dialog.hpp
         src/frontend/pos_panel.cpp
         src/frontend/pos_panel.hpp
+        src/frontend/checkout_flow.cpp
+        src/frontend/checkout_flow.hpp
+        src/frontend/cart_summary_card.cpp
+        src/frontend/cart_summary_card.hpp
+        src/frontend/visual_catalog_panel.cpp
+        src/frontend/visual_catalog_panel.hpp
         src/frontend/cash_shift_panel.cpp
         src/frontend/cash_shift_panel.hpp
         src/frontend/reports_panel.cpp

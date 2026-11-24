@@ -7,6 +7,7 @@
 #include "src/frontend/backoffice_settings_panel.hpp"
 #include "src/frontend/update_notes_dialog.hpp"
 #include "src/frontend/pos_panel.hpp"
+#include "src/frontend/visual_catalog_panel.hpp"
 #include "src/frontend/cash_shift_panel.hpp"
 #include "src/frontend/reports_panel.hpp"
 #include "src/frontend/audit_log_panel.hpp"
@@ -149,7 +150,9 @@ void MainWindow::setup_ui() {
     root_sizer->Add(body_sizer, 1, wxEXPAND);
 
     bool is_dev = services_.account_service && services_.account_service->has_permission("backup.dev_config");
-    subnav_bar_->set_section(SectionId::PointOfSale, is_dev);
+    // T18: sin pos.visual_catalog la subsección «Catálogo visual» no aparece (el servicio también lo comprueba).
+    bool can_visual = services_.account_service && services_.account_service->has_permission("pos.visual_catalog");
+    subnav_bar_->set_section(SectionId::PointOfSale, is_dev, can_visual);
 
     SetSizer(root_sizer);
     update_content_view();
@@ -295,7 +298,8 @@ void MainWindow::schedule_profile_refresh() {
 void MainWindow::on_section_changed(SectionId section) {
     current_section_ = section;
     bool is_dev = services_.account_service && services_.account_service->has_permission("backup.dev_config");
-    subnav_bar_->set_section(section, is_dev);
+    bool can_visual = services_.account_service && services_.account_service->has_permission("pos.visual_catalog");
+    subnav_bar_->set_section(section, is_dev, can_visual);
     current_subsection_ = subnav_bar_->active_subsection();
     update_content_view();
 }
@@ -328,6 +332,8 @@ void MainWindow::update_content_view() {
 
     if (current_section_ == SectionId::PointOfSale && current_subsection_ == "Venta") {
         current_view_ = new PosPanel(content_container_, services_);
+    } else if (current_section_ == SectionId::PointOfSale && current_subsection_ == "Catálogo visual") {
+        current_view_ = new VisualCatalogPanel(content_container_, services_);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Existencias") {
         current_view_ = new InventoryStockPanel(
             content_container_, services_.inventory_service, services_.catalog_service, services_.account_service);
