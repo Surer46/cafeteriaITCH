@@ -902,10 +902,10 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Combos (teclado) | button | Guardar combo | 388.8x48.0 | OK
 
 === Dialogo Cobro (total=18, marcados=0) ===
-  Dialogo Cobro | switch/combo | comboBox | 380.0x48.0 | OK
-  Dialogo Cobro | edit | <edit> | 383.2x48.0 | OK
+  Dialogo Cobro | switch/combo | comboBox | 388.0x48.0 | OK
+  Dialogo Cobro | edit | <edit> | 388.0x48.0 | OK
   Dialogo Cobro | button | Cancelar | 110.4x48.0 | OK
-  Dialogo Cobro | button | Confirmar Venta | 281.6x48.0 | OK
+  Dialogo Cobro | button | Confirmar Venta | 297.6x48.0 | OK
   Dialogo Cobro | button | 0 | 136.0x64.0 | OK
   Dialogo Cobro | button | 1 | 64.0x64.0 | OK
   Dialogo Cobro | button | 2 | 64.0x64.0 | OK

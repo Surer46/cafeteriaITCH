@@ -9,7 +9,7 @@ Estandar | promociones          | SI | NO | 1662x1076 | 1614x1026 |  97.1% |  95
 Estandar | combos               | SI | NO | 1662x1076 | 1614x1026 |  97.1% |  95.4% |  92.6% |   48px( 2.9%) |   35px( 3.3%) |  84.8% |   16px |   16px | LV(807px,28f/2it,cols=100%,CLIP[Nombre(289>280),Partes(669>305)]); LV(97px,3f/2it,cols=100%,OK) | -
 Estandar | barra                | SI | NO | 1662x1076 | 1592x1006 |  95.8% |  93.5% |  89.6% |   48px( 2.9%) |   50px( 4.6%) |  94.1% |   16px |   16px | LV(406px,14f/8it,cols=100%,OK) | -
 Estandar | caja_corte           | SI | NO | 1662x1076 | 1612x1026 |  97.0% |  95.4% |  92.5% |   35px( 2.1%) |   50px( 4.6%) |  90.2% |   16px |   16px | LV(598px,21f/2it,cols=100%,OK) | -
-Estandar | caja_historial       | SI | NO | 1662x1076 | 1612x1026 |  97.0% |  95.4% |  92.5% |   35px( 2.1%) |   59px( 5.5%) |  89.8% |   16px |   16px | - | -
+Estandar | caja_historial       | SI | NO | 1662x1076 | 1614x1026 |  97.1% |  95.4% |  92.6% |   33px( 2.0%) |   59px( 5.5%) |  89.8% |   16px |   16px | LV(198px,7f/1it,cols=100%,OK); LV(230px,8f/2it,cols=100%,OK) | -
 Estandar | bitacora             | SI | NO | 1662x1076 | 1612x1026 |  97.0% |  95.4% |  92.5% |   35px( 2.1%) |   35px( 3.3%) |  86.6% |   16px |   22px | LV(657px,23f/3it,cols=100%,OK) | -
 Estandar | reportes             | SI | NO | 1662x1076 | 1594x1006 |  95.9% |  93.5% |  89.7% |   35px( 2.1%) |   35px( 3.3%) |  93.2% |   16px |   16px | LV(863px,30f/2it,cols=100%,OK) | -
 Estandar | usuarios             | SI | NO | 1662x1076 | 1598x1010 |  96.1% |  93.9% |  90.3% |   33px( 2.0%) |   33px( 3.1%) |  81.2% |   34px |   34px | LV(850px,30f/3it,cols=100%,OK) | -
@@ -26,7 +26,7 @@ Tactil   | promociones          | SI | NO | 1615x1044 | 1567x994  |  97.0% |  95
 Tactil   | combos               | SI | NO | 1615x1044 | 1567x994  |  97.0% |  95.2% |  92.4% |   48px( 3.0%) |   35px( 3.4%) |  82.0% |   16px |   16px | LV(722px,13f/2it,cols=100%,CLIP[Nombre(318>257),Partes(751>280)]); LV(120px,2f/2it,cols=100%,OK) | -
 Tactil   | barra                | SI | NO | 1615x1044 | 1545x974  |  95.7% |  93.3% |  89.3% |   50px( 3.1%) |   48px( 4.6%) |  94.0% |   16px |   16px | LV(374px,6f/8it,cols=100%,OK) | -
 Tactil   | caja_corte           | SI | NO | 1615x1044 | 1565x994  |  96.9% |  95.2% |  92.3% |   35px( 2.2%) |   50px( 4.8%) |  88.5% |   16px |   16px | LV(475px,8f/2it,cols=100%,OK) | -
-Tactil   | caja_historial       | SI | NO | 1615x1044 | 1565x994  |  96.9% |  95.2% |  92.3% |   35px( 2.2%) |   67px( 6.4%) |  88.1% |   16px |   16px | - | -
+Tactil   | caja_historial       | SI | NO | 1615x1044 | 1567x994  |  97.0% |  95.2% |  92.4% |   33px( 2.0%) |   67px( 6.4%) |  88.1% |   16px |   16px | LV(169px,3f/1it,cols=100%,OK); LV(154px,2f/2it,cols=100%,OK) | -
 Tactil   | bitacora             | SI | NO | 1615x1044 | 1565x994  |  96.9% |  95.2% |  92.3% |   35px( 2.2%) |   35px( 3.4%) |  84.0% |   16px |   24px | LV(545px,10f/4it,cols=100%,OK) | -
 Tactil   | reportes             | SI | NO | 1615x1044 | 1547x974  |  95.8% |  93.3% |  89.4% |   35px( 2.2%) |   35px( 3.4%) |  90.6% |   16px |   16px | LV(795px,14f/2it,cols=100%,OK) | -
 Tactil   | usuarios             | SI | NO | 1615x1044 | 1551x978  |  96.0% |  93.7% |  90.0% |   33px( 2.0%) |   33px( 3.2%) |  79.1% |   34px |   34px | LV(786px,14f/3it,cols=100%,OK) | -

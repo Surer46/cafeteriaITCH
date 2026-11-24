@@ -723,10 +723,15 @@ def measure_view(hwnd_main, img, win_rect, profile, screen_id, scale):
     }
 
 
+_SEEDED_DATES = {"today": None, "yesterday": None}
+
+
 def seed_rich_data(db_path):
     """Siembra datos deterministas suficientes para llenar todas las listas y pantallas."""
     today = datetime.date.today().strftime("%Y-%m-%d")
     yesterday = (datetime.date.today() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    _SEEDED_DATES["today"] = today
+    _SEEDED_DATES["yesterday"] = yesterday
     con = sqlite3.connect(db_path)
     cur = con.cursor()
 
@@ -1028,11 +1033,36 @@ def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
     on_screen("caja_corte")
 
     click_button_text(hwnd_main, "Cortes anteriores", exact=True)
-    click_button_text(hwnd_main, "Esta semana", exact=True)
+    hist_from = _SEEDED_DATES["yesterday"]
+    hist_to = _SEEDED_DATES["today"]
+    assert hist_from and hist_to, (
+        "caja_historial: no hay fechas sembradas en _SEEDED_DATES; ejecuta seed_rich_data antes de recorrer pantallas."
+    )
+    c_hist, _ = find_content_container(hwnd_main)
+    hist_edits = sorted(
+        [
+            (h, get_rect(h))
+            for (h, cls, _t) in enum_children(c_hist)
+            if cls.lower() == "edit" and user32.IsWindowVisible(h)
+        ],
+        key=lambda x: (x[1][1], x[1][0]),
+    )
+    assert len(hist_edits) >= 2, (
+        f"caja_historial: se esperaban campos Desde/Hasta visibles y solo se encontraron {len(hist_edits)}."
+    )
+    set_text(hist_edits[0][0], hist_from)
+    set_text(hist_edits[1][0], hist_to)
+    time.sleep(0.15)
     click_button_text(hwnd_main, "Buscar", exact=True)
-    lvs = wait_content_list(hwnd_main)
-    if lvs:
-        select_list_row(lvs[0], 0, settle=0.25)
+    lvs = sorted(wait_content_list(hwnd_main), key=lambda h: get_rect(h)[1])
+    assert lvs, (
+        f"caja_historial: la lista de cortes no apareció tras buscar el rango {hist_from}..{hist_to}."
+    )
+    hist_cnt = user32.SendMessageW(lvs[0], LVM_GETITEMCOUNT, 0, 0)
+    assert hist_cnt >= 1, (
+        f"caja_historial: la lista de cortes quedó vacía para el rango sembrado {hist_from}..{hist_to}; no se mide una pantalla vacía."
+    )
+    select_list_row(lvs[0], 0, settle=0.35)
     on_screen("caja_historial")
 
     click_button_text(hwnd_main, "Bitácora", exact=True)
