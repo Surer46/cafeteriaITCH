@@ -195,6 +195,7 @@ int main() {
     add("inventory.list_ingredients", Kind::Permission, [&] { return out(inventory->list_ingredients()); });
     add("inventory.get_ingredient", Kind::Permission, [&] { return out(inventory->get_ingredient(kFake)); });
     add("inventory.get_stock_alerts", Kind::Permission, [&] { return out(inventory->get_stock_alerts()); });
+    add("inventory.get_shopping_list", Kind::Permission, [&] { return out(inventory->get_shopping_list()); });
     add("inventory.update_low_stock_threshold", Kind::Permission, [&] { return out(inventory->update_low_stock_threshold(kFake, 5)); });
     add("inventory.register_purchase_entry", Kind::Permission, [&] {
         return out(inventory->register_purchase_entry(kFake, 1, "kg", Money(5000)));

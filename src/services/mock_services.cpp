@@ -850,6 +850,31 @@ contracts::Result<std::vector<contracts::StockAlertDto>> MockInventoryService::g
     return contracts::Result<std::vector<contracts::StockAlertDto>>::ok(alerts);
 }
 
+contracts::Result<contracts::ShoppingListDto> MockInventoryService::get_shopping_list() {
+    contracts::ShoppingListDto list;
+    list.generated_at = "2026-01-01 00:00:00";
+    list.printed_by = "Simulado";
+    std::vector<contracts::ShoppingListItemDto> low_items;
+    for (const auto& ing : ingredients_) {
+        contracts::ShoppingListItemDto it;
+        it.ingredient_id = ing.id;
+        it.name = ing.name;
+        it.unit_dimension = ing.unit_dimension;
+        it.base_unit = ing.base_unit;
+        it.current_stock_base = ing.current_stock_base;
+        it.threshold_base = ing.low_stock_threshold_base;
+        if (ing.current_stock_base <= 0) {
+            it.stock_status = "OUT";
+            list.items.push_back(it);
+        } else if (ing.low_stock_threshold_base > 0 && ing.current_stock_base <= ing.low_stock_threshold_base) {
+            it.stock_status = "LOW";
+            low_items.push_back(it);
+        }
+    }
+    list.items.insert(list.items.end(), low_items.begin(), low_items.end());
+    return contracts::Result<contracts::ShoppingListDto>::ok(list);
+}
+
 contracts::OperationResult MockInventoryService::update_low_stock_threshold(
     const std::string& ingredient_id,
     std::int64_t new_threshold_base

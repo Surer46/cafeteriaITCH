@@ -63,7 +63,7 @@ TicketPrintDialog::TicketPrintDialog(
     wxWindow* parent,
     const contracts::TicketDto& ticket,
     const contracts::PrinterStationConfig& print_config
-) : wxDialog(parent, wxID_ANY, ticket.document_title.empty() ? wxT("Venta Registrada — Cafetería ITCH II") : wxT("Comprobante de Reembolso — Cafetería ITCH II"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
+) : wxDialog(parent, wxID_ANY, ticket.dialog_title.empty() ? wxString(wxT("Venta Registrada — Cafetería ITCH II")) : wxString::FromUTF8(ticket.dialog_title.c_str()), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
     ticket_(ticket), config_(print_config) {
     SetBackgroundColour(Theme::ColorBackground);
 
@@ -74,7 +74,7 @@ TicketPrintDialog::TicketPrintDialog(
     banner->SetBackgroundColour(Theme::ColorSuccessSoft);
     auto* banner_sizer = new wxBoxSizer(wxVERTICAL);
 
-    auto* lbl_folio = new wxStaticText(banner, wxID_ANY, wxString::Format(ticket_.document_title.empty() ? wxT("¡Venta confirmada! Folio: %s") : wxT("¡Reembolso registrado! Folio: %s"), wxString::FromUTF8(ticket_.folio.c_str())));
+    auto* lbl_folio = new wxStaticText(banner, wxID_ANY, ticket_.banner_text.empty() ? wxString::Format(wxT("¡Venta confirmada! Folio: %s"), wxString::FromUTF8(ticket_.folio.c_str())) : wxString::FromUTF8(ticket_.banner_text.c_str()));
     lbl_folio->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_folio->SetForegroundColour(Theme::ColorSuccess);
     banner_sizer->Add(lbl_folio, 0, wxALL, FromDIP(14));
@@ -83,7 +83,7 @@ TicketPrintDialog::TicketPrintDialog(
     main_sizer->Add(banner, 0, wxEXPAND);
 
     // Pregunta explícita según specs.md
-    auto* lbl_question = new wxStaticText(this, wxID_ANY, wxT("¿Deseas imprimir el ticket?"));
+    auto* lbl_question = new wxStaticText(this, wxID_ANY, ticket_.dialog_question.empty() ? wxString(wxT("¿Deseas imprimir el ticket?")) : wxString::FromUTF8(ticket_.dialog_question.c_str()));
     lbl_question->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_question->SetForegroundColour(Theme::ColorText);
     main_sizer->Add(lbl_question, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
@@ -91,8 +91,10 @@ TicketPrintDialog::TicketPrintDialog(
     auto* lbl_hint = new wxStaticText(
         this,
         wxID_ANY,
-        wxT("La respuesta no modifica el cobro. Si eliges «Ahora no», la venta permanece guardada ")
-        wxT("y el ticket podrá reimprimirse posteriormente desde el historial.")
+        ticket_.dialog_hint.empty()
+            ? wxString(wxT("La respuesta no modifica el cobro. Si eliges «Ahora no», la venta permanece guardada ")
+                       wxT("y el ticket podrá reimprimirse posteriormente desde el historial."))
+            : wxString::FromUTF8(ticket_.dialog_hint.c_str())
     );
     lbl_hint->SetFont(Theme::get_font_small());
     lbl_hint->SetForegroundColour(Theme::ColorTextSecondary);
@@ -192,8 +194,10 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
                     wxT("Opciones:\n")
                     wxT("• «Continuar»: usar la impresora predeterminada del sistema.\n")
                     wxT("• «Cancelar»: volver al diálogo para revisar la configuración.\n\n")
-                    wxT("La venta no se revierte ni se duplica en ningún caso."),
-                    wxString::FromUTF8(config_.printer_name.c_str())
+                    wxT("%s"),
+                    wxString::FromUTF8(config_.printer_name.c_str()),
+                    ticket_.outcome_note.empty() ? wxString(wxT("La venta no se revierte ni se duplica en ningún caso."))
+                                                 : wxString::FromUTF8(ticket_.outcome_note.c_str())
                 ),
                 wxT("Impresora No Encontrada"),
                 wxOK | wxCANCEL | wxICON_WARNING
@@ -220,7 +224,7 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
     printDialogData.SetToPage(1);
     printDialogData.SetAllPages(true);
     wxPrinter printer(&printDialogData);
-    TicketPrintout printout(ticket_, wxString::Format(ticket_.document_title.empty() ? wxT("Ticket %s") : wxT("Comprobante %s"), wxString::FromUTF8(ticket_.folio.c_str())), config_.profile);
+    TicketPrintout printout(ticket_, ticket_.print_job_name.empty() ? wxString::Format(wxT("Ticket %s"), wxString::FromUTF8(ticket_.folio.c_str())) : wxString::FromUTF8(ticket_.print_job_name.c_str()), config_.profile);
 
     bool prompt = true;
 #ifdef CAFETERIA_TEST_HOOKS
@@ -234,10 +238,12 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
         if (printer.GetLastError() == wxPRINTER_CANCELLED) {
             printed_ = false;
             wxMessageBox(
-                wxT("Impresión cancelada por el usuario en el diálogo del sistema.\n\n")
-                wxT("• La venta permanece debidamente guardada y confirmada en la base de datos local.\n")
-                wxT("• El inventario y el turno de caja ya fueron actualizados de forma atómica.\n")
-                wxT("• El ticket podrá reimprimirse posteriormente desde el historial de tickets."),
+                ticket_.outcome_note.empty()
+                    ? wxString(wxT("Impresión cancelada por el usuario en el diálogo del sistema.\n\n")
+                               wxT("• La venta permanece debidamente guardada y confirmada en la base de datos local.\n")
+                               wxT("• El inventario y el turno de caja ya fueron actualizados de forma atómica.\n")
+                               wxT("• El ticket podrá reimprimirse posteriormente desde el historial de tickets."))
+                    : wxString(wxT("Impresión cancelada por el usuario en el diálogo del sistema.\n\n")) + wxString::FromUTF8(ticket_.outcome_note.c_str()),
                 wxT("Impresión Cancelada"),
                 wxOK | wxICON_INFORMATION,
                 this
@@ -245,9 +251,11 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
         } else {
             printed_ = false;
             wxMessageBox(
-                wxT("No se pudo enviar el documento al subsistema de impresión (error de spooler o impresora no disponible).\n\n")
-                wxT("• La venta no se revierte ni se duplica: permanece confirmada en SQLite.\n")
-                wxT("• El ticket podrá reimprimirse desde el historial una vez resuelta la conexión con la impresora."),
+                ticket_.outcome_note.empty()
+                    ? wxString(wxT("No se pudo enviar el documento al subsistema de impresión (error de spooler o impresora no disponible).\n\n")
+                               wxT("• La venta no se revierte ni se duplica: permanece confirmada en SQLite.\n")
+                               wxT("• El ticket podrá reimprimirse desde el historial una vez resuelta la conexión con la impresora."))
+                    : wxString(wxT("No se pudo enviar el documento al subsistema de impresión (error de spooler o impresora no disponible).\n\n")) + wxString::FromUTF8(ticket_.outcome_note.c_str()),
                 wxT("Aviso del Subsistema de Impresión"),
                 wxOK | wxICON_WARNING,
                 this

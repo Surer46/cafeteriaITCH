@@ -336,10 +336,11 @@ void MainWindow::update_content_view() {
         current_view_ = new VisualCatalogPanel(content_container_, services_);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Existencias") {
         current_view_ = new InventoryStockPanel(
-            content_container_, services_.inventory_service, services_.catalog_service, services_.account_service);
+            content_container_, services_.inventory_service, services_.catalog_service, services_.account_service,
+            services_.print_config_service);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Ingredientes") {
         current_view_ = new InventoryIngredientsPanel(
-            content_container_, services_.inventory_service, services_.account_service);
+            content_container_, services_.inventory_service, services_.account_service, services_.print_config_service);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Reabastecimiento") {
         current_view_ = new InventoryRestockPanel(
             content_container_, services_.inventory_service, services_.account_service);

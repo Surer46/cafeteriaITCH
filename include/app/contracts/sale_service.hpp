@@ -78,6 +78,21 @@ struct TicketLineItemDto {
     bool show_unit_detail{true};   // T17: false oculta la línea «(2 x $5.00)» (comprobante de reembolso)
 };
 
+// B19: línea de un documento impreso que no es una venta (por ejemplo la lista de compras). Son solo datos: el ticket
+// los dibuja a cualquier ancho de columnas.
+//   Heading:   texto de encabezado de grupo (se parte por palabras).
+//   Item:      «text - detail» en una línea si cabe; si no, text partido por palabras y detail en una línea sangrada.
+//   Separator: línea de guiones.
+//   Text:      texto libre (se parte por palabras).
+struct TicketDocumentLine {
+    enum class Kind { Heading, Item, Separator, Text };
+    Kind kind{Kind::Text};
+    std::string text;
+    std::string detail;
+
+    bool operator==(const TicketDocumentLine& o) const { return kind == o.kind && text == o.text && detail == o.detail; }
+};
+
 struct TicketDto {
     std::string business_name{"Cafetería ITCH II"};
     std::string folio;
@@ -103,6 +118,19 @@ struct TicketDto {
     bool show_cash_details{true};                     // «Recibido» y «Cambio» (solo efectivo)
     std::vector<std::string> extra_lines;             // líneas de texto antes del agradecimiento
     std::string thanks_text{"Gracias por su preferencia!"};   // vacío = sin agradecimiento
+    // B19: documento sin partidas de venta. Si document_lines no está vacío, NO se imprime el cuerpo de venta (folio,
+    // partidas, totales, pago, recibido y cambio): se dibujan el encabezado del negocio, document_title, «Fecha:», el
+    // campo de quien lo imprime (cashier_label + cashier_name) y las líneas del documento.
+    std::vector<TicketDocumentLine> document_lines;
+    std::string cashier_label{"Cajero:  "};           // rótulo de cashier_name (9 columnas, como los demás rótulos)
+    // B19: textos del diálogo de impresión. Vacíos = los de una venta («Venta Registrada…», «¡Venta confirmada! Folio: …»,
+    // «Ticket <folio>»); cada documento los llena explícitamente (ya no se infieren de document_title).
+    std::string dialog_title;
+    std::string banner_text;
+    std::string print_job_name;
+    std::string dialog_question;   // «¿Deseas imprimir el ticket?»
+    std::string dialog_hint;       // aclaración bajo la pregunta (vacío = la de una venta)
+    std::string outcome_note;      // frase de los avisos de impresión que sustituye a las que hablan de la venta
 
     static size_t utf8_column_width(const std::string& str) {
         size_t width = 0;
@@ -262,6 +290,53 @@ struct TicketDto {
                 }
             }
         };
+
+        if (!document_lines.empty()) {
+            append_labeled_field("Fecha:   ", created_at);
+            if (!cashier_name.empty()) {
+                append_labeled_field(cashier_label, cashier_name);
+            }
+            ss << sep_single << "\n";
+            for (const auto& dl : document_lines) {
+                switch (dl.kind) {
+                    case TicketDocumentLine::Kind::Separator:
+                        ss << sep_single << "\n";
+                        break;
+                    case TicketDocumentLine::Kind::Heading:
+                    case TicketDocumentLine::Kind::Text:
+                        for (const auto& tl : wrap_text_words(dl.text, max_cols)) ss << tl << "\n";
+                        break;
+                    case TicketDocumentLine::Kind::Item: {
+                        const std::string joined = dl.detail.empty() ? dl.text : dl.text + " - " + dl.detail;
+                        if (utf8_column_width(joined) <= max_cols) {
+                            ss << joined << "\n";
+                        } else {
+                            for (const auto& nl : wrap_text_words(dl.text, max_cols)) ss << nl << "\n";
+                            if (!dl.detail.empty()) {
+                                const size_t indent = max_cols > 4 ? 2 : 0;
+                                for (const auto& dtl : wrap_text_words(dl.detail, max_cols - indent)) {
+                                    ss << std::string(indent, ' ') << dtl << "\n";
+                                }
+                            }
+                        }
+                        break;
+                    }
+                }
+            }
+            ss << sep_double << "\n";
+            for (const auto& extra : extra_lines) {
+                for (const auto& el : wrap_text_words(extra, max_cols)) ss << el << "\n";
+            }
+            if (!thanks_text.empty()) {
+                for (const auto& tyl : wrap_text_words(thanks_text, max_cols)) {
+                    const size_t ty_w = utf8_column_width(tyl);
+                    const size_t pad_total = (max_cols > ty_w) ? (max_cols - ty_w) : 0;
+                    ss << std::string(pad_total / 2, ' ') << tyl << std::string(pad_total - pad_total / 2, ' ') << "\n";
+                }
+                ss << sep_double << "\n";
+            }
+            return ss.str();
+        }
 
         append_labeled_field("Folio:   ", folio);
         append_labeled_field("Fecha:   ", created_at);

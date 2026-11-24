@@ -2,6 +2,8 @@
 
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
+#include "app/domain/quantity_format.hpp"
+#include "src/frontend/shopping_list_action.hpp"
 
 #include <algorithm>
 #include <limits>
@@ -13,22 +15,6 @@
 namespace app::frontend {
 
 namespace {
-
-std::string format_scaled_three_decimals(std::uint64_t whole, std::uint64_t millis, const char* unit) {
-    if (millis == 0) {
-        return std::to_string(whole) + " " + unit;
-    }
-    char frac[3] = {
-        static_cast<char>('0' + (millis / 100ULL) % 10ULL),
-        static_cast<char>('0' + (millis / 10ULL) % 10ULL),
-        static_cast<char>('0' + millis % 10ULL)
-    };
-    int len = 3;
-    while (len > 0 && frac[len - 1] == '0') {
-        --len;
-    }
-    return std::to_string(whole) + "." + std::string(frac, static_cast<std::size_t>(len)) + " " + unit;
-}
 
 std::string trim_ascii(const std::string& input) {
     std::size_t start = 0;
@@ -124,41 +110,8 @@ void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int 
 } // namespace
 
 std::string format_ingredient_quantity(std::int64_t amount_base, const std::string& unit_dimension) {
-    const bool negative = amount_base < 0;
-    const std::uint64_t mag = negative
-        ? static_cast<std::uint64_t>(-(amount_base + 1)) + 1ULL
-        : static_cast<std::uint64_t>(amount_base);
-    const std::string prefix = negative ? "-" : "";
-
-    if (unit_dimension == "MASS") {
-        if (mag < 1000ULL) {
-            return prefix + std::to_string(mag) + " mg";
-        }
-        if (mag < 1000000ULL) {
-            const std::uint64_t whole = mag / 1000ULL;
-            const std::uint64_t millis = mag % 1000ULL;
-            return prefix + format_scaled_three_decimals(whole, millis, "g");
-        }
-        std::uint64_t whole = mag / 1000000ULL;
-        const std::uint64_t rem = mag % 1000000ULL;
-        std::uint64_t millis = (rem + 500ULL) / 1000ULL;
-        if (millis >= 1000ULL) {
-            ++whole;
-            millis = 0;
-        }
-        return prefix + format_scaled_three_decimals(whole, millis, "kg");
-    }
-
-    if (unit_dimension == "VOLUME") {
-        if (mag < 1000ULL) {
-            return prefix + std::to_string(mag) + " ml";
-        }
-        const std::uint64_t whole = mag / 1000ULL;
-        const std::uint64_t millis = mag % 1000ULL;
-        return prefix + format_scaled_three_decimals(whole, millis, "L");
-    }
-
-    return prefix + std::to_string(mag) + " pz";
+    // B19: una sola función de dominio (sin cambiar lo que muestra la pantalla).
+    return domain::format_quantity(amount_base, unit_dimension, domain::kIngredientQuantityStyle);
 }
 
 bool parse_threshold_to_base(
@@ -211,10 +164,12 @@ bool parse_threshold_to_base(
 InventoryIngredientsPanel::InventoryIngredientsPanel(
     wxWindow* parent,
     std::shared_ptr<contracts::IInventoryService> inventory_service,
-    std::shared_ptr<contracts::IAccountService> account_service)
+    std::shared_ptr<contracts::IAccountService> account_service,
+    std::shared_ptr<contracts::IPrintConfigService> print_config_service)
     : wxPanel(parent, wxID_ANY),
       inventory_service_(std::move(inventory_service)),
-      account_service_(std::move(account_service)) {
+      account_service_(std::move(account_service)),
+      print_config_service_(std::move(print_config_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     build_ui();
     refresh_data();
@@ -248,12 +203,14 @@ void InventoryIngredientsPanel::build_ui() {
     auto* root = new wxBoxSizer(wxVERTICAL);
 
     // 1. Encabezado con acciones principales
-    auto* top_bar = new wxBoxSizer(wxHORIZONTAL);
-    auto* lbl_title = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("Ingredientes"));
-    lbl_title->SetFont(Theme::get_font_title());
-    lbl_title->SetForegroundColour(Theme::ColorText);
-    top_bar->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL);
-    top_bar->AddStretchSpacer(1);
+    // Título a la izquierda; «Nuevo ingrediente», «Imprimir lista de compras» y «Actualizar» a la derecha. Si no caben
+    // en una fila (ventana angosta), los botones bajan a su propia fila: nada se corta (B19).
+    header_box_ = new wxBoxSizer(wxVERTICAL);
+    header_row_a_ = new wxBoxSizer(wxHORIZONTAL);
+    header_row_b_ = new wxBoxSizer(wxHORIZONTAL);
+    lbl_title_ = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("Ingredientes"));
+    lbl_title_->SetFont(Theme::get_font_title());
+    lbl_title_->SetForegroundColour(Theme::ColorText);
 
     btn_new_ = new wxButton(this, wxID_ANY, wxString::FromUTF8("Nuevo ingrediente"));
     btn_new_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -267,7 +224,6 @@ void InventoryIngredientsPanel::build_ui() {
         btn_new_->SetMinSize(wxSize(w, std::max(btn_h_px, best.GetHeight())));
     }
     btn_new_->Bind(wxEVT_BUTTON, &InventoryIngredientsPanel::on_new_ingredient, this);
-    top_bar->Add(btn_new_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
 
     btn_refresh_ = new wxButton(this, wxID_ANY, wxString::FromUTF8("Actualizar"));
     btn_refresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -281,9 +237,15 @@ void InventoryIngredientsPanel::build_ui() {
         btn_refresh_->SetMinSize(wxSize(w, std::max(btn_h_px, best.GetHeight())));
     }
     btn_refresh_->Bind(wxEVT_BUTTON, &InventoryIngredientsPanel::on_refresh, this);
-    top_bar->Add(btn_refresh_, 0, wxALIGN_CENTER_VERTICAL);
 
-    root->Add(top_bar, 0, wxEXPAND);
+    btn_print_list_ = create_shopping_list_button(this, btn_h_logical);
+    btn_print_list_->Bind(wxEVT_BUTTON, &InventoryIngredientsPanel::on_print_shopping_list, this);
+    btn_print_list_->Show(account_service_ && account_service_->has_permission("inventory.view"));
+
+    header_box_->Add(header_row_a_, 0, wxEXPAND);
+    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    update_header_row();
+    root->Add(header_box_, 0, wxEXPAND);
     root->AddSpacer(FromDIP(touch ? 4 : 6));
 
     // 2. Cuerpo dividido: Lista izquierda + Detalle derecha
@@ -1024,10 +986,26 @@ void InventoryIngredientsPanel::on_save(wxCommandEvent& /*event*/) {
     set_feedback("Cambios guardados.", false);
 }
 
+void InventoryIngredientsPanel::update_header_row() {
+    if (!header_box_) return;
+    const int avail = GetClientSize().GetWidth();
+    std::vector<wxWindow*> right{btn_new_};
+    if (btn_print_list_ && btn_print_list_->IsShown()) right.push_back(btn_print_list_);
+    right.push_back(btn_refresh_);
+    layout_header_row(header_box_, header_row_a_, header_row_b_, {lbl_title_}, right,
+                      avail > 0 ? avail : FromDIP(2000), FromDIP(10), FromDIP(8));
+}
+
+void InventoryIngredientsPanel::on_print_shopping_list(wxCommandEvent&) {
+    if (destroying_) return;
+    print_shopping_list(this, inventory_service_, print_config_service_);
+}
+
 void InventoryIngredientsPanel::on_size(wxSizeEvent& event) {
     event.Skip();
     CallAfter([this]() {
         if (destroying_ || IsBeingDeleted()) return;
+        update_header_row();
         update_empty_state();
         update_list_column_widths();
         update_right_scroll();

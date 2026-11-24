@@ -293,7 +293,8 @@ def locate_ingredients_controls(hwnd_main):
 
     panel_hwnd = user32.GetParent(btn_new)
     panel_buttons = {t for (h, c, t) in children if c.lower() == "button" and is_descendant(h, panel_hwnd)}
-    assert panel_buttons == {"Nuevo ingrediente", "Actualizar", "Guardar"}, (
+    # B19: «Imprimir lista de compras» es un botón de consulta (no modifica existencias); sigue sin haber controles de existencias.
+    assert panel_buttons == {"Nuevo ingrediente", "Actualizar", "Guardar", "Imprimir lista de compras"}, (
         f"Botones inesperados en Ingredientes (no debe existir control de existencias): {panel_buttons}"
     )
     save_rect = get_rect(btn_save)
