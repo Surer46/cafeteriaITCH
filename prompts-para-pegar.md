@@ -96,3 +96,28 @@ Reglas de siempre: solo contratos de include/app/contracts/ desde la interfaz; F
 
 Verificacion: builds Release y Debug, CTest en build_be_release y build_be_debug, test_b21_manual_discount.py, test_i2_integration.py, test_t12_discounts_stock.py, test_t13_promotions_combos.py, test_t14_closeout_reports.py, test_t17_refunds_surcharge.py, test_t18_visual_catalog.py, test_t19_touch_tiles.py, test_t16_fullscreen_layout.py, test_f1_roles_panel.py y test_t4_numeric_keypad.py. Commit en frontend/b21 (no integres en main). Entrega corta en ..\entregas\entrega-AAAA-MM-DD-B21.md.
 ```
+
+## 5. B22 - pegar cuando B21 este integrado, en Claude Code Terminal: facturacion fase 1, datos fiscales e IVA (plan primero)
+
+```text
+Bloque B22: facturacion fase 1, datos fiscales e IVA sin PAC ni red (decision del usuario 2026-11-24, docs/specs.md seccion 9 pregunta 2: CFDI 4.0 desde el programa, por fases). Trabaja en <worktree del backend>, rama nueva frontend/b22 creada desde main actual (con B21 integrado). Lee AGENTS.md, docs/coordinacion-agentes.md y en docs/specs.md la decision de facturacion, descuentos (B14 y B21), cargo por tarjeta y reembolsos (B18), corte (B15) y reportes. PLAN PRIMERO: no edites nada hasta que el orquestador responda tu plan.
+
+Objetivo: dejar listos los datos que un CFDI necesita, sin timbrar todavia. Nada de esto debe cambiar como se cobra: los precios siguen siendo con IVA incluido y el total cobrado no cambia.
+
+1. Datos fiscales del emisor (BackOffice > Configuracion, seccion "Datos fiscales", permiso config.manage, comprobado en el servicio): RFC (validado con el formato del SAT, 12 o 13 caracteres), nombre o razon social tal como esta en la constancia, regimen fiscal (catalogo c_RegimenFiscal), codigo postal del lugar de expedicion (5 digitos). Mientras no esten completos, el programa funciona igual que hoy y no muestra IVA en ningun lado. Bitacora FISCAL_DATA_UPDATED con el valor anterior y el nuevo.
+2. Claves del SAT por producto (Productos y recetas): clave de producto o servicio (c_ClaveProdServ, 8 digitos), clave de unidad (c_ClaveUnidad, por ejemplo H87 pieza o E48 servicio), objeto de impuesto (c_ObjetoImp) y tasa de IVA (16 %, 0 % o exento). Valores por omision por categoria, editables. Incluye en el programa solo los catalogos pequenos completos (regimen, objeto de impuesto, uso del CFDI, forma de pago) y, de los grandes (ClaveProdServ y ClaveUnidad), una lista corta de claves comunes de cafeteria mas captura libre validada por formato; di cuales en el plan. No descargues catalogos: se escriben a mano en una migracion.
+3. Desglose exacto, sin float ni double: con IVA incluido, por cada linea de venta su neto pagado T (ya con promociones y el descuento manual de B21 repartido) se divide en base = redondeo mitad arriba(T x 10000 / (10000 + tasa en puntos base)) e IVA = T - base, de modo que base + IVA = T siempre. Comprueba en CTest que IVA y redondeo(base x tasa) difieren a lo mas en 1 centavo por linea, y documenta la regla en specs. El cargo por tarjeta es su propio concepto con su tasa configurable (por omision 16 %); dilo en el plan. Se guarda en cada linea de venta (instantanea: tasa, base, IVA, claves del SAT), para que cambiar la configuracion despues no altere ventas pasadas. Los reembolsos devuelven base e IVA en la misma proporcion.
+4. Ticket (55 y 80 mm, sin cortar importes): con datos fiscales completos, el RFC del emisor en el encabezado y, antes del total, "IVA incluido 16 %: $x" (una linea por tasa). Sin datos fiscales, el ticket queda identico al de hoy (los golden de B18 no cambian).
+5. Corte y reportes: IVA trasladado por tasa en el rango, y base e IVA por dia, cuadrando con el neto (base + IVA = neto). En CSV, columnas nuevas al final, sin mover las existentes.
+6. Migracion: columnas nuevas con valores por omision seguros; las ventas anteriores quedan sin desglose y los reportes lo indican ("sin desglose: ventas anteriores a la configuracion fiscal"), sin inventar IVA.
+
+Fuera de alcance (fase 2): datos del cliente, timbrado con el PAC, factura global, cancelacion, XML, CSD y red. No agregues ninguna conexion.
+
+Pruebas: CTest (RFC valido e invalido, permisos, bitacora, desglose con varias tasas, residuos, descuento manual y promociones, cargo por tarjeta, reembolso parcial, instantanea que no cambia al editar claves, ticket con y sin datos fiscales a 32 y 42 columnas, reportes cuadrando, migracion sobre una base con ventas previas). GUI tests/test_b22_fiscal_data.py (ejecutable real, SQLite aislado, Estandar y Tactil): capturar datos fiscales, claves de un producto, vender y ver el IVA en el ticket; sin datos fiscales el ticket no lo muestra.
+
+El plan (corto, en el chat): contratos y migracion, regla de desglose con un ejemplo numerico de 3 lineas con tasas distintas, que catalogos incluyes, donde van los campos en Configuracion y en Productos en los 6 estados, cambios en ticket, corte, reportes y CSV, y lista exacta de archivos.
+
+Reglas de siempre: solo contratos de include/app/contracts/ desde la interfaz; dinero en centavos enteros; FromDIP una sola vez; destruccion segura de T6d; prohibido relajar una asercion; compila con --parallel 1; turno con C:\Cafeteria_ITCH\gui-test.lock; no instales nada, no accedas a la red, no cambies el escalado.
+
+Verificacion: builds Release y Debug, CTest en build_be_release y build_be_debug, test_b22_fiscal_data.py, test_i2_integration.py, test_t12_discounts_stock.py, test_t13_promotions_combos.py, test_t14_closeout_reports.py, test_t17_refunds_surcharge.py, test_b21_manual_discount.py, test_t16_fullscreen_layout.py y test_t2_touch_targets.py. Commit en frontend/b22 (no integres en main). Entrega corta en ..\entregas\entrega-AAAA-MM-DD-B22.md.
+```
