@@ -177,6 +177,7 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
     - **T20:** lector de código de barras y cajón opcional, tras T19b y en paralelo con B20.
     - **B21:** descuento del Dueño, tras B20 y T20.
   - **Pendientes del usuario:** facturación (CFDI o autofactura) y nube (proveedor y cifrado). Sus bloques se redactan cuando el usuario decida.
+  - **Medición de cuota de Sonnet 5.5 en AntiGravity (T19b, 2026-11-24 21:30):** se agotó la cuota individual tras leer unos pocos archivos y correr 4 comandos, sin editar nada. El aviso decía «Resets in 3h53m». Conclusión: no sirve como ejecutor de bloques en este proyecto. T19b siguió con Gemini 4 Neon en Medium, en la misma conversación.
 
 - **Pausa del 2026-11-23, noche (retomar aquí):**
   - **`main` en `90795cd`** (más este registro), con T16f y T18 integrados y verificados (CTest 23/23, 18 pruebas GUI). Lleva 12 commits sin subir a GitHub; en la próxima subida, actualizar el README (el Catálogo visual ya no es marcador).
