@@ -1,5 +1,7 @@
 #include "src/frontend/header_panel.hpp"
+#include <wx/datetime.h>
 #include <wx/dcbuffer.h>
+#include <algorithm>
 
 namespace app::frontend {
 
@@ -10,7 +12,8 @@ HeaderPanel::HeaderPanel(wxWindow* parent, const std::string& app_title,
       app_title_(app_title),
       shift_status_(shift_status),
       user_name_(user_name),
-      on_profile_changed_(std::move(on_profile_changed)) {
+      on_profile_changed_(std::move(on_profile_changed)),
+      clock_timer_(this) {
     SetBackgroundStyle(wxBG_STYLE_PAINT);
     SetBackgroundColour(Theme::ColorSurface);
     Bind(wxEVT_ERASE_BACKGROUND, [](wxEraseEvent&) {});
@@ -29,6 +32,12 @@ HeaderPanel::HeaderPanel(wxWindow* parent, const std::string& app_title,
 
     // 2. Controles y estado a la derecha
     auto* right_box = new wxBoxSizer(wxHORIZONTAL);
+
+    // Reloj con fecha y hora local (no aumenta el alto del encabezado; cae a solo hora si no cabe).
+    datetime_text_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
+    datetime_text_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
+    datetime_text_->SetForegroundColour(Theme::ColorTextSecondary);
+    right_box->Add(datetime_text_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
 
     // Selector rápido de perfil (Estándar / Touch - FE-08 / FE-09)
     profile_toggle_btn_ = new wxButton(this, wxID_ANY, Theme::is_touch() ? wxT("Estándar") : wxT("Touch"));
@@ -63,6 +72,73 @@ HeaderPanel::HeaderPanel(wxWindow* parent, const std::string& app_title,
     SetSizer(main_sizer);
 
     Bind(wxEVT_PAINT, &HeaderPanel::on_paint, this);
+    Bind(wxEVT_SIZE, &HeaderPanel::on_size, this);
+    Bind(wxEVT_TIMER, &HeaderPanel::on_clock_timer, this);
+
+    update_clock_display();
+    schedule_next_minute();
+}
+
+HeaderPanel::~HeaderPanel() {
+    destroying_ = true;
+    clock_timer_.Stop();
+    Unbind(wxEVT_TIMER, &HeaderPanel::on_clock_timer, this);
+    Unbind(wxEVT_SIZE, &HeaderPanel::on_size, this);
+}
+
+void HeaderPanel::on_clock_timer(wxTimerEvent&) {
+    if (destroying_ || IsBeingDeleted()) return;
+    update_clock_display();
+    schedule_next_minute();
+}
+
+void HeaderPanel::on_size(wxSizeEvent& evt) {
+    evt.Skip();
+    if (destroying_ || IsBeingDeleted()) return;
+    update_clock_display();
+}
+
+void HeaderPanel::schedule_next_minute() {
+    if (destroying_ || IsBeingDeleted()) return;
+    const wxDateTime now = wxDateTime::Now();
+    const int sec = now.GetSecond();
+    const int ms = now.GetMillisecond();
+    int delay_ms = (60 - sec) * 1000 - ms + 50;
+    if (delay_ms < 200) delay_ms = 60000;
+    clock_timer_.StartOnce(delay_ms);
+}
+
+void HeaderPanel::update_clock_display() {
+    if (destroying_ || IsBeingDeleted() || !datetime_text_) return;
+    const wxDateTime now = wxDateTime::Now();
+    const wxString full_str = now.Format(wxT("%d/%m/%Y %H:%M"));
+    const wxString time_str = now.Format(wxT("%H:%M"));
+
+    const wxFont clock_font = Theme::get_font_small(wxFONTWEIGHT_MEDIUM);
+    datetime_text_->SetFont(clock_font);
+
+    int full_w = 0, full_h = 0;
+    datetime_text_->GetTextExtent(full_str, &full_w, &full_h, nullptr, nullptr, &clock_font);
+
+    bool use_full = true;
+    const int total_w = GetClientSize().GetWidth();
+    if (total_w > 0) {
+        int left_w = FromDIP(16) + (title_text_ ? title_text_->GetBestSize().GetWidth() : 0);
+        int right_other_w = FromDIP(16);  // margen derecho
+        if (profile_toggle_btn_) right_other_w += profile_toggle_btn_->GetBestSize().GetWidth() + FromDIP(14);
+        if (shift_badge_) right_other_w += shift_badge_->GetBestSize().GetWidth() + FromDIP(14);
+        if (user_avatar_) right_other_w += user_avatar_->GetBestSize().GetWidth() + FromDIP(6);
+        if (user_text_) right_other_w += user_text_->GetBestSize().GetWidth();
+        const int avail_for_clock = total_w - left_w - right_other_w - FromDIP(28);
+        use_full = (full_w <= avail_for_clock);
+    }
+
+    const wxString target = use_full ? full_str : time_str;
+    if (datetime_text_->GetLabel() != target) {
+        datetime_text_->SetLabel(target);
+        datetime_text_->InvalidateBestSize();
+        Layout();
+    }
 }
 
 void HeaderPanel::update_status(const std::string& shift_status, const std::string& user_name) {
@@ -76,6 +152,7 @@ void HeaderPanel::update_status(const std::string& shift_status, const std::stri
     if (user_text_) {
         user_text_->SetLabel(wxString::FromUTF8(user_name_.c_str()));
     }
+    update_clock_display();
     Layout();
 }
 
@@ -102,6 +179,7 @@ void HeaderPanel::sync_profile_button() {
         shift_badge_->set_status(wxString::FromUTF8(shift_status_.c_str()), is_open);
     }
     if (!profile_toggle_btn_) {
+        update_clock_display();
         Layout();
         Refresh();
         return;
@@ -109,6 +187,7 @@ void HeaderPanel::sync_profile_button() {
     profile_toggle_btn_->SetLabel(Theme::is_touch() ? wxT("Estándar") : wxT("Touch"));
     Theme::style_button_secondary(profile_toggle_btn_, Theme::is_touch() ? 48 : 34);
     Theme::setup_button_icon(profile_toggle_btn_, "touch_app", wxSize(18, 18), Theme::ColorTextSecondary);
+    update_clock_display();
     Layout();
     Refresh();
 }

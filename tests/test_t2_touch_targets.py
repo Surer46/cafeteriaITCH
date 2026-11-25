@@ -95,18 +95,8 @@ BUTTON_ICON_LOGICAL_WIDTHS = {
     "Estándar (Activa)": 20,
     "Táctil": 20,
     "Táctil (Activa)": 20,
-    "Punto de Venta": 20,
-    "Inventario": 20,
-    "Caja y Reportes": 20,
-    "BackOffice": 20,
     "Buscar": 20,
-    "Agregar al Carrito": 22,
-    "Editar cantidad": 20,
-    "Editar nota": 20,
-    "Quitar línea": 20,
-    "Más acciones ▾": 20,
-    "Cobrar": 26,
-    "Cancelar pedido": 18,
+    "Agregar al Carrito": 18,
     "Abrir Turno de Caja": 18,
     "Cerrar Turno de Caja": 18,
     "Nuevo Usuario": 18,
@@ -119,7 +109,43 @@ BUTTON_ICON_LOGICAL_WIDTHS = {
     "Imprimir": 18,
     "Reimprimir": 18,
 }
+# T19: botones en cuadro con ícono arriba (wxTOP) en Táctil; el ícono suma al alto, no al ancho.
+TOP_ICON_TILE_LOGICAL_HEIGHTS = {
+    "Punto de Venta": 24,
+    "Inventario": 24,
+    "Caja y Reportes": 24,
+    "BackOffice": 24,
+    "Venta": 22,
+    "Catálogo visual": 22,
+    "Existencias": 22,
+    "Reabastecimiento": 22,
+    "Productos y recetas": 22,
+    "Ingredientes": 22,
+    "Promociones y combos": 22,
+    "Barra": 22,
+    "Caja y turnos": 22,
+    "Bitácora": 22,
+    "Reportes": 22,
+    "Usuarios y cuentas": 22,
+    "Roles y permisos": 22,
+    "Configuración": 22,
+    "Respaldos": 22,
+    "Actualizaciones": 22,
+    "Servidor de respaldos": 22,
+    "Cobrar": 22,
+    "Efectivo": 20,
+    "Tarjeta": 20,
+    "Transferencia": 20,
+    "Cancelar pedido": 20,
+    "Editar cantidad": 18,
+    "Editar nota": 18,
+    "Quitar línea": 18,
+    "Más acciones": 18,
+    "Agregar": 22,
+}
 TOUCH_ICON_MARGIN_LOGICAL = 10
+TILE_ICON_GAP_LOGICAL = 4
+TILE_MIN_MARGIN_LOGICAL = 6
 
 # Excepciones cerradas en T3: todos los controles tactiles deben cumplir >= 48 x 48 logicos.
 KNOWN_EXCEPTIONS = {}
@@ -152,10 +178,28 @@ def _button_icon_extra_px(state_name, clean_label, scale):
 
 
 def _measure_button_fit(hwnd_btn, raw_label, state_name, scale):
-    cw, _ch = get_client_size(hwnd_btn)
+    cw, ch = get_client_size(hwnd_btn)
     lines = [ln.strip() for ln in raw_label.splitlines() if ln.strip()]
-    text_w = max((measure_text_extent(hwnd_btn, ln)[0] for ln in lines), default=0)
-    icon_extra = _button_icon_extra_px(state_name, raw_label.strip(), scale)
+    norm_label = " ".join(lines)
+    extents = [measure_text_extent(hwnd_btn, ln) for ln in lines]
+    text_w = max((e[0] for e in extents), default=0)
+    text_h = sum(e[1] for e in extents)
+    top_icon_log = TOP_ICON_TILE_LOGICAL_HEIGHTS.get(norm_label, 0)
+    if top_icon_log > 0:
+        margin_px = to_px(TILE_MIN_MARGIN_LOGICAL, scale)
+        required_w = text_w + 2 * margin_px
+        icon_v_extra = to_px(top_icon_log, scale) + to_px(TILE_ICON_GAP_LOGICAL, scale)
+        required_h = icon_v_extra + text_h + 2 * margin_px
+        return {
+            "fits": (required_w <= cw) and (required_h <= ch),
+            "text_w": text_w,
+            "icon_extra": 0,
+            "required_w": required_w,
+            "client_w": cw,
+            "required_h": required_h,
+            "client_h": ch,
+        }
+    icon_extra = _button_icon_extra_px(state_name, norm_label, scale)
     required_w = text_w + icon_extra
     return {
         "fits": required_w <= cw,
@@ -904,7 +948,7 @@ def run_suite(label, exe_path, write_audit=False):
         time.sleep(0.4)
 
         # Abrir Historial de tickets mediante comando 1001 (Mas acciones > Historial)
-        btn_more = next((h for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h) and "Más acciones" in t), None)
+        btn_more = next((h for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h) and "Más acciones" in " ".join(t.split())), None)
         assert btn_more is not None, "Boton Mas acciones no encontrado"
         user32.PostMessageW(hwnd_main, 0x0111, 1001, 0)
         hwnd_hist, _ = wait_for_window(p2.pid, "Historial de Tickets", timeout=8.0)

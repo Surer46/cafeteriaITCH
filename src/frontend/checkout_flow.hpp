@@ -3,7 +3,9 @@
 
 #include <wx/wx.h>
 #include <functional>
+#include <optional>
 #include <string>
+#include "app/contracts/sale_service.hpp"
 #include "app/services/mock_services.hpp"
 
 namespace app::frontend {
@@ -26,7 +28,8 @@ CheckoutOutcome run_checkout(
     wxWindow* parent,
     const services::ServiceRegistry& services,
     std::string& idempotency_key,
-    const std::function<void(bool)>& set_busy = {}
+    const std::function<void(bool)>& set_busy = {},
+    std::optional<contracts::PaymentMethod> initial_method = std::nullopt
 );
 
 // Pide confirmación y vacía el carrito. Devuelve true si se vació.

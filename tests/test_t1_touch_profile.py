@@ -373,7 +373,7 @@ def run_suite(label, exe_path):
         while time.time() < t_sb:
             vis_now = [(h, c, t) for (h, c, t) in enum_children(hwnd_main) if user32.IsWindowVisible(h)]
             sbs = [
-                next((h for (h, c, t) in vis_now if c.lower() == "button" and t == sec), None)
+                next((h for (h, c, t) in vis_now if c.lower() == "button" and " ".join(t.split()) == sec), None)
                 for sec in ("Punto de Venta", "Inventario", "Caja y Reportes", "BackOffice")
             ]
             if all(sb is not None for sb in sbs) and all(
@@ -387,7 +387,7 @@ def run_suite(label, exe_path):
         # Los 4 botones laterales >= 56 logicos
         vis_after = [(h, c, t) for (h, c, t) in enum_children(hwnd_main) if user32.IsWindowVisible(h)]
         for sec in ("Punto de Venta", "Inventario", "Caja y Reportes", "BackOffice"):
-            sb = next((h for (h, c, t) in vis_after if c.lower() == "button" and t == sec), None)
+            sb = next((h for (h, c, t) in vis_after if c.lower() == "button" and " ".join(t.split()) == sec), None)
             assert sb is not None, f"Falta boton sidebar '{sec}'"
             sr = get_rect(sb)
             assert (sr[3] - sr[1]) >= 56.0 * scale - 0.5, f"Sidebar '{sec}' mide {sr[3]-sr[1]}px (< {56*scale:.1f})"

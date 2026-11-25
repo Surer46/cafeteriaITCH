@@ -1,19 +1,26 @@
 #include "src/frontend/subnav_bar.hpp"
 #include "src/frontend/theme.hpp"
+#include "src/frontend/ui_helpers.hpp"
 #include <algorithm>
 
 namespace app::frontend {
 
 namespace {
 
-wxButton* create_scroll_arrow_button(wxWindow* parent, const wxString& label, int side_px) {
+struct SubnavSpec {
+    std::string name;
+    wxString touch_label;
+    std::string icon_name;
+};
+
+wxButton* create_scroll_arrow_button(wxWindow* parent, const wxString& label, int w_px, int h_px) {
     auto* btn = new wxButton(
-        parent, wxID_ANY, label, wxDefaultPosition, wxSize(side_px, side_px), wxBU_EXACTFIT
+        parent, wxID_ANY, label, wxDefaultPosition, wxSize(w_px, h_px), wxBU_EXACTFIT
     );
     btn->SetBackgroundColour(Theme::ColorBorderSubtle);
     btn->SetForegroundColour(Theme::ColorText);
     btn->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-    btn->SetMinSize(wxSize(side_px, side_px));
+    btn->SetMinSize(wxSize(w_px, h_px));
     btn->Hide();
     return btn;
 }
@@ -24,14 +31,16 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
     : wxPanel(parent, wxID_ANY), callback_(std::move(callback)) {
     SetBackgroundColour(Theme::ColorBackground);
 
-    const int btn_h = FromDIP(Theme::is_touch() ? 48 : 36);
+    const bool touch = Theme::is_touch();
+    const int btn_h = FromDIP(touch ? 72 : 36);
+    const int arrow_w = FromDIP(touch ? 48 : 36);
     const int bar_h = btn_h + FromDIP(8);
     SetMinSize(wxSize(-1, bar_h));
 
     auto* root_sizer = new wxBoxSizer(wxHORIZONTAL);
     root_sizer->AddSpacer(Theme::get_spacing_sm(this));
 
-    btn_prev_ = create_scroll_arrow_button(this, wxT("<"), btn_h);
+    btn_prev_ = create_scroll_arrow_button(this, wxT("<"), arrow_w, btn_h);
     btn_prev_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { scroll_by_step(-1); });
     root_sizer->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(4));
 
@@ -48,7 +57,7 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
 
     root_sizer->Add(scroll_, 1, wxEXPAND);
 
-    btn_next_ = create_scroll_arrow_button(this, wxT(">"), btn_h);
+    btn_next_ = create_scroll_arrow_button(this, wxT(">"), arrow_w, btn_h);
     btn_next_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { scroll_by_step(+1); });
     root_sizer->Add(btn_next_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxTOP | wxBOTTOM, FromDIP(4));
 
@@ -77,44 +86,63 @@ void SubnavBar::rebuild_buttons() {
     items_.clear();
     content_width_px_ = 0;
 
-    std::vector<std::string> sub_names;
+    std::vector<SubnavSpec> specs;
     switch (current_section_) {
         case SectionId::PointOfSale:
-            sub_names = {"Venta"};
+            specs.push_back({"Venta", wxT("Venta"), "shopping_cart"});
             if (can_use_visual_catalog_) {
-                sub_names.push_back("Catálogo visual");
+                specs.push_back({"Catálogo visual", wxT("Catálogo\nvisual"), "touch_app"});
             }
             break;
         case SectionId::Inventory:
-            sub_names = {"Existencias", "Reabastecimiento", "Productos y recetas",
-                         "Ingredientes", "Promociones y combos", "Barra"};
+            specs = {
+                {"Existencias", wxT("Existencias"), "inventory_2"},
+                {"Reabastecimiento", wxT("Reabastecimiento"), "add"},
+                {"Productos y recetas", wxT("Productos y\nrecetas"), "receipt_long"},
+                {"Ingredientes", wxT("Ingredientes"), "edit"},
+                {"Promociones y combos", wxT("Promociones\ny combos"), "check_circle"},
+                {"Barra", wxT("Barra"), "point_of_sale"}
+            };
             break;
         case SectionId::CashAndReports:
-            sub_names = {"Caja y turnos", "Bitácora", "Reportes"};
+            specs = {
+                {"Caja y turnos", wxT("Caja y\nturnos"), "account_balance_wallet"},
+                {"Bitácora", wxT("Bitácora"), "sticky_note_2"},
+                {"Reportes", wxT("Reportes"), "receipt_long"}
+            };
             break;
         case SectionId::BackOffice:
-            sub_names = {"Usuarios y cuentas", "Roles y permisos", "Configuración", "Respaldos", "Actualizaciones"};
+            specs = {
+                {"Usuarios y cuentas", wxT("Usuarios y\ncuentas"), "person"},
+                {"Roles y permisos", wxT("Roles y\npermisos"), "manage_accounts"},
+                {"Configuración", wxT("Configuración"), "edit"},
+                {"Respaldos", wxT("Respaldos"), "lock"},
+                {"Actualizaciones", wxT("Actualizaciones"), "check_circle"}
+            };
             if (can_view_dev_server_) {
-                sub_names.push_back("Servidor de respaldos");
+                specs.push_back({"Servidor de respaldos", wxT("Servidor de\nrespaldos"), "lock_open"});
             }
             break;
     }
 
     bool keep_current = false;
-    for (const auto& name : sub_names) {
-        if (name == current_subsection_) {
+    for (const auto& sp : specs) {
+        if (sp.name == current_subsection_) {
             keep_current = true;
             break;
         }
     }
     if (!keep_current) {
-        current_subsection_ = !sub_names.empty() ? sub_names.front() : "";
+        current_subsection_ = !specs.empty() ? specs.front().name : "";
     }
 
-    const int btn_h = FromDIP(Theme::is_touch() ? 48 : 36);
+    const bool touch = Theme::is_touch();
+    const int btn_h_log = touch ? 72 : 36;
+    const int btn_h = FromDIP(btn_h_log);
+    const int arrow_w = FromDIP(touch ? 48 : 36);
     const int bar_h = btn_h + FromDIP(8);
-    const int btn_pad_x = FromDIP(Theme::is_touch() ? 14 : 12);
-    const int gap_x = FromDIP(4);
+    const int btn_pad_x = FromDIP(12);
+    const int gap_x = FromDIP(touch ? 6 : 4);
     const wxFont bold_font = Theme::get_font_body(wxFONTWEIGHT_BOLD);
 
     SetMinSize(wxSize(-1, bar_h));
@@ -124,40 +152,89 @@ void SubnavBar::rebuild_buttons() {
     for (wxButton* arrow : {btn_prev_, btn_next_}) {
         if (arrow) {
             arrow->SetFont(bold_font);
-            arrow->SetMinSize(wxSize(btn_h, btn_h));
-            arrow->SetSize(wxSize(btn_h, btn_h));
+            arrow->SetMinSize(wxSize(arrow_w, btn_h));
+            arrow->SetSize(wxSize(arrow_w, btn_h));
         }
     }
 
-    for (std::size_t i = 0; i < sub_names.size(); ++i) {
-        const std::string& name = sub_names[i];
-        const wxString label_wx = wxString::FromUTF8(name.c_str());
+    for (std::size_t i = 0; i < specs.size(); ++i) {
+        const auto& sp = specs[i];
+        const wxString label_wx = touch ? sp.touch_label : wxString::FromUTF8(sp.name.c_str());
         auto* btn = new wxButton(track_, wxID_ANY, label_wx,
                                  wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        btn->SetFont(bold_font);
-        const int text_w = btn->GetTextExtent(label_wx).GetWidth();
-        const int btn_w = std::max(FromDIP(Theme::is_touch() ? 64 : 52), text_w + btn_pad_x);
-        btn->SetMinSize(wxSize(btn_w, btn_h));
 
+        int btn_w = 0;
+        if (touch) {
+            // Mide con la fuente en negrita (el estado activo es el más ancho) para que el tamaño no brinque al activar.
+            ui::style_tile_button(
+                btn,
+                sp.touch_label,
+                sp.icon_name,
+                sp.name == current_subsection_ ? ui::TileTone::Active : ui::TileTone::SubnavInactive,
+                btn_h_log,
+                btn_h_log,
+                22,
+                16,
+                Theme::get_font_small(wxFONTWEIGHT_BOLD)
+            );
+            const wxSize ms = btn->GetMinSize();
+            btn_w = std::max(btn_h, ms.GetWidth());
+            const int final_h = std::max(btn_h, ms.GetHeight());
+            btn->SetMinSize(wxSize(btn_w, final_h));
+        } else {
+            btn->SetFont(bold_font);
+            const int text_w = btn->GetTextExtent(label_wx).GetWidth();
+            btn_w = std::max(FromDIP(52), text_w + btn_pad_x);
+            btn->SetMinSize(wxSize(btn_w, btn_h));
+        }
+
+        const std::string name = sp.name;
         btn->Bind(wxEVT_BUTTON, [this, name](wxCommandEvent&) {
             on_button_clicked(name);
         });
 
-        const bool is_last = (i + 1 == sub_names.size());
-        const int flags = wxALIGN_CENTER_VERTICAL | wxTOP | wxBOTTOM | (is_last ? 0 : wxRIGHT);
-        buttons_sizer_->Add(btn, 0, flags, gap_x);
-        items_.push_back({btn, name});
+        const bool is_last = (i + 1 == specs.size());
+        const int flags = wxALIGN_CENTER_VERTICAL | (is_last ? 0 : wxRIGHT);
+        buttons_sizer_->Add(btn, 0, flags, is_last ? 0 : gap_x);
+        items_.push_back({btn, sp.name, sp.touch_label, sp.icon_name});
 
         content_width_px_ += btn_w + (is_last ? 0 : gap_x);
     }
 
+    // Igualar altura de todos los cuadros en Táctil al mayor medido (siempre >= 72 lógicos)
+    int final_bar_h = bar_h;
+    if (touch) {
+        int max_tile_h = btn_h;
+        for (const auto& it : items_) {
+            if (it.button) max_tile_h = std::max(max_tile_h, it.button->GetMinHeight());
+        }
+        final_bar_h = max_tile_h + FromDIP(8);
+        SetMinSize(wxSize(-1, final_bar_h));
+        if (scroll_) scroll_->SetMinSize(wxSize(-1, final_bar_h));
+        content_width_px_ = 0;
+        for (std::size_t i = 0; i < items_.size(); ++i) {
+            auto& it = items_[i];
+            if (it.button) {
+                const int w = std::max(max_tile_h, it.button->GetMinWidth());
+                it.button->SetMinSize(wxSize(w, max_tile_h));
+                content_width_px_ += w + (i + 1 == items_.size() ? 0 : gap_x);
+            }
+        }
+        for (wxButton* arrow : {btn_prev_, btn_next_}) {
+            if (arrow) {
+                arrow->SetMinSize(wxSize(arrow_w, max_tile_h));
+                arrow->SetSize(wxSize(arrow_w, max_tile_h));
+            }
+        }
+    }
+
     update_button_styles();
     if (track_) {
-        track_->SetSize(0, 0, std::max(1, content_width_px_), bar_h);
+        track_->SetSize(0, 0, std::max(1, content_width_px_), final_bar_h);
         track_->Layout();
     }
     if (scroll_) {
-        scroll_->SetVirtualSize(content_width_px_, bar_h);
+        scroll_->SetVirtualSize(content_width_px_, final_bar_h);
         scroll_->Scroll(0, 0);
     }
     update_scroll_controls();
@@ -165,20 +242,37 @@ void SubnavBar::rebuild_buttons() {
 }
 
 void SubnavBar::update_button_styles() {
+    const bool touch = Theme::is_touch();
     for (const auto& item : items_) {
         if (!item.button) continue;
         bool is_active = (item.name == current_subsection_);
-        if (is_active) {
-            item.button->SetBackgroundColour(Theme::ColorSurface);
-            item.button->SetForegroundColour(Theme::ColorBrand);
-            item.button->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+        if (touch) {
+            const wxSize fixed_sz = item.button->GetMinSize();
+            ui::style_tile_button(
+                item.button,
+                item.touch_label,
+                item.icon_name,
+                is_active ? ui::TileTone::Active : ui::TileTone::SubnavInactive,
+                72,
+                72,
+                22,
+                16,
+                Theme::get_font_small(is_active ? wxFONTWEIGHT_BOLD : wxFONTWEIGHT_MEDIUM)
+            );
+            item.button->SetMinSize(fixed_sz);
         } else {
-            item.button->SetBackgroundColour(Theme::ColorBorderSubtle);
-            item.button->SetForegroundColour(Theme::ColorTextSecondary);
-            item.button->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
+            if (is_active) {
+                item.button->SetBackgroundColour(Theme::ColorSurface);
+                item.button->SetForegroundColour(Theme::ColorBrand);
+                item.button->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+            } else {
+                item.button->SetBackgroundColour(Theme::ColorBorderSubtle);
+                item.button->SetForegroundColour(Theme::ColorTextSecondary);
+                item.button->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
+            }
+            item.button->InvalidateBestSize();
+            item.button->Refresh();
         }
-        item.button->InvalidateBestSize();
-        item.button->Refresh();
     }
 }
 
@@ -199,7 +293,7 @@ void SubnavBar::update_scroll_controls() {
     }
     Layout();
 
-    const int bar_h = FromDIP(Theme::is_touch() ? 48 : 36) + FromDIP(8);
+    const int bar_h = std::max(GetMinHeight(), FromDIP(Theme::is_touch() ? 72 : 36) + FromDIP(8));
     const int view_w = std::max(0, scroll_->GetClientSize().GetWidth());
     const int max_scroll = std::max(0, content_width_px_ - view_w);
     int cur_x = scroll_->GetViewStart().x;

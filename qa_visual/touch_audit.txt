@@ -1,57 +1,63 @@
 DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
-=== Venta (total=18, marcados=0) ===
+=== Venta (total=21, marcados=0) ===
   Venta | button | Estándar | 137.6x48.0 | OK
-  Venta | button | Punto de Venta | 220.0x56.0 | OK
-  Venta | button | Inventario | 220.0x56.0 | OK
-  Venta | button | Caja y Reportes | 220.0x56.0 | OK
-  Venta | button | BackOffice | 220.0x56.0 | OK
-  Venta | button | Venta | 64.0x48.0 | OK
-  Venta | button | Catálogo visual | 124.0x48.0 | OK
-  Venta | edit | <edit> | 140.8x48.0 | OK
-  Venta | edit | Edit:1 | 64.0x48.0 | OK
-  Venta | edit | <edit> | 588.8x48.0 | OK
+  Venta | button | Punto de Venta | 84.0x81.6 | OK
+  Venta | button | Inventario | 84.0x81.6 | OK
+  Venta | button | Caja y Reportes | 84.0x81.6 | OK
+  Venta | button | BackOffice | 84.0x81.6 | OK
+  Venta | button | Venta | 80.0x80.0 | OK
+  Venta | button | Catálogo visual | 80.0x80.0 | OK
+  Venta | edit | <edit> | 192.0x48.0 | OK
+  Venta | edit | Edit:1 | 52.0x48.0 | OK
+  Venta | edit | <edit> | 300.8x48.0 | OK
   Venta | button | − | 75.2x48.0 | OK
   Venta | button | + | 75.2x48.0 | OK
   Venta | button | Buscar | 125.6x48.0 | OK
-  Venta | switch/combo | comboBox | 301.6x48.0 | OK
-  Venta | button | Agregar al Carrito | 210.4x56.0 | OK
-  Venta | button | Más acciones ▾ | 185.6x48.0 | OK
-  Venta | button | Cobrar | 258.4x60.0 | OK
-  Venta | button | Cancelar pedido | 258.4x48.0 | OK
+  Venta | switch/combo | comboBox | 396.8x48.0 | OK
+  Venta | button | Agregar al Carrito | 203.2x48.0 | OK
+  Venta | button | Cancelar pedido | 68.8x76.0 | OK
+  Venta | button | Más acciones | 70.4x76.0 | OK
+  Venta | button | Cobrar | 272.0x64.0 | OK
+  Venta | button | Efectivo | 71.2x64.0 | OK
+  Venta | button | Tarjeta | 71.2x64.0 | OK
+  Venta | button | Transferencia | 116.8x64.0 | OK
 
-=== Venta (con linea) (total=21, marcados=0) ===
+=== Venta (con linea) (total=24, marcados=0) ===
   Venta (con linea) | button | Estándar | 137.6x48.0 | OK
-  Venta (con linea) | button | Punto de Venta | 220.0x56.0 | OK
-  Venta (con linea) | button | Inventario | 220.0x56.0 | OK
-  Venta (con linea) | button | Caja y Reportes | 220.0x56.0 | OK
-  Venta (con linea) | button | BackOffice | 220.0x56.0 | OK
-  Venta (con linea) | button | Venta | 64.0x48.0 | OK
-  Venta (con linea) | button | Catálogo visual | 124.0x48.0 | OK
-  Venta (con linea) | edit | <edit> | 140.8x48.0 | OK
-  Venta (con linea) | edit | Edit:1 | 64.0x48.0 | OK
-  Venta (con linea) | edit | <edit> | 588.8x48.0 | OK
+  Venta (con linea) | button | Punto de Venta | 84.0x81.6 | OK
+  Venta (con linea) | button | Inventario | 84.0x81.6 | OK
+  Venta (con linea) | button | Caja y Reportes | 84.0x81.6 | OK
+  Venta (con linea) | button | BackOffice | 84.0x81.6 | OK
+  Venta (con linea) | button | Venta | 80.0x80.0 | OK
+  Venta (con linea) | button | Catálogo visual | 80.0x80.0 | OK
+  Venta (con linea) | edit | <edit> | 192.0x48.0 | OK
+  Venta (con linea) | edit | Edit:1 | 52.0x48.0 | OK
+  Venta (con linea) | edit | <edit> | 300.8x48.0 | OK
   Venta (con linea) | button | − | 75.2x48.0 | OK
   Venta (con linea) | button | + | 75.2x48.0 | OK
   Venta (con linea) | button | Buscar | 125.6x48.0 | OK
-  Venta (con linea) | switch/combo | comboBox | 301.6x48.0 | OK
-  Venta (con linea) | button | Agregar al Carrito | 210.4x56.0 | OK
-  Venta (con linea) | button | Editar cantidad | 183.2x48.0 | OK
-  Venta (con linea) | button | Editar nota | 153.6x48.0 | OK
-  Venta (con linea) | button | Quitar línea | 160.8x48.0 | OK
-  Venta (con linea) | button | Más acciones ▾ | 185.6x48.0 | OK
-  Venta (con linea) | button | Cobrar | 258.4x60.0 | OK
-  Venta (con linea) | button | Cancelar pedido | 258.4x48.0 | OK
-  Venta (con linea) | list_row | SysListView32#0 (1 filas) | 615.2x43.2 | OK
+  Venta (con linea) | switch/combo | comboBox | 396.8x48.0 | OK
+  Venta (con linea) | button | Agregar al Carrito | 203.2x48.0 | OK
+  Venta (con linea) | button | Editar cantidad | 68.8x76.0 | OK
+  Venta (con linea) | button | Editar nota | 64.0x76.0 | OK
+  Venta (con linea) | button | Quitar línea | 64.0x76.0 | OK
+  Venta (con linea) | button | Cancelar pedido | 68.8x76.0 | OK
+  Venta (con linea) | button | Más acciones | 70.4x76.0 | OK
+  Venta (con linea) | button | Cobrar | 272.0x64.0 | OK
+  Venta (con linea) | button | Efectivo | 71.2x64.0 | OK
+  Venta (con linea) | button | Tarjeta | 71.2x64.0 | OK
+  Venta (con linea) | button | Transferencia | 116.8x64.0 | OK
+  Venta (con linea) | list_row | SysListView32#0 (1 filas) | 753.6x43.2 | OK
 
-=== Venta (teclado) (total=34, marcados=0) ===
+=== Venta (teclado) (total=37, marcados=0) ===
   Venta (teclado) | button | Estándar | 137.6x48.0 | OK
-  Venta (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Venta (teclado) | button | Inventario | 220.0x56.0 | OK
-  Venta (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Venta (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Venta (teclado) | button | Venta | 64.0x48.0 | OK
-  Venta (teclado) | button | Catálogo visual | 124.0x48.0 | OK
+  Venta (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Venta (teclado) | button | Inventario | 84.0x81.6 | OK
+  Venta (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Venta (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Venta (teclado) | button | Venta | 80.0x80.0 | OK
+  Venta (teclado) | button | Catálogo visual | 80.0x80.0 | OK
   Venta (teclado) | button | 0 | 208.0x64.0 | OK
   Venta (teclado) | button | 1 | 64.0x64.0 | OK
   Venta (teclado) | button | 2 | 64.0x64.0 | OK
@@ -65,31 +71,34 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Venta (teclado) | button | Borrar | 88.0x64.0 | OK
   Venta (teclado) | button | Limpiar | 88.0x64.0 | OK
   Venta (teclado) | button | Listo | 88.0x136.0 | OK
-  Venta (teclado) | edit | <edit> | 140.8x48.0 | OK
-  Venta (teclado) | edit | Edit:1 | 64.0x48.0 | OK
-  Venta (teclado) | edit | <edit> | 588.8x48.0 | OK
+  Venta (teclado) | edit | <edit> | 192.0x48.0 | OK
+  Venta (teclado) | edit | Edit:1 | 52.0x48.0 | OK
+  Venta (teclado) | edit | <edit> | 300.8x48.0 | OK
   Venta (teclado) | button | − | 75.2x48.0 | OK
   Venta (teclado) | button | + | 75.2x48.0 | OK
   Venta (teclado) | button | Buscar | 125.6x48.0 | OK
-  Venta (teclado) | switch/combo | comboBox | 301.6x48.0 | OK
-  Venta (teclado) | button | Agregar al Carrito | 210.4x56.0 | OK
-  Venta (teclado) | button | Editar cantidad | 183.2x48.0 | OK
-  Venta (teclado) | button | Editar nota | 153.6x48.0 | OK
-  Venta (teclado) | button | Quitar línea | 160.8x48.0 | OK
-  Venta (teclado) | button | Más acciones ▾ | 185.6x48.0 | OK
-  Venta (teclado) | button | Cobrar | 258.4x60.0 | OK
-  Venta (teclado) | button | Cancelar pedido | 258.4x48.0 | OK
-  Venta (teclado) | list_row | SysListView32#0 (1 filas) | 615.2x43.2 | OK
+  Venta (teclado) | switch/combo | comboBox | 396.8x48.0 | OK
+  Venta (teclado) | button | Agregar al Carrito | 203.2x48.0 | OK
+  Venta (teclado) | button | Editar cantidad | 68.8x76.0 | OK
+  Venta (teclado) | button | Editar nota | 64.0x76.0 | OK
+  Venta (teclado) | button | Quitar línea | 64.0x76.0 | OK
+  Venta (teclado) | button | Cancelar pedido | 68.8x76.0 | OK
+  Venta (teclado) | button | Más acciones | 70.4x76.0 | OK
+  Venta (teclado) | button | Cobrar | 272.0x64.0 | OK
+  Venta (teclado) | button | Efectivo | 71.2x64.0 | OK
+  Venta (teclado) | button | Tarjeta | 71.2x64.0 | OK
+  Venta (teclado) | button | Transferencia | 116.8x64.0 | OK
+  Venta (teclado) | list_row | SysListView32#0 (1 filas) | 753.6x43.2 | OK
 
 === Caja y turnos (total=12, marcados=0) ===
   Caja y turnos | button | Estándar | 137.6x48.0 | OK
-  Caja y turnos | button | Punto de Venta | 220.0x56.0 | OK
-  Caja y turnos | button | Inventario | 220.0x56.0 | OK
-  Caja y turnos | button | Caja y Reportes | 220.0x56.0 | OK
-  Caja y turnos | button | BackOffice | 220.0x56.0 | OK
-  Caja y turnos | button | Caja y turnos | 108.0x48.0 | OK
-  Caja y turnos | button | Bitácora | 74.4x48.0 | OK
-  Caja y turnos | button | Reportes | 79.2x48.0 | OK
+  Caja y turnos | button | Punto de Venta | 84.0x81.6 | OK
+  Caja y turnos | button | Inventario | 84.0x81.6 | OK
+  Caja y turnos | button | Caja y Reportes | 84.0x81.6 | OK
+  Caja y turnos | button | BackOffice | 84.0x81.6 | OK
+  Caja y turnos | button | Caja y turnos | 80.0x80.0 | OK
+  Caja y turnos | button | Bitácora | 80.0x80.0 | OK
+  Caja y turnos | button | Reportes | 80.0x80.0 | OK
   Caja y turnos | button | Turno actual | 120.0x48.0 | OK
   Caja y turnos | button | Cortes anteriores | 150.4x48.0 | OK
   Caja y turnos | edit | <edit> | 140.0x48.0 | OK
@@ -97,13 +106,13 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Caja y turnos (teclado) (total=26, marcados=0) ===
   Caja y turnos (teclado) | button | Estándar | 137.6x48.0 | OK
-  Caja y turnos (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Caja y turnos (teclado) | button | Inventario | 220.0x56.0 | OK
-  Caja y turnos (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Caja y turnos (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Caja y turnos (teclado) | button | Caja y turnos | 108.0x48.0 | OK
-  Caja y turnos (teclado) | button | Bitácora | 74.4x48.0 | OK
-  Caja y turnos (teclado) | button | Reportes | 79.2x48.0 | OK
+  Caja y turnos (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Caja y turnos (teclado) | button | Inventario | 84.0x81.6 | OK
+  Caja y turnos (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Caja y turnos (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Caja y turnos (teclado) | button | Caja y turnos | 80.0x80.0 | OK
+  Caja y turnos (teclado) | button | Bitácora | 80.0x80.0 | OK
+  Caja y turnos (teclado) | button | Reportes | 80.0x80.0 | OK
   Caja y turnos (teclado) | button | 0 | 136.0x64.0 | OK
   Caja y turnos (teclado) | button | 1 | 64.0x64.0 | OK
   Caja y turnos (teclado) | button | 2 | 64.0x64.0 | OK
@@ -125,34 +134,34 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Caja y turnos (abierto) (total=19, marcados=0) ===
   Caja y turnos (abierto) | button | Estándar | 137.6x48.0 | OK
-  Caja y turnos (abierto) | button | Punto de Venta | 220.0x56.0 | OK
-  Caja y turnos (abierto) | button | Inventario | 220.0x56.0 | OK
-  Caja y turnos (abierto) | button | Caja y Reportes | 220.0x56.0 | OK
-  Caja y turnos (abierto) | button | BackOffice | 220.0x56.0 | OK
-  Caja y turnos (abierto) | button | Caja y turnos | 108.0x48.0 | OK
-  Caja y turnos (abierto) | button | Bitácora | 74.4x48.0 | OK
-  Caja y turnos (abierto) | button | Reportes | 79.2x48.0 | OK
+  Caja y turnos (abierto) | button | Punto de Venta | 84.0x81.6 | OK
+  Caja y turnos (abierto) | button | Inventario | 84.0x81.6 | OK
+  Caja y turnos (abierto) | button | Caja y Reportes | 84.0x81.6 | OK
+  Caja y turnos (abierto) | button | BackOffice | 84.0x81.6 | OK
+  Caja y turnos (abierto) | button | Caja y turnos | 80.0x80.0 | OK
+  Caja y turnos (abierto) | button | Bitácora | 80.0x80.0 | OK
+  Caja y turnos (abierto) | button | Reportes | 80.0x80.0 | OK
   Caja y turnos (abierto) | button | Turno actual | 120.0x48.0 | OK
   Caja y turnos (abierto) | button | Cortes anteriores | 150.4x48.0 | OK
   Caja y turnos (abierto) | button | Actualizar | 104.8x48.0 | OK
-  Caja y turnos (abierto) | button | Entrada de efectivo | 196.0x48.0 | OK
-  Caja y turnos (abierto) | button | Salida de efectivo | 201.6x48.0 | OK
-  Caja y turnos (abierto) | edit | <edit> | 126.4x48.0 | OK
-  Caja y turnos (abierto) | edit | <edit> | 269.6x48.0 | OK
+  Caja y turnos (abierto) | button | Entrada de efectivo | 230.4x48.0 | OK
+  Caja y turnos (abierto) | button | Salida de efectivo | 236.8x48.0 | OK
+  Caja y turnos (abierto) | edit | <edit> | 149.6x48.0 | OK
+  Caja y turnos (abierto) | edit | <edit> | 316.0x48.0 | OK
   Caja y turnos (abierto) | button | Registrar movimiento | 179.2x48.0 | OK
-  Caja y turnos (abierto) | edit | <edit> | 456.0x48.0 | OK
-  Caja y turnos (abierto) | edit | <edit> | 456.0x48.0 | OK
-  Caja y turnos (abierto) | button | Cerrar Turno de Caja | 456.0x48.0 | OK
+  Caja y turnos (abierto) | edit | <edit> | 516.8x48.0 | OK
+  Caja y turnos (abierto) | edit | <edit> | 516.8x48.0 | OK
+  Caja y turnos (abierto) | button | Cerrar Turno de Caja | 533.6x48.0 | OK
 
 === Caja y turnos (abierto, teclado) (total=33, marcados=0) ===
   Caja y turnos (abierto, teclado) | button | Estándar | 137.6x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Caja y turnos (abierto, teclado) | button | Inventario | 220.0x56.0 | OK
-  Caja y turnos (abierto, teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Caja y turnos (abierto, teclado) | button | BackOffice | 220.0x56.0 | OK
-  Caja y turnos (abierto, teclado) | button | Caja y turnos | 108.0x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Bitácora | 74.4x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Reportes | 79.2x48.0 | OK
+  Caja y turnos (abierto, teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Caja y turnos (abierto, teclado) | button | Inventario | 84.0x81.6 | OK
+  Caja y turnos (abierto, teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Caja y turnos (abierto, teclado) | button | BackOffice | 84.0x81.6 | OK
+  Caja y turnos (abierto, teclado) | button | Caja y turnos | 80.0x80.0 | OK
+  Caja y turnos (abierto, teclado) | button | Bitácora | 80.0x80.0 | OK
+  Caja y turnos (abierto, teclado) | button | Reportes | 80.0x80.0 | OK
   Caja y turnos (abierto, teclado) | button | 0 | 136.0x64.0 | OK
   Caja y turnos (abierto, teclado) | button | 1 | 64.0x64.0 | OK
   Caja y turnos (abierto, teclado) | button | 2 | 64.0x64.0 | OK
@@ -170,24 +179,24 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Caja y turnos (abierto, teclado) | button | Turno actual | 120.0x48.0 | OK
   Caja y turnos (abierto, teclado) | button | Cortes anteriores | 150.4x48.0 | OK
   Caja y turnos (abierto, teclado) | button | Actualizar | 104.8x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Entrada de efectivo | 196.0x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Salida de efectivo | 201.6x48.0 | OK
-  Caja y turnos (abierto, teclado) | edit | <edit> | 126.4x48.0 | OK
-  Caja y turnos (abierto, teclado) | edit | <edit> | 269.6x48.0 | OK
+  Caja y turnos (abierto, teclado) | button | Entrada de efectivo | 230.4x48.0 | OK
+  Caja y turnos (abierto, teclado) | button | Salida de efectivo | 236.8x48.0 | OK
+  Caja y turnos (abierto, teclado) | edit | <edit> | 149.6x48.0 | OK
+  Caja y turnos (abierto, teclado) | edit | <edit> | 316.0x48.0 | OK
   Caja y turnos (abierto, teclado) | button | Registrar movimiento | 179.2x48.0 | OK
-  Caja y turnos (abierto, teclado) | edit | <edit> | 456.0x48.0 | OK
-  Caja y turnos (abierto, teclado) | edit | <edit> | 456.0x48.0 | OK
-  Caja y turnos (abierto, teclado) | button | Cerrar Turno de Caja | 456.0x48.0 | OK
+  Caja y turnos (abierto, teclado) | edit | <edit> | 516.8x48.0 | OK
+  Caja y turnos (abierto, teclado) | edit | <edit> | 516.8x48.0 | OK
+  Caja y turnos (abierto, teclado) | button | Cerrar Turno de Caja | 533.6x48.0 | OK
 
 === Corte (teclado) (total=33, marcados=0) ===
   Corte (teclado) | button | Estándar | 137.6x48.0 | OK
-  Corte (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Corte (teclado) | button | Inventario | 220.0x56.0 | OK
-  Corte (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Corte (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Corte (teclado) | button | Caja y turnos | 108.0x48.0 | OK
-  Corte (teclado) | button | Bitácora | 74.4x48.0 | OK
-  Corte (teclado) | button | Reportes | 79.2x48.0 | OK
+  Corte (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Corte (teclado) | button | Inventario | 84.0x81.6 | OK
+  Corte (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Corte (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Corte (teclado) | button | Caja y turnos | 80.0x80.0 | OK
+  Corte (teclado) | button | Bitácora | 80.0x80.0 | OK
+  Corte (teclado) | button | Reportes | 80.0x80.0 | OK
   Corte (teclado) | button | 0 | 136.0x64.0 | OK
   Corte (teclado) | button | 1 | 64.0x64.0 | OK
   Corte (teclado) | button | 2 | 64.0x64.0 | OK
@@ -205,24 +214,24 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Corte (teclado) | button | Turno actual | 120.0x48.0 | OK
   Corte (teclado) | button | Cortes anteriores | 150.4x48.0 | OK
   Corte (teclado) | button | Actualizar | 104.8x48.0 | OK
-  Corte (teclado) | button | Entrada de efectivo | 196.0x48.0 | OK
-  Corte (teclado) | button | Salida de efectivo | 201.6x48.0 | OK
-  Corte (teclado) | edit | <edit> | 126.4x48.0 | OK
-  Corte (teclado) | edit | <edit> | 269.6x48.0 | OK
+  Corte (teclado) | button | Entrada de efectivo | 230.4x48.0 | OK
+  Corte (teclado) | button | Salida de efectivo | 236.8x48.0 | OK
+  Corte (teclado) | edit | <edit> | 149.6x48.0 | OK
+  Corte (teclado) | edit | <edit> | 316.0x48.0 | OK
   Corte (teclado) | button | Registrar movimiento | 179.2x48.0 | OK
-  Corte (teclado) | edit | <edit> | 456.0x48.0 | OK
-  Corte (teclado) | edit | <edit> | 456.0x48.0 | OK
-  Corte (teclado) | button | Cerrar Turno de Caja | 456.0x48.0 | OK
+  Corte (teclado) | edit | <edit> | 516.8x48.0 | OK
+  Corte (teclado) | edit | <edit> | 516.8x48.0 | OK
+  Corte (teclado) | button | Cerrar Turno de Caja | 533.6x48.0 | OK
 
 === Historial de cortes (total=16, marcados=0) ===
   Historial de cortes | button | Estándar | 137.6x48.0 | OK
-  Historial de cortes | button | Punto de Venta | 220.0x56.0 | OK
-  Historial de cortes | button | Inventario | 220.0x56.0 | OK
-  Historial de cortes | button | Caja y Reportes | 220.0x56.0 | OK
-  Historial de cortes | button | BackOffice | 220.0x56.0 | OK
-  Historial de cortes | button | Caja y turnos | 108.0x48.0 | OK
-  Historial de cortes | button | Bitácora | 74.4x48.0 | OK
-  Historial de cortes | button | Reportes | 79.2x48.0 | OK
+  Historial de cortes | button | Punto de Venta | 84.0x81.6 | OK
+  Historial de cortes | button | Inventario | 84.0x81.6 | OK
+  Historial de cortes | button | Caja y Reportes | 84.0x81.6 | OK
+  Historial de cortes | button | BackOffice | 84.0x81.6 | OK
+  Historial de cortes | button | Caja y turnos | 80.0x80.0 | OK
+  Historial de cortes | button | Bitácora | 80.0x80.0 | OK
+  Historial de cortes | button | Reportes | 80.0x80.0 | OK
   Historial de cortes | button | Turno actual | 120.0x48.0 | OK
   Historial de cortes | button | Cortes anteriores | 150.4x48.0 | OK
   Historial de cortes | button | Hoy | 75.2x48.0 | OK
@@ -234,30 +243,30 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Bitácora (total=13, marcados=0) ===
   Bitácora | button | Estándar | 137.6x48.0 | OK
-  Bitácora | button | Punto de Venta | 220.0x56.0 | OK
-  Bitácora | button | Inventario | 220.0x56.0 | OK
-  Bitácora | button | Caja y Reportes | 220.0x56.0 | OK
-  Bitácora | button | BackOffice | 220.0x56.0 | OK
-  Bitácora | button | Caja y turnos | 108.0x48.0 | OK
-  Bitácora | button | Bitácora | 74.4x48.0 | OK
-  Bitácora | button | Reportes | 79.2x48.0 | OK
+  Bitácora | button | Punto de Venta | 84.0x81.6 | OK
+  Bitácora | button | Inventario | 84.0x81.6 | OK
+  Bitácora | button | Caja y Reportes | 84.0x81.6 | OK
+  Bitácora | button | BackOffice | 84.0x81.6 | OK
+  Bitácora | button | Caja y turnos | 80.0x80.0 | OK
+  Bitácora | button | Bitácora | 80.0x80.0 | OK
+  Bitácora | button | Reportes | 80.0x80.0 | OK
   Bitácora | switch/combo | comboBox | 160.0x48.0 | OK
   Bitácora | edit | <edit> | 140.0x48.0 | OK
   Bitácora | button | Buscar | 126.4x48.0 | OK
   Bitácora | edit | <edit> | 120.0x48.0 | OK
   Bitácora | edit | <edit> | 120.0x48.0 | OK
-  Bitácora | list_row | SysListView32#0 (4 filas) | 897.6x43.2 | OK
+  Bitácora | list_row | SysListView32#0 (4 filas) | 1028.0x43.2 | OK
   Bitácora | popup_option | Bitacora:TipoEvento (rows=5) | h_opt=44.0 (popup=220.0) | OK
 
 === Reportes (total=18, marcados=0) ===
   Reportes | button | Estándar | 137.6x48.0 | OK
-  Reportes | button | Punto de Venta | 220.0x56.0 | OK
-  Reportes | button | Inventario | 220.0x56.0 | OK
-  Reportes | button | Caja y Reportes | 220.0x56.0 | OK
-  Reportes | button | BackOffice | 220.0x56.0 | OK
-  Reportes | button | Caja y turnos | 108.0x48.0 | OK
-  Reportes | button | Bitácora | 74.4x48.0 | OK
-  Reportes | button | Reportes | 79.2x48.0 | OK
+  Reportes | button | Punto de Venta | 84.0x81.6 | OK
+  Reportes | button | Inventario | 84.0x81.6 | OK
+  Reportes | button | Caja y Reportes | 84.0x81.6 | OK
+  Reportes | button | BackOffice | 84.0x81.6 | OK
+  Reportes | button | Caja y turnos | 80.0x80.0 | OK
+  Reportes | button | Bitácora | 80.0x80.0 | OK
+  Reportes | button | Reportes | 80.0x80.0 | OK
   Reportes | switch/combo | comboBox | 240.0x48.0 | OK
   Reportes | button | Consultar | 110.4x48.0 | OK
   Reportes | button | Exportar a CSV | 144.8x48.0 | OK
@@ -272,20 +281,20 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Usuarios y cuentas (total=14, marcados=0) ===
   Usuarios y cuentas | button | Estándar | 137.6x48.0 | OK
-  Usuarios y cuentas | button | Punto de Venta | 220.0x56.0 | OK
-  Usuarios y cuentas | button | Inventario | 220.0x56.0 | OK
-  Usuarios y cuentas | button | Caja y Reportes | 220.0x56.0 | OK
-  Usuarios y cuentas | button | BackOffice | 220.0x56.0 | OK
-  Usuarios y cuentas | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Usuarios y cuentas | button | Roles y permisos | 136.0x48.0 | OK
-  Usuarios y cuentas | button | Configuración | 113.6x48.0 | OK
-  Usuarios y cuentas | button | Respaldos | 88.8x48.0 | OK
-  Usuarios y cuentas | button | Actualizaciones | 127.2x48.0 | OK
+  Usuarios y cuentas | button | Punto de Venta | 84.0x81.6 | OK
+  Usuarios y cuentas | button | Inventario | 84.0x81.6 | OK
+  Usuarios y cuentas | button | Caja y Reportes | 84.0x81.6 | OK
+  Usuarios y cuentas | button | BackOffice | 84.0x81.6 | OK
+  Usuarios y cuentas | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Usuarios y cuentas | button | Roles y permisos | 80.0x80.0 | OK
+  Usuarios y cuentas | button | Configuración | 104.8x80.0 | OK
+  Usuarios y cuentas | button | Respaldos | 81.6x80.0 | OK
+  Usuarios y cuentas | button | Actualizaciones | 116.0x80.0 | OK
   Usuarios y cuentas | button | Nuevo Usuario | 180.8x48.0 | OK
   Usuarios y cuentas | button | Actualizar | 110.4x48.0 | OK
   Usuarios y cuentas | button | Cambiar Contraseña | 218.4x48.0 | OK
   Usuarios y cuentas | button | Desactivar Cuenta | 163.2x48.0 | OK
-  Usuarios y cuentas | list_row | SysListView32#0 (1 filas) | 897.6x43.2 | OK
+  Usuarios y cuentas | list_row | SysListView32#0 (1 filas) | 1044.8x43.2 | OK
 
 === Dialogo Nuevo Usuario (total=8, marcados=0) ===
   Dialogo Nuevo Usuario | edit | <edit> | 341.6x48.0 | OK
@@ -299,15 +308,15 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Roles y permisos (total=35, marcados=0) ===
   Roles y permisos | button | Estándar | 137.6x48.0 | OK
-  Roles y permisos | button | Punto de Venta | 220.0x56.0 | OK
-  Roles y permisos | button | Inventario | 220.0x56.0 | OK
-  Roles y permisos | button | Caja y Reportes | 220.0x56.0 | OK
-  Roles y permisos | button | BackOffice | 220.0x56.0 | OK
-  Roles y permisos | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Roles y permisos | button | Roles y permisos | 136.0x48.0 | OK
-  Roles y permisos | button | Configuración | 113.6x48.0 | OK
-  Roles y permisos | button | Respaldos | 88.8x48.0 | OK
-  Roles y permisos | button | Actualizaciones | 127.2x48.0 | OK
+  Roles y permisos | button | Punto de Venta | 84.0x81.6 | OK
+  Roles y permisos | button | Inventario | 84.0x81.6 | OK
+  Roles y permisos | button | Caja y Reportes | 84.0x81.6 | OK
+  Roles y permisos | button | BackOffice | 84.0x81.6 | OK
+  Roles y permisos | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Roles y permisos | button | Roles y permisos | 80.0x80.0 | OK
+  Roles y permisos | button | Configuración | 104.8x80.0 | OK
+  Roles y permisos | button | Respaldos | 81.6x80.0 | OK
+  Roles y permisos | button | Actualizaciones | 116.0x80.0 | OK
   Roles y permisos | button | Nuevo rol | 144.8x48.0 | OK
   Roles y permisos | button | Actualizar | 100.8x48.0 | OK
   Roles y permisos | switch/combo | Vender y cobrar | 60.0x48.0 | OK
@@ -333,21 +342,21 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Roles y permisos | switch/combo | Restaurar un respaldo | 60.0x48.0 | OK
   Roles y permisos | switch/combo | Actualizar el programa | 60.0x48.0 | OK
   Roles y permisos | button | Guardar | 134.4x48.0 | OK
-  Roles y permisos | list_row | SysListView32#0 (2 filas) | 338.4x43.2 | OK
+  Roles y permisos | list_row | SysListView32#0 (2 filas) | 360.8x43.2 | OK
 
 === Configuración (total=19, marcados=0) ===
   Configuración | button | Estándar | 137.6x48.0 | OK
-  Configuración | button | Punto de Venta | 220.0x56.0 | OK
-  Configuración | button | Inventario | 220.0x56.0 | OK
-  Configuración | button | Caja y Reportes | 220.0x56.0 | OK
-  Configuración | button | BackOffice | 220.0x56.0 | OK
-  Configuración | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Configuración | button | Roles y permisos | 136.0x48.0 | OK
-  Configuración | button | Configuración | 113.6x48.0 | OK
-  Configuración | button | Respaldos | 88.8x48.0 | OK
-  Configuración | button | Actualizaciones | 127.2x48.0 | OK
-  Configuración | button | Estándar | 390.4x56.0 | OK
-  Configuración | button | Táctil (Activa) | 402.4x56.0 | OK
+  Configuración | button | Punto de Venta | 84.0x81.6 | OK
+  Configuración | button | Inventario | 84.0x81.6 | OK
+  Configuración | button | Caja y Reportes | 84.0x81.6 | OK
+  Configuración | button | BackOffice | 84.0x81.6 | OK
+  Configuración | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Configuración | button | Roles y permisos | 80.0x80.0 | OK
+  Configuración | button | Configuración | 104.8x80.0 | OK
+  Configuración | button | Respaldos | 81.6x80.0 | OK
+  Configuración | button | Actualizaciones | 116.0x80.0 | OK
+  Configuración | button | Estándar | 464.0x56.0 | OK
+  Configuración | button | Táctil (Activa) | 476.0x56.0 | OK
   Configuración | button | Usar pantalla completa | 240.0x56.0 | OK
   Configuración | switch/combo | comboBox | 439.2x48.0 | OK
   Configuración | switch/combo | comboBox | 439.2x48.0 | OK
@@ -360,35 +369,35 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
 
 === Respaldos (total=18, marcados=0) ===
   Respaldos | button | Estándar | 137.6x48.0 | OK
-  Respaldos | button | Punto de Venta | 220.0x56.0 | OK
-  Respaldos | button | Inventario | 220.0x56.0 | OK
-  Respaldos | button | Caja y Reportes | 220.0x56.0 | OK
-  Respaldos | button | BackOffice | 220.0x56.0 | OK
-  Respaldos | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Respaldos | button | Roles y permisos | 136.0x48.0 | OK
-  Respaldos | button | Configuración | 113.6x48.0 | OK
-  Respaldos | button | Respaldos | 88.8x48.0 | OK
-  Respaldos | button | Actualizaciones | 127.2x48.0 | OK
+  Respaldos | button | Punto de Venta | 84.0x81.6 | OK
+  Respaldos | button | Inventario | 84.0x81.6 | OK
+  Respaldos | button | Caja y Reportes | 84.0x81.6 | OK
+  Respaldos | button | BackOffice | 84.0x81.6 | OK
+  Respaldos | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Respaldos | button | Roles y permisos | 80.0x80.0 | OK
+  Respaldos | button | Configuración | 104.8x80.0 | OK
+  Respaldos | button | Respaldos | 81.6x80.0 | OK
+  Respaldos | button | Actualizaciones | 116.0x80.0 | OK
   Respaldos | switch/combo | Respaldo automático al cerrar turno | 60.0x48.0 | OK
   Respaldos | button | Elegir carpeta | 180.0x48.0 | OK
   Respaldos | button | Hacer un respaldo ahora | 252.8x52.0 | OK
   Respaldos | button | Restaurar desde un respaldo | 280.0x52.0 | OK
   Respaldos | edit | <edit> | 90.4x48.0 | OK
   Respaldos | edit | <edit> | 90.4x48.0 | OK
-  Respaldos | button | Guardar | 460.0x48.0 | OK
+  Respaldos | button | Guardar | 607.2x48.0 | OK
   Respaldos | button | Revisar qué se borraría | 238.4x48.0 | OK
 
 === Respaldos (teclado) (total=31, marcados=0) ===
   Respaldos (teclado) | button | Estándar | 137.6x48.0 | OK
-  Respaldos (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Respaldos (teclado) | button | Inventario | 220.0x56.0 | OK
-  Respaldos (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Respaldos (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Respaldos (teclado) | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Respaldos (teclado) | button | Roles y permisos | 136.0x48.0 | OK
-  Respaldos (teclado) | button | Configuración | 113.6x48.0 | OK
-  Respaldos (teclado) | button | Respaldos | 88.8x48.0 | OK
-  Respaldos (teclado) | button | Actualizaciones | 127.2x48.0 | OK
+  Respaldos (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Respaldos (teclado) | button | Inventario | 84.0x81.6 | OK
+  Respaldos (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Respaldos (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Respaldos (teclado) | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Respaldos (teclado) | button | Roles y permisos | 80.0x80.0 | OK
+  Respaldos (teclado) | button | Configuración | 104.8x80.0 | OK
+  Respaldos (teclado) | button | Respaldos | 81.6x80.0 | OK
+  Respaldos (teclado) | button | Actualizaciones | 116.0x80.0 | OK
   Respaldos (teclado) | button | 0 | 208.0x64.0 | OK
   Respaldos (teclado) | button | 1 | 64.0x64.0 | OK
   Respaldos (teclado) | button | 2 | 64.0x64.0 | OK
@@ -408,73 +417,73 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Respaldos (teclado) | button | Restaurar desde un respaldo | 280.0x52.0 | OK
   Respaldos (teclado) | edit | <edit> | 90.4x48.0 | OK
   Respaldos (teclado) | edit | <edit> | 90.4x48.0 | OK
-  Respaldos (teclado) | button | Guardar | 460.0x48.0 | OK
+  Respaldos (teclado) | button | Guardar | 607.2x48.0 | OK
   Respaldos (teclado) | button | Revisar qué se borraría | 238.4x48.0 | OK
 
 === Actualizaciones (total=11, marcados=0) ===
   Actualizaciones | button | Estándar | 137.6x48.0 | OK
-  Actualizaciones | button | Punto de Venta | 220.0x56.0 | OK
-  Actualizaciones | button | Inventario | 220.0x56.0 | OK
-  Actualizaciones | button | Caja y Reportes | 220.0x56.0 | OK
-  Actualizaciones | button | BackOffice | 220.0x56.0 | OK
-  Actualizaciones | button | Usuarios y cuentas | 149.6x48.0 | OK
-  Actualizaciones | button | Roles y permisos | 136.0x48.0 | OK
-  Actualizaciones | button | Configuración | 113.6x48.0 | OK
-  Actualizaciones | button | Respaldos | 88.8x48.0 | OK
-  Actualizaciones | button | Actualizaciones | 127.2x48.0 | OK
+  Actualizaciones | button | Punto de Venta | 84.0x81.6 | OK
+  Actualizaciones | button | Inventario | 84.0x81.6 | OK
+  Actualizaciones | button | Caja y Reportes | 84.0x81.6 | OK
+  Actualizaciones | button | BackOffice | 84.0x81.6 | OK
+  Actualizaciones | button | Usuarios y cuentas | 81.6x80.0 | OK
+  Actualizaciones | button | Roles y permisos | 80.0x80.0 | OK
+  Actualizaciones | button | Configuración | 104.8x80.0 | OK
+  Actualizaciones | button | Respaldos | 81.6x80.0 | OK
+  Actualizaciones | button | Actualizaciones | 116.0x80.0 | OK
   Actualizaciones | button | Actualizar desde un archivo (USB) | 316.8x52.0 | OK
 
 === Ingredientes (total=16, marcados=0) ===
   Ingredientes | button | Estándar | 137.6x48.0 | OK
-  Ingredientes | button | Punto de Venta | 220.0x56.0 | OK
-  Ingredientes | button | Inventario | 220.0x56.0 | OK
-  Ingredientes | button | Caja y Reportes | 220.0x56.0 | OK
-  Ingredientes | button | BackOffice | 220.0x56.0 | OK
-  Ingredientes | button | Existencias | 95.2x48.0 | OK
-  Ingredientes | button | Reabastecimiento | 144.0x48.0 | OK
-  Ingredientes | button | Productos y recetas | 156.8x48.0 | OK
-  Ingredientes | button | Ingredientes | 104.0x48.0 | OK
-  Ingredientes | button | Promociones y combos | 180.0x48.0 | OK
-  Ingredientes | button | Barra | 64.0x48.0 | OK
+  Ingredientes | button | Punto de Venta | 84.0x81.6 | OK
+  Ingredientes | button | Inventario | 84.0x81.6 | OK
+  Ingredientes | button | Caja y Reportes | 84.0x81.6 | OK
+  Ingredientes | button | BackOffice | 84.0x81.6 | OK
+  Ingredientes | button | Existencias | 88.0x80.0 | OK
+  Ingredientes | button | Reabastecimiento | 128.8x80.0 | OK
+  Ingredientes | button | Productos y recetas | 91.2x80.0 | OK
+  Ingredientes | button | Ingredientes | 94.4x80.0 | OK
+  Ingredientes | button | Promociones y combos | 99.2x80.0 | OK
+  Ingredientes | button | Barra | 80.0x80.0 | OK
   Ingredientes | button | Nuevo ingrediente | 166.4x48.0 | OK
   Ingredientes | button | Actualizar | 108.0x48.0 | OK
-  Ingredientes | edit | <edit> | 207.2x48.0 | OK
-  Ingredientes | edit | <edit> | 216.8x48.0 | OK
+  Ingredientes | edit | <edit> | 256.8x48.0 | OK
+  Ingredientes | edit | <edit> | 266.4x48.0 | OK
   Ingredientes | button | Guardar | 120.0x48.0 | OK
-  Ingredientes | list_row | SysListView32#0 (1 filas) | 576.0x43.2 | OK
+  Ingredientes | list_row | SysListView32#0 (1 filas) | 673.6x43.2 | OK
 
 === Ingredientes (nuevo) (total=17, marcados=0) ===
   Ingredientes (nuevo) | button | Estándar | 137.6x48.0 | OK
-  Ingredientes (nuevo) | button | Punto de Venta | 220.0x56.0 | OK
-  Ingredientes (nuevo) | button | Inventario | 220.0x56.0 | OK
-  Ingredientes (nuevo) | button | Caja y Reportes | 220.0x56.0 | OK
-  Ingredientes (nuevo) | button | BackOffice | 220.0x56.0 | OK
-  Ingredientes (nuevo) | button | Existencias | 95.2x48.0 | OK
-  Ingredientes (nuevo) | button | Reabastecimiento | 144.0x48.0 | OK
-  Ingredientes (nuevo) | button | Productos y recetas | 156.8x48.0 | OK
-  Ingredientes (nuevo) | button | Ingredientes | 104.0x48.0 | OK
-  Ingredientes (nuevo) | button | Promociones y combos | 180.0x48.0 | OK
-  Ingredientes (nuevo) | button | Barra | 64.0x48.0 | OK
+  Ingredientes (nuevo) | button | Punto de Venta | 84.0x81.6 | OK
+  Ingredientes (nuevo) | button | Inventario | 84.0x81.6 | OK
+  Ingredientes (nuevo) | button | Caja y Reportes | 84.0x81.6 | OK
+  Ingredientes (nuevo) | button | BackOffice | 84.0x81.6 | OK
+  Ingredientes (nuevo) | button | Existencias | 88.0x80.0 | OK
+  Ingredientes (nuevo) | button | Reabastecimiento | 128.8x80.0 | OK
+  Ingredientes (nuevo) | button | Productos y recetas | 91.2x80.0 | OK
+  Ingredientes (nuevo) | button | Ingredientes | 94.4x80.0 | OK
+  Ingredientes (nuevo) | button | Promociones y combos | 99.2x80.0 | OK
+  Ingredientes (nuevo) | button | Barra | 80.0x80.0 | OK
   Ingredientes (nuevo) | button | Nuevo ingrediente | 166.4x48.0 | OK
   Ingredientes (nuevo) | button | Actualizar | 108.0x48.0 | OK
-  Ingredientes (nuevo) | edit | <edit> | 207.2x48.0 | OK
-  Ingredientes (nuevo) | combobox | <combobox> | 207.2x48.0 | OK
-  Ingredientes (nuevo) | edit | <edit> | 216.8x48.0 | OK
+  Ingredientes (nuevo) | edit | <edit> | 256.8x48.0 | OK
+  Ingredientes (nuevo) | combobox | <combobox> | 256.8x48.0 | OK
+  Ingredientes (nuevo) | edit | <edit> | 266.4x48.0 | OK
   Ingredientes (nuevo) | button | Guardar | 120.0x48.0 | OK
-  Ingredientes (nuevo) | list_row | SysListView32#0 (1 filas) | 576.0x43.2 | OK
+  Ingredientes (nuevo) | list_row | SysListView32#0 (1 filas) | 673.6x43.2 | OK
 
 === Ingredientes (nuevo, teclado) (total=30, marcados=0) ===
   Ingredientes (nuevo, teclado) | button | Estándar | 137.6x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Ingredientes (nuevo, teclado) | button | Inventario | 220.0x56.0 | OK
-  Ingredientes (nuevo, teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Ingredientes (nuevo, teclado) | button | BackOffice | 220.0x56.0 | OK
-  Ingredientes (nuevo, teclado) | button | Existencias | 95.2x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Ingredientes (nuevo, teclado) | button | Barra | 64.0x48.0 | OK
+  Ingredientes (nuevo, teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Ingredientes (nuevo, teclado) | button | Inventario | 84.0x81.6 | OK
+  Ingredientes (nuevo, teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Ingredientes (nuevo, teclado) | button | BackOffice | 84.0x81.6 | OK
+  Ingredientes (nuevo, teclado) | button | Existencias | 88.0x80.0 | OK
+  Ingredientes (nuevo, teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Ingredientes (nuevo, teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Ingredientes (nuevo, teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Ingredientes (nuevo, teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Ingredientes (nuevo, teclado) | button | Barra | 80.0x80.0 | OK
   Ingredientes (nuevo, teclado) | button | 0 | 208.0x64.0 | OK
   Ingredientes (nuevo, teclado) | button | 1 | 64.0x64.0 | OK
   Ingredientes (nuevo, teclado) | button | 2 | 64.0x64.0 | OK
@@ -490,44 +499,44 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Ingredientes (nuevo, teclado) | button | Listo | 88.0x136.0 | OK
   Ingredientes (nuevo, teclado) | button | Nuevo ingrediente | 166.4x48.0 | OK
   Ingredientes (nuevo, teclado) | button | Actualizar | 108.0x48.0 | OK
-  Ingredientes (nuevo, teclado) | edit | <edit> | 207.2x48.0 | OK
-  Ingredientes (nuevo, teclado) | combobox | <combobox> | 207.2x48.0 | OK
-  Ingredientes (nuevo, teclado) | edit | <edit> | 216.8x48.0 | OK
+  Ingredientes (nuevo, teclado) | edit | <edit> | 256.8x48.0 | OK
+  Ingredientes (nuevo, teclado) | combobox | <combobox> | 256.8x48.0 | OK
+  Ingredientes (nuevo, teclado) | edit | <edit> | 266.4x48.0 | OK
   Ingredientes (nuevo, teclado) | button | Guardar | 120.0x48.0 | OK
-  Ingredientes (nuevo, teclado) | list_row | SysListView32#0 (1 filas) | 576.0x43.2 | OK
+  Ingredientes (nuevo, teclado) | list_row | SysListView32#0 (1 filas) | 673.6x43.2 | OK
 
 === Reabastecimiento (total=17, marcados=0) ===
   Reabastecimiento | button | Estándar | 137.6x48.0 | OK
-  Reabastecimiento | button | Punto de Venta | 220.0x56.0 | OK
-  Reabastecimiento | button | Inventario | 220.0x56.0 | OK
-  Reabastecimiento | button | Caja y Reportes | 220.0x56.0 | OK
-  Reabastecimiento | button | BackOffice | 220.0x56.0 | OK
-  Reabastecimiento | button | Existencias | 95.2x48.0 | OK
-  Reabastecimiento | button | Reabastecimiento | 144.0x48.0 | OK
-  Reabastecimiento | button | Productos y recetas | 156.8x48.0 | OK
-  Reabastecimiento | button | Ingredientes | 104.0x48.0 | OK
-  Reabastecimiento | button | Promociones y combos | 180.0x48.0 | OK
-  Reabastecimiento | button | Barra | 64.0x48.0 | OK
+  Reabastecimiento | button | Punto de Venta | 84.0x81.6 | OK
+  Reabastecimiento | button | Inventario | 84.0x81.6 | OK
+  Reabastecimiento | button | Caja y Reportes | 84.0x81.6 | OK
+  Reabastecimiento | button | BackOffice | 84.0x81.6 | OK
+  Reabastecimiento | button | Existencias | 88.0x80.0 | OK
+  Reabastecimiento | button | Reabastecimiento | 128.8x80.0 | OK
+  Reabastecimiento | button | Productos y recetas | 91.2x80.0 | OK
+  Reabastecimiento | button | Ingredientes | 94.4x80.0 | OK
+  Reabastecimiento | button | Promociones y combos | 99.2x80.0 | OK
+  Reabastecimiento | button | Barra | 80.0x80.0 | OK
   Reabastecimiento | switch/combo | comboBox | 252.8x48.0 | OK
   Reabastecimiento | edit | <edit> | 138.4x48.0 | OK
   Reabastecimiento | switch/combo | comboBox | 108.0x48.0 | OK
   Reabastecimiento | edit | <edit> | 252.8x48.0 | OK
   Reabastecimiento | button | Registrar compra | 180.0x48.0 | OK
   Reabastecimiento | button | Actualizar | 115.2x48.0 | OK
-  Reabastecimiento | list_row | SysListView32#0 (1 filas) | 601.6x43.2 | OK
+  Reabastecimiento | list_row | SysListView32#0 (1 filas) | 748.8x43.2 | OK
 
 === Reabastecimiento (teclado) (total=30, marcados=0) ===
   Reabastecimiento (teclado) | button | Estándar | 137.6x48.0 | OK
-  Reabastecimiento (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Reabastecimiento (teclado) | button | Inventario | 220.0x56.0 | OK
-  Reabastecimiento (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Reabastecimiento (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Reabastecimiento (teclado) | button | Existencias | 95.2x48.0 | OK
-  Reabastecimiento (teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Reabastecimiento (teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Reabastecimiento (teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Reabastecimiento (teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Reabastecimiento (teclado) | button | Barra | 64.0x48.0 | OK
+  Reabastecimiento (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Reabastecimiento (teclado) | button | Inventario | 84.0x81.6 | OK
+  Reabastecimiento (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Reabastecimiento (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Reabastecimiento (teclado) | button | Existencias | 88.0x80.0 | OK
+  Reabastecimiento (teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Reabastecimiento (teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Reabastecimiento (teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Reabastecimiento (teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Reabastecimiento (teclado) | button | Barra | 80.0x80.0 | OK
   Reabastecimiento (teclado) | button | 0 | 208.0x64.0 | OK
   Reabastecimiento (teclado) | button | 1 | 64.0x64.0 | OK
   Reabastecimiento (teclado) | button | 2 | 64.0x64.0 | OK
@@ -547,21 +556,21 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Reabastecimiento (teclado) | edit | <edit> | 252.8x48.0 | OK
   Reabastecimiento (teclado) | button | Registrar compra | 180.0x48.0 | OK
   Reabastecimiento (teclado) | button | Actualizar | 115.2x48.0 | OK
-  Reabastecimiento (teclado) | list_row | SysListView32#0 (1 filas) | 601.6x43.2 | OK
+  Reabastecimiento (teclado) | list_row | SysListView32#0 (1 filas) | 748.8x43.2 | OK
 
 === Barra (total=20, marcados=0) ===
   Barra | button | Estándar | 137.6x48.0 | OK
-  Barra | button | Punto de Venta | 220.0x56.0 | OK
-  Barra | button | Inventario | 220.0x56.0 | OK
-  Barra | button | Caja y Reportes | 220.0x56.0 | OK
-  Barra | button | BackOffice | 220.0x56.0 | OK
-  Barra | button | Existencias | 95.2x48.0 | OK
-  Barra | button | Reabastecimiento | 144.0x48.0 | OK
-  Barra | button | Productos y recetas | 156.8x48.0 | OK
-  Barra | button | Ingredientes | 104.0x48.0 | OK
-  Barra | button | Promociones y combos | 180.0x48.0 | OK
-  Barra | button | Barra | 64.0x48.0 | OK
-  Barra | edit | <edit> | 387.2x48.0 | OK
+  Barra | button | Punto de Venta | 84.0x81.6 | OK
+  Barra | button | Inventario | 84.0x81.6 | OK
+  Barra | button | Caja y Reportes | 84.0x81.6 | OK
+  Barra | button | BackOffice | 84.0x81.6 | OK
+  Barra | button | Existencias | 88.0x80.0 | OK
+  Barra | button | Reabastecimiento | 128.8x80.0 | OK
+  Barra | button | Productos y recetas | 91.2x80.0 | OK
+  Barra | button | Ingredientes | 94.4x80.0 | OK
+  Barra | button | Promociones y combos | 99.2x80.0 | OK
+  Barra | button | Barra | 80.0x80.0 | OK
+  Barra | edit | <edit> | 534.4x48.0 | OK
   Barra | button | Actualizar | 110.4x48.0 | OK
   Barra | button | Merma | 120.0x48.0 | OK
   Barra | button | Ajuste | 126.4x48.0 | OK
@@ -570,21 +579,21 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Barra | switch/combo | comboBox | 108.0x48.0 | OK
   Barra | edit | <edit> | 252.8x48.0 | OK
   Barra | button | Registrar merma | 252.8x48.0 | OK
-  Barra | list_row | SysListView32#0 (2 filas) | 601.6x43.2 | OK
+  Barra | list_row | SysListView32#0 (2 filas) | 748.8x43.2 | OK
 
 === Barra (ajuste) (total=22, marcados=0) ===
   Barra (ajuste) | button | Estándar | 137.6x48.0 | OK
-  Barra (ajuste) | button | Punto de Venta | 220.0x56.0 | OK
-  Barra (ajuste) | button | Inventario | 220.0x56.0 | OK
-  Barra (ajuste) | button | Caja y Reportes | 220.0x56.0 | OK
-  Barra (ajuste) | button | BackOffice | 220.0x56.0 | OK
-  Barra (ajuste) | button | Existencias | 95.2x48.0 | OK
-  Barra (ajuste) | button | Reabastecimiento | 144.0x48.0 | OK
-  Barra (ajuste) | button | Productos y recetas | 156.8x48.0 | OK
-  Barra (ajuste) | button | Ingredientes | 104.0x48.0 | OK
-  Barra (ajuste) | button | Promociones y combos | 180.0x48.0 | OK
-  Barra (ajuste) | button | Barra | 64.0x48.0 | OK
-  Barra (ajuste) | edit | <edit> | 387.2x48.0 | OK
+  Barra (ajuste) | button | Punto de Venta | 84.0x81.6 | OK
+  Barra (ajuste) | button | Inventario | 84.0x81.6 | OK
+  Barra (ajuste) | button | Caja y Reportes | 84.0x81.6 | OK
+  Barra (ajuste) | button | BackOffice | 84.0x81.6 | OK
+  Barra (ajuste) | button | Existencias | 88.0x80.0 | OK
+  Barra (ajuste) | button | Reabastecimiento | 128.8x80.0 | OK
+  Barra (ajuste) | button | Productos y recetas | 91.2x80.0 | OK
+  Barra (ajuste) | button | Ingredientes | 94.4x80.0 | OK
+  Barra (ajuste) | button | Promociones y combos | 99.2x80.0 | OK
+  Barra (ajuste) | button | Barra | 80.0x80.0 | OK
+  Barra (ajuste) | edit | <edit> | 534.4x48.0 | OK
   Barra (ajuste) | button | Actualizar | 110.4x48.0 | OK
   Barra (ajuste) | button | Merma | 120.0x48.0 | OK
   Barra (ajuste) | button | Ajuste | 126.4x48.0 | OK
@@ -595,20 +604,20 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Barra (ajuste) | switch/combo | comboBox | 108.0x48.0 | OK
   Barra (ajuste) | edit | <edit> | 252.8x48.0 | OK
   Barra (ajuste) | button | Registrar ajuste | 252.8x48.0 | OK
-  Barra (ajuste) | list_row | SysListView32#0 (2 filas) | 601.6x43.2 | OK
+  Barra (ajuste) | list_row | SysListView32#0 (2 filas) | 748.8x43.2 | OK
 
 === Barra (teclado) (total=35, marcados=0) ===
   Barra (teclado) | button | Estándar | 137.6x48.0 | OK
-  Barra (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Barra (teclado) | button | Inventario | 220.0x56.0 | OK
-  Barra (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Barra (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Barra (teclado) | button | Existencias | 95.2x48.0 | OK
-  Barra (teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Barra (teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Barra (teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Barra (teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Barra (teclado) | button | Barra | 64.0x48.0 | OK
+  Barra (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Barra (teclado) | button | Inventario | 84.0x81.6 | OK
+  Barra (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Barra (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Barra (teclado) | button | Existencias | 88.0x80.0 | OK
+  Barra (teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Barra (teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Barra (teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Barra (teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Barra (teclado) | button | Barra | 80.0x80.0 | OK
   Barra (teclado) | button | 0 | 208.0x64.0 | OK
   Barra (teclado) | button | 1 | 64.0x64.0 | OK
   Barra (teclado) | button | 2 | 64.0x64.0 | OK
@@ -622,7 +631,7 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Barra (teclado) | button | Borrar | 88.0x64.0 | OK
   Barra (teclado) | button | Limpiar | 88.0x64.0 | OK
   Barra (teclado) | button | Listo | 88.0x136.0 | OK
-  Barra (teclado) | edit | <edit> | 387.2x48.0 | OK
+  Barra (teclado) | edit | <edit> | 534.4x48.0 | OK
   Barra (teclado) | button | Actualizar | 110.4x48.0 | OK
   Barra (teclado) | button | Merma | 120.0x48.0 | OK
   Barra (teclado) | button | Ajuste | 126.4x48.0 | OK
@@ -633,55 +642,55 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Barra (teclado) | switch/combo | comboBox | 108.0x48.0 | OK
   Barra (teclado) | edit | <edit> | 252.8x48.0 | OK
   Barra (teclado) | button | Registrar ajuste | 252.8x48.0 | OK
-  Barra (teclado) | list_row | SysListView32#0 (2 filas) | 601.6x43.2 | OK
+  Barra (teclado) | list_row | SysListView32#0 (2 filas) | 748.8x43.2 | OK
 
 === Productos y recetas (total=32, marcados=0) ===
   Productos y recetas | button | Estándar | 137.6x48.0 | OK
-  Productos y recetas | button | Punto de Venta | 220.0x56.0 | OK
-  Productos y recetas | button | Inventario | 220.0x56.0 | OK
-  Productos y recetas | button | Caja y Reportes | 220.0x56.0 | OK
-  Productos y recetas | button | BackOffice | 220.0x56.0 | OK
-  Productos y recetas | button | Existencias | 95.2x48.0 | OK
-  Productos y recetas | button | Reabastecimiento | 144.0x48.0 | OK
-  Productos y recetas | button | Productos y recetas | 156.8x48.0 | OK
-  Productos y recetas | button | Ingredientes | 104.0x48.0 | OK
-  Productos y recetas | button | Promociones y combos | 180.0x48.0 | OK
-  Productos y recetas | button | Barra | 64.0x48.0 | OK
+  Productos y recetas | button | Punto de Venta | 84.0x81.6 | OK
+  Productos y recetas | button | Inventario | 84.0x81.6 | OK
+  Productos y recetas | button | Caja y Reportes | 84.0x81.6 | OK
+  Productos y recetas | button | BackOffice | 84.0x81.6 | OK
+  Productos y recetas | button | Existencias | 88.0x80.0 | OK
+  Productos y recetas | button | Reabastecimiento | 128.8x80.0 | OK
+  Productos y recetas | button | Productos y recetas | 91.2x80.0 | OK
+  Productos y recetas | button | Ingredientes | 94.4x80.0 | OK
+  Productos y recetas | button | Promociones y combos | 99.2x80.0 | OK
+  Productos y recetas | button | Barra | 80.0x80.0 | OK
   Productos y recetas | button | Nuevo producto | 139.2x48.0 | OK
   Productos y recetas | button | Actualizar | 98.4x48.0 | OK
-  Productos y recetas | edit | <edit> | 407.2x48.0 | OK
-  Productos y recetas | switch/combo | comboBox | 246.4x48.0 | OK
+  Productos y recetas | edit | <edit> | 478.4x48.0 | OK
+  Productos y recetas | switch/combo | comboBox | 317.6x48.0 | OK
   Productos y recetas | button | Ver dados de baja | 154.4x48.0 | OK
-  Productos y recetas | edit | <edit> | 183.2x48.0 | OK
-  Productos y recetas | edit | <edit> | 91.2x48.0 | OK
-  Productos y recetas | edit | <edit> | 166.4x48.0 | OK
-  Productos y recetas | edit | <edit> | 261.6x48.0 | OK
-  Productos y recetas | switch/combo | comboBox | 210.4x48.0 | OK
-  Productos y recetas | button | Directo | 102.4x48.0 | OK
-  Productos y recetas | button | Preparado | 108.8x48.0 | OK
+  Productos y recetas | edit | <edit> | 228.8x48.0 | OK
+  Productos y recetas | edit | <edit> | 121.6x48.0 | OK
+  Productos y recetas | edit | <edit> | 196.8x48.0 | OK
+  Productos y recetas | edit | <edit> | 307.2x48.0 | OK
+  Productos y recetas | switch/combo | comboBox | 164.8x48.0 | OK
+  Productos y recetas | button | Directo | 99.2x48.0 | OK
+  Productos y recetas | button | Preparado | 105.6x48.0 | OK
   Productos y recetas | button | Elegir imagen | 123.2x48.0 | OK
-  Productos y recetas | button | Guardar | 212.0x48.0 | OK
-  Productos y recetas | button | Dar de baja | 217.6x48.0 | OK
-  Productos y recetas | switch/combo | comboBox | 222.4x48.0 | OK
-  Productos y recetas | edit | <edit> | 109.6x48.0 | OK
+  Productos y recetas | button | Guardar | 249.6x48.0 | OK
+  Productos y recetas | button | Dar de baja | 256.0x48.0 | OK
+  Productos y recetas | switch/combo | comboBox | 273.6x48.0 | OK
+  Productos y recetas | edit | <edit> | 134.4x48.0 | OK
   Productos y recetas | switch/combo | comboBox | 96.0x48.0 | OK
-  Productos y recetas | button | Añadir o cambiar | 174.4x48.0 | OK
+  Productos y recetas | button | Añadir o cambiar | 212.0x48.0 | OK
   Productos y recetas | button | Quitar | 76.0x48.0 | OK
-  Productos y recetas | button | Guardar receta | 177.6x48.0 | OK
-  Productos y recetas | list_row | SysListView32#0 (1 filas) | 401.6x43.2 | OK
+  Productos y recetas | button | Guardar receta | 216.0x48.0 | OK
+  Productos y recetas | list_row | SysListView32#0 (1 filas) | 472.8x43.2 | OK
 
 === Productos y recetas (teclado) (total=46, marcados=0) ===
   Productos y recetas (teclado) | button | Estándar | 137.6x48.0 | OK
-  Productos y recetas (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Productos y recetas (teclado) | button | Inventario | 220.0x56.0 | OK
-  Productos y recetas (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Productos y recetas (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Productos y recetas (teclado) | button | Existencias | 95.2x48.0 | OK
-  Productos y recetas (teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Productos y recetas (teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Productos y recetas (teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Productos y recetas (teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Productos y recetas (teclado) | button | Barra | 64.0x48.0 | OK
+  Productos y recetas (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Productos y recetas (teclado) | button | Inventario | 84.0x81.6 | OK
+  Productos y recetas (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Productos y recetas (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Productos y recetas (teclado) | button | Existencias | 88.0x80.0 | OK
+  Productos y recetas (teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Productos y recetas (teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Productos y recetas (teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Productos y recetas (teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Productos y recetas (teclado) | button | Barra | 80.0x80.0 | OK
   Productos y recetas (teclado) | button | 0 | 136.0x64.0 | OK
   Productos y recetas (teclado) | button | 1 | 64.0x64.0 | OK
   Productos y recetas (teclado) | button | 2 | 64.0x64.0 | OK
@@ -698,75 +707,75 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Productos y recetas (teclado) | button | Listo | 88.0x136.0 | OK
   Productos y recetas (teclado) | button | Nuevo producto | 139.2x48.0 | OK
   Productos y recetas (teclado) | button | Actualizar | 98.4x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 407.2x48.0 | OK
-  Productos y recetas (teclado) | switch/combo | comboBox | 246.4x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 478.4x48.0 | OK
+  Productos y recetas (teclado) | switch/combo | comboBox | 317.6x48.0 | OK
   Productos y recetas (teclado) | button | Ver dados de baja | 154.4x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 183.2x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 91.2x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 166.4x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 261.6x48.0 | OK
-  Productos y recetas (teclado) | switch/combo | comboBox | 210.4x48.0 | OK
-  Productos y recetas (teclado) | button | Directo | 102.4x48.0 | OK
-  Productos y recetas (teclado) | button | Preparado | 108.8x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 228.8x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 121.6x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 196.8x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 307.2x48.0 | OK
+  Productos y recetas (teclado) | switch/combo | comboBox | 164.8x48.0 | OK
+  Productos y recetas (teclado) | button | Directo | 99.2x48.0 | OK
+  Productos y recetas (teclado) | button | Preparado | 105.6x48.0 | OK
   Productos y recetas (teclado) | button | Elegir imagen | 123.2x48.0 | OK
-  Productos y recetas (teclado) | button | Guardar | 212.0x48.0 | OK
-  Productos y recetas (teclado) | button | Dar de baja | 217.6x48.0 | OK
-  Productos y recetas (teclado) | switch/combo | comboBox | 222.4x48.0 | OK
-  Productos y recetas (teclado) | edit | <edit> | 109.6x48.0 | OK
+  Productos y recetas (teclado) | button | Guardar | 249.6x48.0 | OK
+  Productos y recetas (teclado) | button | Dar de baja | 256.0x48.0 | OK
+  Productos y recetas (teclado) | switch/combo | comboBox | 273.6x48.0 | OK
+  Productos y recetas (teclado) | edit | <edit> | 134.4x48.0 | OK
   Productos y recetas (teclado) | switch/combo | comboBox | 96.0x48.0 | OK
-  Productos y recetas (teclado) | button | Añadir o cambiar | 174.4x48.0 | OK
+  Productos y recetas (teclado) | button | Añadir o cambiar | 212.0x48.0 | OK
   Productos y recetas (teclado) | button | Quitar | 76.0x48.0 | OK
-  Productos y recetas (teclado) | button | Guardar receta | 177.6x48.0 | OK
-  Productos y recetas (teclado) | list_row | SysListView32#0 (1 filas) | 401.6x43.2 | OK
+  Productos y recetas (teclado) | button | Guardar receta | 216.0x48.0 | OK
+  Productos y recetas (teclado) | list_row | SysListView32#0 (1 filas) | 472.8x43.2 | OK
 
 === Existencias (total=15, marcados=0) ===
   Existencias | button | Estándar | 137.6x48.0 | OK
-  Existencias | button | Punto de Venta | 220.0x56.0 | OK
-  Existencias | button | Inventario | 220.0x56.0 | OK
-  Existencias | button | Caja y Reportes | 220.0x56.0 | OK
-  Existencias | button | BackOffice | 220.0x56.0 | OK
-  Existencias | button | Existencias | 95.2x48.0 | OK
-  Existencias | button | Reabastecimiento | 144.0x48.0 | OK
-  Existencias | button | Productos y recetas | 156.8x48.0 | OK
-  Existencias | button | Ingredientes | 104.0x48.0 | OK
-  Existencias | button | Promociones y combos | 180.0x48.0 | OK
-  Existencias | button | Barra | 64.0x48.0 | OK
+  Existencias | button | Punto de Venta | 84.0x81.6 | OK
+  Existencias | button | Inventario | 84.0x81.6 | OK
+  Existencias | button | Caja y Reportes | 84.0x81.6 | OK
+  Existencias | button | BackOffice | 84.0x81.6 | OK
+  Existencias | button | Existencias | 88.0x80.0 | OK
+  Existencias | button | Reabastecimiento | 128.8x80.0 | OK
+  Existencias | button | Productos y recetas | 91.2x80.0 | OK
+  Existencias | button | Ingredientes | 94.4x80.0 | OK
+  Existencias | button | Promociones y combos | 99.2x80.0 | OK
+  Existencias | button | Barra | 80.0x80.0 | OK
   Existencias | button | Actualizar | 104.8x48.0 | OK
-  Existencias | edit | <edit> | 458.4x48.0 | OK
-  Existencias | switch/combo | comboBox | 224.8x48.0 | OK
+  Existencias | edit | <edit> | 556.0x48.0 | OK
+  Existencias | switch/combo | comboBox | 274.4x48.0 | OK
   Existencias | button | Solo con poco o agotado | 200.8x48.0 | OK
-  Existencias | list_row | SysListView32#0 (3 filas) | 894.4x43.2 | OK
+  Existencias | list_row | SysListView32#0 (3 filas) | 1041.6x43.2 | OK
 
 === Promociones (total=37, marcados=0) ===
   Promociones | button | Estándar | 137.6x48.0 | OK
-  Promociones | button | Punto de Venta | 220.0x56.0 | OK
-  Promociones | button | Inventario | 220.0x56.0 | OK
-  Promociones | button | Caja y Reportes | 220.0x56.0 | OK
-  Promociones | button | BackOffice | 220.0x56.0 | OK
-  Promociones | button | Existencias | 95.2x48.0 | OK
-  Promociones | button | Reabastecimiento | 144.0x48.0 | OK
-  Promociones | button | Productos y recetas | 156.8x48.0 | OK
-  Promociones | button | Ingredientes | 104.0x48.0 | OK
-  Promociones | button | Promociones y combos | 180.0x48.0 | OK
-  Promociones | button | Barra | 64.0x48.0 | OK
+  Promociones | button | Punto de Venta | 84.0x81.6 | OK
+  Promociones | button | Inventario | 84.0x81.6 | OK
+  Promociones | button | Caja y Reportes | 84.0x81.6 | OK
+  Promociones | button | BackOffice | 84.0x81.6 | OK
+  Promociones | button | Existencias | 88.0x80.0 | OK
+  Promociones | button | Reabastecimiento | 128.8x80.0 | OK
+  Promociones | button | Productos y recetas | 91.2x80.0 | OK
+  Promociones | button | Ingredientes | 94.4x80.0 | OK
+  Promociones | button | Promociones y combos | 99.2x80.0 | OK
+  Promociones | button | Barra | 80.0x80.0 | OK
   Promociones | button | Promociones | 140.0x48.0 | OK
   Promociones | button | Combos | 120.0x48.0 | OK
   Promociones | button | Nueva promoción | 151.2x48.0 | OK
   Promociones | button | Actualizar | 98.4x48.0 | OK
-  Promociones | edit | <edit> | 326.4x48.0 | OK
+  Promociones | edit | <edit> | 404.0x48.0 | OK
   Promociones | button | Solo activas | 115.2x48.0 | OK
-  Promociones | edit | <edit> | 324.8x48.0 | OK
+  Promociones | edit | <edit> | 394.4x48.0 | OK
   Promociones | button | Porcentaje | 104.8x48.0 | OK
   Promociones | button | Monto menos por pieza | 194.4x48.0 | OK
   Promociones | button | Lleva N, paga M | 140.8x48.0 | OK
-  Promociones | edit | <edit> | 176.8x48.0 | OK
-  Promociones | button | Productos | 140.8x48.0 | OK
-  Promociones | button | Una categoría | 147.2x48.0 | OK
+  Promociones | edit | <edit> | 246.4x48.0 | OK
+  Promociones | button | Productos | 176.0x48.0 | OK
+  Promociones | button | Una categoría | 181.6x48.0 | OK
   Promociones | edit | <edit> | 84.0x48.0 | OK
-  Promociones | edit | <edit> | 193.6x48.0 | OK
-  Promociones | edit | <edit> | 193.6x48.0 | OK
-  Promociones | edit | <edit> | 193.6x48.0 | OK
-  Promociones | edit | <edit> | 193.6x48.0 | OK
+  Promociones | edit | <edit> | 116.8x48.0 | OK
+  Promociones | edit | <edit> | 117.6x48.0 | OK
+  Promociones | edit | <edit> | 103.2x48.0 | OK
+  Promociones | edit | <edit> | 103.2x48.0 | OK
   Promociones | button | Lun | 57.6x48.0 | OK
   Promociones | button | Mar | 58.4x48.0 | OK
   Promociones | button | Mié | 57.6x48.0 | OK
@@ -774,21 +783,21 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Promociones | button | Vie | 56.0x48.0 | OK
   Promociones | button | Sáb | 57.6x48.0 | OK
   Promociones | button | Dom | 63.2x48.0 | OK
-  Promociones | button | Guardar promoción | 388.8x48.0 | OK
-  Promociones | list_row | SysListView32#0 (1 filas) | 389.6x43.2 | OK
+  Promociones | button | Guardar promoción | 458.4x48.0 | OK
+  Promociones | list_row | SysListView32#0 (1 filas) | 459.2x43.2 | OK
 
 === Promociones (teclado) (total=51, marcados=0) ===
   Promociones (teclado) | button | Estándar | 137.6x48.0 | OK
-  Promociones (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Promociones (teclado) | button | Inventario | 220.0x56.0 | OK
-  Promociones (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Promociones (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Promociones (teclado) | button | Existencias | 95.2x48.0 | OK
-  Promociones (teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Promociones (teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Promociones (teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Promociones (teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Promociones (teclado) | button | Barra | 64.0x48.0 | OK
+  Promociones (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Promociones (teclado) | button | Inventario | 84.0x81.6 | OK
+  Promociones (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Promociones (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Promociones (teclado) | button | Existencias | 88.0x80.0 | OK
+  Promociones (teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Promociones (teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Promociones (teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Promociones (teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Promociones (teclado) | button | Barra | 80.0x80.0 | OK
   Promociones (teclado) | button | 0 | 136.0x64.0 | OK
   Promociones (teclado) | button | 1 | 64.0x64.0 | OK
   Promociones (teclado) | button | 2 | 64.0x64.0 | OK
@@ -807,20 +816,20 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Promociones (teclado) | button | Combos | 120.0x48.0 | OK
   Promociones (teclado) | button | Nueva promoción | 151.2x48.0 | OK
   Promociones (teclado) | button | Actualizar | 98.4x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 326.4x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 404.0x48.0 | OK
   Promociones (teclado) | button | Solo activas | 115.2x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 324.8x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 394.4x48.0 | OK
   Promociones (teclado) | button | Porcentaje | 104.8x48.0 | OK
   Promociones (teclado) | button | Monto menos por pieza | 194.4x48.0 | OK
   Promociones (teclado) | button | Lleva N, paga M | 140.8x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 176.8x48.0 | OK
-  Promociones (teclado) | button | Productos | 140.8x48.0 | OK
-  Promociones (teclado) | button | Una categoría | 147.2x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 246.4x48.0 | OK
+  Promociones (teclado) | button | Productos | 176.0x48.0 | OK
+  Promociones (teclado) | button | Una categoría | 181.6x48.0 | OK
   Promociones (teclado) | edit | <edit> | 84.0x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 193.6x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 193.6x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 193.6x48.0 | OK
-  Promociones (teclado) | edit | <edit> | 193.6x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 116.8x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 117.6x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 103.2x48.0 | OK
+  Promociones (teclado) | edit | <edit> | 103.2x48.0 | OK
   Promociones (teclado) | button | Lun | 57.6x48.0 | OK
   Promociones (teclado) | button | Mar | 58.4x48.0 | OK
   Promociones (teclado) | button | Mié | 57.6x48.0 | OK
@@ -828,49 +837,49 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Promociones (teclado) | button | Vie | 56.0x48.0 | OK
   Promociones (teclado) | button | Sáb | 57.6x48.0 | OK
   Promociones (teclado) | button | Dom | 63.2x48.0 | OK
-  Promociones (teclado) | button | Guardar promoción | 388.8x48.0 | OK
-  Promociones (teclado) | list_row | SysListView32#0 (1 filas) | 389.6x43.2 | OK
+  Promociones (teclado) | button | Guardar promoción | 458.4x48.0 | OK
+  Promociones (teclado) | list_row | SysListView32#0 (1 filas) | 459.2x43.2 | OK
 
 === Combos (total=26, marcados=0) ===
   Combos | button | Estándar | 137.6x48.0 | OK
-  Combos | button | Punto de Venta | 220.0x56.0 | OK
-  Combos | button | Inventario | 220.0x56.0 | OK
-  Combos | button | Caja y Reportes | 220.0x56.0 | OK
-  Combos | button | BackOffice | 220.0x56.0 | OK
-  Combos | button | Existencias | 95.2x48.0 | OK
-  Combos | button | Reabastecimiento | 144.0x48.0 | OK
-  Combos | button | Productos y recetas | 156.8x48.0 | OK
-  Combos | button | Ingredientes | 104.0x48.0 | OK
-  Combos | button | Promociones y combos | 180.0x48.0 | OK
-  Combos | button | Barra | 64.0x48.0 | OK
+  Combos | button | Punto de Venta | 84.0x81.6 | OK
+  Combos | button | Inventario | 84.0x81.6 | OK
+  Combos | button | Caja y Reportes | 84.0x81.6 | OK
+  Combos | button | BackOffice | 84.0x81.6 | OK
+  Combos | button | Existencias | 88.0x80.0 | OK
+  Combos | button | Reabastecimiento | 128.8x80.0 | OK
+  Combos | button | Productos y recetas | 91.2x80.0 | OK
+  Combos | button | Ingredientes | 94.4x80.0 | OK
+  Combos | button | Promociones y combos | 99.2x80.0 | OK
+  Combos | button | Barra | 80.0x80.0 | OK
   Combos | button | Promociones | 140.0x48.0 | OK
   Combos | button | Combos | 120.0x48.0 | OK
   Combos | button | Nuevo combo | 124.0x48.0 | OK
   Combos | button | Actualizar | 98.4x48.0 | OK
-  Combos | edit | <edit> | 262.4x48.0 | OK
+  Combos | edit | <edit> | 340.0x48.0 | OK
   Combos | button | Ver dados de baja | 179.2x48.0 | OK
-  Combos | edit | <edit> | 228.8x48.0 | OK
-  Combos | edit | <edit> | 158.4x48.0 | OK
-  Combos | edit | <edit> | 130.4x48.0 | OK
-  Combos | switch/combo | comboBox | 256.8x48.0 | OK
-  Combos | switch/combo | comboBox | 256.8x48.0 | OK
-  Combos | edit | <edit> | 132.0x48.0 | OK
-  Combos | button | Agregar parte | 191.2x48.0 | OK
-  Combos | button | Quitar parte | 197.6x48.0 | OK
-  Combos | button | Guardar combo | 388.8x48.0 | OK
+  Combos | edit | <edit> | 271.2x48.0 | OK
+  Combos | edit | <edit> | 185.6x48.0 | OK
+  Combos | edit | <edit> | 154.4x48.0 | OK
+  Combos | switch/combo | comboBox | 302.4x48.0 | OK
+  Combos | switch/combo | comboBox | 303.2x48.0 | OK
+  Combos | edit | <edit> | 155.2x48.0 | OK
+  Combos | button | Agregar parte | 226.4x48.0 | OK
+  Combos | button | Quitar parte | 232.0x48.0 | OK
+  Combos | button | Guardar combo | 458.4x48.0 | OK
 
 === Combos (teclado) (total=40, marcados=0) ===
   Combos (teclado) | button | Estándar | 137.6x48.0 | OK
-  Combos (teclado) | button | Punto de Venta | 220.0x56.0 | OK
-  Combos (teclado) | button | Inventario | 220.0x56.0 | OK
-  Combos (teclado) | button | Caja y Reportes | 220.0x56.0 | OK
-  Combos (teclado) | button | BackOffice | 220.0x56.0 | OK
-  Combos (teclado) | button | Existencias | 95.2x48.0 | OK
-  Combos (teclado) | button | Reabastecimiento | 144.0x48.0 | OK
-  Combos (teclado) | button | Productos y recetas | 156.8x48.0 | OK
-  Combos (teclado) | button | Ingredientes | 104.0x48.0 | OK
-  Combos (teclado) | button | Promociones y combos | 180.0x48.0 | OK
-  Combos (teclado) | button | Barra | 64.0x48.0 | OK
+  Combos (teclado) | button | Punto de Venta | 84.0x81.6 | OK
+  Combos (teclado) | button | Inventario | 84.0x81.6 | OK
+  Combos (teclado) | button | Caja y Reportes | 84.0x81.6 | OK
+  Combos (teclado) | button | BackOffice | 84.0x81.6 | OK
+  Combos (teclado) | button | Existencias | 88.0x80.0 | OK
+  Combos (teclado) | button | Reabastecimiento | 128.8x80.0 | OK
+  Combos (teclado) | button | Productos y recetas | 91.2x80.0 | OK
+  Combos (teclado) | button | Ingredientes | 94.4x80.0 | OK
+  Combos (teclado) | button | Promociones y combos | 99.2x80.0 | OK
+  Combos (teclado) | button | Barra | 80.0x80.0 | OK
   Combos (teclado) | button | 0 | 136.0x64.0 | OK
   Combos (teclado) | button | 1 | 64.0x64.0 | OK
   Combos (teclado) | button | 2 | 64.0x64.0 | OK
@@ -889,17 +898,17 @@ DPI=120 escala=1.25 (1200x720 logicos, perfil Tactil)
   Combos (teclado) | button | Combos | 120.0x48.0 | OK
   Combos (teclado) | button | Nuevo combo | 124.0x48.0 | OK
   Combos (teclado) | button | Actualizar | 98.4x48.0 | OK
-  Combos (teclado) | edit | <edit> | 262.4x48.0 | OK
+  Combos (teclado) | edit | <edit> | 340.0x48.0 | OK
   Combos (teclado) | button | Ver dados de baja | 179.2x48.0 | OK
-  Combos (teclado) | edit | <edit> | 228.8x48.0 | OK
-  Combos (teclado) | edit | <edit> | 158.4x48.0 | OK
-  Combos (teclado) | edit | <edit> | 130.4x48.0 | OK
-  Combos (teclado) | switch/combo | comboBox | 256.8x48.0 | OK
-  Combos (teclado) | switch/combo | comboBox | 256.8x48.0 | OK
-  Combos (teclado) | edit | <edit> | 132.0x48.0 | OK
-  Combos (teclado) | button | Agregar parte | 191.2x48.0 | OK
-  Combos (teclado) | button | Quitar parte | 197.6x48.0 | OK
-  Combos (teclado) | button | Guardar combo | 388.8x48.0 | OK
+  Combos (teclado) | edit | <edit> | 271.2x48.0 | OK
+  Combos (teclado) | edit | <edit> | 185.6x48.0 | OK
+  Combos (teclado) | edit | <edit> | 154.4x48.0 | OK
+  Combos (teclado) | switch/combo | comboBox | 302.4x48.0 | OK
+  Combos (teclado) | switch/combo | comboBox | 303.2x48.0 | OK
+  Combos (teclado) | edit | <edit> | 155.2x48.0 | OK
+  Combos (teclado) | button | Agregar parte | 226.4x48.0 | OK
+  Combos (teclado) | button | Quitar parte | 232.0x48.0 | OK
+  Combos (teclado) | button | Guardar combo | 458.4x48.0 | OK
 
 === Dialogo Cobro (total=18, marcados=0) ===
   Dialogo Cobro | switch/combo | comboBox | 388.0x48.0 | OK

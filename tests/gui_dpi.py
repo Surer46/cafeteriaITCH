@@ -680,17 +680,23 @@ def is_descendant(hwnd, ancestor):
     return False
 
 
+def _norm_btn_label(text):
+    return " ".join((text or "").split())
+
+
 def click_sidebar_section(hwnd_main, section_label, settle=0.45):
+    target = _norm_btn_label(section_label)
     btns = [(h, t) for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h)]
-    btn = next((h for (h, t) in btns if t == section_label), None)
+    btn = next((h for (h, t) in btns if _norm_btn_label(t) == target), None)
     assert btn is not None, f"Botón sidebar '{section_label}' no encontrado"
     click_button(btn)
     time.sleep(settle)
 
 
 def click_subnav(hwnd_main, sub_label, settle=0.45):
+    target = _norm_btn_label(sub_label)
     btns = [(h, t) for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h)]
-    btn = next((h for (h, t) in btns if t == sub_label), None)
+    btn = next((h for (h, t) in btns if _norm_btn_label(t) == target), None)
     assert btn is not None, f"Botón subnavegación '{sub_label}' no encontrado"
     click_button(btn)
     time.sleep(settle)

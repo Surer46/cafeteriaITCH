@@ -4,9 +4,11 @@
 #include <wx/wx.h>
 #include <wx/timer.h>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 #include "app/contracts/dto.hpp"
+#include "app/contracts/sale_service.hpp"
 #include "app/services/mock_services.hpp"
 #include "src/frontend/theme.hpp"
 
@@ -60,9 +62,10 @@ private:
     wxBitmap placeholder_bitmap();
 
     void refresh_cart();
-    void on_checkout();
+    void on_checkout(std::optional<contracts::PaymentMethod> initial_method = std::nullopt);
     void on_cancel_order();
     void on_line_minus(const contracts::CartItemDto& item);
+    void on_line_plus(const contracts::CartItemDto& item);
     void on_line_remove(const contracts::CartItemDto& item);
 
     void on_search_text();

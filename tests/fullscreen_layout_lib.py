@@ -786,6 +786,23 @@ def seed_rich_data(db_path):
         ("prod-06", "GAL-01", "750100002006", "Galleta Artesanal Chispas Chocolate", "Postres", 2500, 0, 1, 0),
         ("prod-07", "CMB-01", "750100002007", "Combo Desayuno Baguette y Café", "Combos", 8900, 0, 1, 1),
         ("prod-08", "CMB-02", "750100002008", "Combo Tarde Capuchino y Galleta", "Combos", 6500, 0, 1, 1),
+        # Catálogo realista para llenar una página completa de Catálogo visual (pantalla 18, T19)
+        ("prod-09", "BEB-01", "750100002009", "Té Verde Frío 16oz", "Bebidas", 3200, 0, 1, 0),
+        ("prod-10", "BEB-02", "750100002010", "Latte Clásico 12oz", "Bebidas", 4200, 0, 1, 0),
+        ("prod-11", "BEB-03", "750100002011", "Moka Helado 16oz", "Bebidas", 5200, 0, 1, 0),
+        ("prod-12", "BEB-04", "750100002012", "Jugo de Naranja Natural", "Bebidas", 3600, 0, 1, 0),
+        ("prod-13", "BEB-05", "750100002013", "Chocolate Caliente 12oz", "Bebidas", 4000, 0, 1, 0),
+        ("prod-14", "BEB-06", "750100002014", "Limonada Mineral 16oz", "Bebidas", 2800, 0, 1, 0),
+        ("prod-15", "ALI-01", "750100002015", "Sándwich Jamón y Queso", "Alimentos", 4500, 0, 1, 0),
+        ("prod-16", "ALI-02", "750100002016", "Chapata de Atún", "Alimentos", 5400, 0, 1, 0),
+        ("prod-17", "ALI-03", "750100002017", "Ensalada César Pollo", "Alimentos", 6200, 0, 1, 0),
+        ("prod-18", "ALI-04", "750100002018", "Molletes con Pico de Gallo", "Alimentos", 4800, 0, 1, 0),
+        ("prod-19", "ALI-05", "750100002019", "Croissant Jamón y Queso", "Alimentos", 4600, 0, 1, 0),
+        ("prod-20", "POS-01", "750100002020", "Brownie de Nuez", "Postres", 3000, 0, 1, 0),
+        ("prod-21", "POS-02", "750100002021", "Panqué de Limón", "Postres", 2800, 0, 1, 0),
+        ("prod-22", "POS-03", "750100002022", "Pay de Queso Zarzamora", "Postres", 4200, 0, 1, 0),
+        ("prod-23", "POS-04", "750100002023", "Muffin de Arándano", "Postres", 2900, 0, 1, 0),
+        ("prod-24", "POS-05", "750100002024", "Dona Glaseada Clásica", "Postres", 2200, 0, 1, 0),
     ]
     for pid, sku, bc, name, cat, price, prep, act, combo in products:
         cur.execute(
@@ -956,11 +973,13 @@ def seed_rich_data(db_path):
 
 
 def click_button_text(hwnd_main, text_match, exact=False, timeout=5.0):
+    norm_match = " ".join(text_match.split())
     deadline = time.time() + timeout
     while time.time() < deadline:
         for h, cls, txt in enum_children(hwnd_main):
             if cls.lower() == "button" and user32.IsWindowVisible(h):
-                if (txt == text_match) if exact else (text_match in txt):
+                norm_txt = " ".join(txt.split())
+                if (norm_txt == norm_match) if exact else (norm_match in norm_txt):
                     send_click(h)
                     time.sleep(0.35)
                     return h
@@ -980,7 +999,7 @@ def wait_content_list(hwnd_main, timeout=4.0):
 
 
 def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
-    """Recorre las 17 subsecciones reales en orden determinista e invoca on_screen(slug)."""
+    """Recorre las 18 subsecciones reales (incluye Catálogo visual desde T19) en orden determinista e invoca on_screen(slug)."""
     # 1. Punto de Venta -> Venta
     click_button_text(hwnd_main, "Punto de Venta")
     click_button_text(hwnd_main, "Venta", exact=True)
@@ -990,6 +1009,22 @@ def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
         except Exception:
             pass
     on_screen("venta")
+
+    # 1b (pantalla 18, T19). Punto de Venta -> Catálogo visual con 3 líneas en el carrito
+    click_button_text(hwnd_main, "Catálogo visual", exact=True)
+    time.sleep(0.45)
+    c_hwnd, _ = find_content_container(hwnd_main)
+    add_btns = [
+        h for (h, cls, txt) in enum_children(c_hwnd)
+        if cls.lower() == "button" and user32.IsWindowVisible(h) and user32.IsWindowEnabled(h)
+        and " ".join(txt.split()) == "Agregar"
+    ]
+    # Agregar 3 productos distintos (o hasta 3 tarjetas visibles) para tener 3 líneas en el carrito
+    for h_add in add_btns[:3]:
+        send_click(h_add)
+        time.sleep(0.2)
+    time.sleep(0.3)
+    on_screen("catalogo_visual")
 
     # 2-8. Inventario
     click_button_text(hwnd_main, "Inventario")

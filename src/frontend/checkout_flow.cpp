@@ -9,7 +9,8 @@ CheckoutOutcome run_checkout(
     wxWindow* parent,
     const services::ServiceRegistry& services,
     std::string& idempotency_key,
-    const std::function<void(bool)>& set_busy
+    const std::function<void(bool)>& set_busy,
+    std::optional<contracts::PaymentMethod> initial_method
 ) {
     if (!services.cart_service || !services.sale_service) return CheckoutOutcome::Cancelled;
 
@@ -40,7 +41,7 @@ CheckoutOutcome run_checkout(
     contracts::Money discount = cart_res.value().discount;
 
     {
-        CheckoutDialog dlg(parent, total, discount, services.sale_service);
+        CheckoutDialog dlg(parent, total, discount, services.sale_service, initial_method);
         if (dlg.ShowModal() != wxID_OK) {
             return CheckoutOutcome::Cancelled;
         }

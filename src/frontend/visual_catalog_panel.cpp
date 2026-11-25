@@ -237,11 +237,15 @@ void VisualCatalogPanel::setup_ui() {
         offset_ += page_size_;
         reload_page();
     });
-    summary_->checkout_button()->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_checkout(); });
-    summary_->cancel_button()->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_cancel_order(); });
+    summary_->checkout_button()->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_checkout(std::nullopt); });
+    if (summary_->cancel_button()) {
+        summary_->cancel_button()->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_cancel_order(); });
+    }
+    summary_->set_direct_pay_handler([this](contracts::PaymentMethod method) { on_checkout(method); });
     summary_->set_line_handlers(
         [this](const contracts::CartItemDto& item) { on_line_minus(item); },
-        [this](const contracts::CartItemDto& item) { on_line_remove(item); });
+        [this](const contracts::CartItemDto& item) { on_line_remove(item); },
+        [this](const contracts::CartItemDto& item) { on_line_plus(item); });
     Bind(wxEVT_SIZE, &VisualCatalogPanel::on_panel_size, this);
 }
 
@@ -376,19 +380,24 @@ void VisualCatalogPanel::on_search_timer(wxTimerEvent&) {
 void VisualCatalogPanel::compute_metrics() {
     const bool touch = Theme::is_touch();
     thumb_px_ = FromDIP(touch ? 64 : 56);
-    add_h_ = FromDIP(touch ? 48 : 36);
     const wxFont name_font = Theme::get_font_body(wxFONTWEIGHT_MEDIUM);
     const wxFont price_font = Theme::get_font_subtitle(wxFONTWEIGHT_BOLD);
     const wxFont status_font = Theme::get_font_small(wxFONTWEIGHT_BOLD);
-    const wxFont btn_font = Theme::get_font_body(wxFONTWEIGHT_BOLD);
-    int w = 0, name_h = 0, price_h = 0, status_h = 0, add_text_w = 0, h = 0;
+    const wxFont btn_font = touch ? Theme::get_font_small(wxFONTWEIGHT_BOLD) : Theme::get_font_body(wxFONTWEIGHT_BOLD);
+    int w = 0, name_h = 0, price_h = 0, status_h = 0, add_text_w = 0, add_text_h = 0;
     GetTextExtent(wxT("Ag"), &w, &name_h, nullptr, nullptr, &name_font);
     GetTextExtent(wxT("$0.00"), &w, &price_h, nullptr, nullptr, &price_font);
     GetTextExtent(wxT("Ag"), &w, &status_h, nullptr, nullptr, &status_font);
-    GetTextExtent(wxT("Agregar"), &add_text_w, &h, nullptr, nullptr, &btn_font);
-    add_w_ = std::max(add_text_w + 2 * FromDIP(16), FromDIP(touch ? 104 : 92));
+    GetTextExtent(wxT("Agregar"), &add_text_w, &add_text_h, nullptr, nullptr, &btn_font);
+    if (touch) {
+        add_w_ = std::max(add_text_w + FromDIP(16), FromDIP(64));
+        add_h_ = std::max(FromDIP(22) + FromDIP(4) + add_text_h + FromDIP(14), FromDIP(64));
+    } else {
+        add_h_ = FromDIP(36);
+        add_w_ = std::max(add_text_w + 2 * FromDIP(16), FromDIP(92));
+    }
     // Alto mínimo de la tarjeta: relleno de 16 arriba y abajo + el mayor entre texto (nombre de 2 líneas + 4 +
-    // precio/estado), la imagen y el botón Agregar (48 en Táctil, 36 en Estándar).
+    // precio/estado), la imagen y el botón Agregar (cuadro >= 64 en Táctil, 36 en Estándar).
     const int text_h = 2 * name_h + FromDIP(4) + std::max(price_h, status_h);
     card_min_h_ = 2 * FromDIP(16) + std::max({text_h, thumb_px_, add_h_});
 }
@@ -411,9 +420,18 @@ void VisualCatalogPanel::ensure_slots(std::size_t count) {
         s.price->SetForegroundColour(Theme::ColorBrand);
         s.status = new wxStaticText(s.panel, wxID_ANY, wxEmptyString);
         s.status->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
-        s.add = new wxButton(s.panel, wxID_ANY, wxT("Agregar"));
-        Theme::style_button_primary(s.add, touch ? 48 : 36);
-        s.add->SetMinSize(wxSize(add_w_, add_h_));
+        s.add = new wxButton(s.panel, wxID_ANY, wxT("Agregar"), wxDefaultPosition, wxDefaultSize,
+                             touch ? wxBU_EXACTFIT : 0);
+        if (touch) {
+            ui::style_tile_button(s.add, wxT("Agregar"), "add", ui::TileTone::Brand,
+                                  64, 64, 22, 16, Theme::get_font_small(wxFONTWEIGHT_BOLD));
+            add_w_ = std::max(add_w_, s.add->GetMinWidth());
+            add_h_ = std::max(add_h_, s.add->GetMinHeight());
+            s.add->SetMinSize(wxSize(add_w_, add_h_));
+        } else {
+            Theme::style_button_primary(s.add, 36);
+            s.add->SetMinSize(wxSize(add_w_, add_h_));
+        }
 
         auto* text_col = new wxBoxSizer(wxVERTICAL);
         text_col->Add(s.name, 0, wxEXPAND);
@@ -609,6 +627,22 @@ void VisualCatalogPanel::fill_slot(std::size_t i) {
     s.name->SetForegroundColour(out ? Theme::ColorTextMuted : Theme::ColorText);
     s.price->SetForegroundColour(out ? Theme::ColorTextMuted : Theme::ColorBrand);
     s.panel->set_card_background(out ? Theme::ColorSurfaceSubtle : Theme::ColorSurface);
+    const bool touch = Theme::is_touch();
+    if (touch) {
+        ui::style_tile_button(
+            s.add, wxT("Agregar"), "add",
+            out ? ui::TileTone::Disabled : ui::TileTone::Brand,
+            64, 64, 22, 16,
+            Theme::get_font_small(out ? wxFONTWEIGHT_MEDIUM : wxFONTWEIGHT_BOLD));
+        s.add->SetMinSize(wxSize(add_w_, add_h_));
+    } else {
+        if (out) {
+            ui::style_disabled_button(s.add, 36);
+        } else {
+            Theme::style_button_primary(s.add, 36);
+        }
+        s.add->SetMinSize(wxSize(add_w_, add_h_));
+    }
     s.add->Enable(!out);
     s.add->SetToolTip(out ? wxString(wxT("Agotado")) : wxString(wxT("Agregar al pedido")));
 
@@ -726,6 +760,21 @@ void VisualCatalogPanel::on_line_minus(const contracts::CartItemDto& item) {
     summary_->update(res.value());
 }
 
+void VisualCatalogPanel::on_line_plus(const contracts::CartItemDto& item) {
+    if (!services_.cart_service) return;
+    auto res = services_.cart_service->update_quantity(item.line_id, item.quantity + 1);
+    if (!res.is_success()) {
+        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("No se pudo agregar"),
+                     wxOK | wxICON_WARNING, this);
+        if (destroying_) return;
+        reload_page();
+        refresh_cart();
+        return;
+    }
+    idempotency_key_.clear();
+    summary_->update(res.value());
+}
+
 void VisualCatalogPanel::on_line_remove(const contracts::CartItemDto& item) {
     if (!services_.cart_service) return;
     auto res = services_.cart_service->remove_item(item.line_id);
@@ -738,10 +787,10 @@ void VisualCatalogPanel::on_line_remove(const contracts::CartItemDto& item) {
     summary_->update(res.value());
 }
 
-void VisualCatalogPanel::on_checkout() {
+void VisualCatalogPanel::on_checkout(std::optional<contracts::PaymentMethod> initial_method) {
     const auto outcome = run_checkout(this, services_, idempotency_key_, [this](bool busy) {
-        summary_->checkout_button()->Enable(!busy);
-    });
+        if (summary_) summary_->set_checkout_busy(busy);
+    }, initial_method);
     if (destroying_) return;
     if (outcome == CheckoutOutcome::NoShift) {
         summary_->update_shift(services_);

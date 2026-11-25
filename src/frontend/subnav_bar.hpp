@@ -23,6 +23,8 @@ private:
     struct SubnavItem {
         wxButton* button{nullptr};
         std::string name;
+        wxString touch_label;
+        std::string icon_name;
     };
 
     void rebuild_buttons();

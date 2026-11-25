@@ -4,6 +4,7 @@
 #include <wx/wx.h>
 #include <wx/odcombo.h>
 #include <memory>
+#include <optional>
 #include <string>
 #include "app/contracts/sale_service.hpp"
 #include "app/contracts/money.hpp"
@@ -21,7 +22,8 @@ public:
         wxWindow* parent,
         contracts::Money total,
         contracts::Money discount,
-        std::shared_ptr<contracts::ISaleService> sale_service
+        std::shared_ptr<contracts::ISaleService> sale_service,
+        std::optional<contracts::PaymentMethod> initial_method = std::nullopt
     );
 
     contracts::PaymentMethod get_payment_method() const { return selected_method_; }

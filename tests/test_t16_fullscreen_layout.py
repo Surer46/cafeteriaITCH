@@ -156,6 +156,8 @@ SCREEN_STATES = {
     },
     # Terminadas en T16c (Venta, Productos y recetas, Promociones y Combos)
     "venta": {"estado": "terminada", "bloque": "T16c"},
+    # Terminada en T19 (Catálogo visual, pantalla 18)
+    "catalogo_visual": {"estado": "terminada", "bloque": "T19"},
     "productos_y_recetas": {"estado": "terminada", "bloque": "T16c"},
     "promociones": {"estado": "terminada", "bloque": "T16c"},
     "combos": {"estado": "terminada", "bloque": "T16c"},

@@ -1061,7 +1061,7 @@ def main():
         capture_window(hwnd_main, os.path.join(out_dir, "23_backups_list_and_secondary.png"))
 
         # CAPTURA 18 y 19: Teclado numérico integrado en POS (Touch) y Cobro (Touch)
-        btn_pos_k = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Punto de Venta" in t), None)
+        btn_pos_k = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Punto de Venta" in " ".join(t.split())), None)
         assert btn_pos_k is not None, "Botón Punto de Venta no encontrado para capturas 18-19"
         _f7_click_btn(btn_pos_k)
         time.sleep(0.5)

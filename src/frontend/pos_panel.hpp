@@ -4,8 +4,10 @@
 #include <wx/wx.h>
 #include <wx/listctrl.h>
 #include <wx/odcombo.h>
+#include <optional>
 #include <vector>
 #include <string>
+#include "app/contracts/sale_service.hpp"
 #include "app/services/mock_services.hpp"
 #include "src/frontend/numeric_keypad.hpp"
 
@@ -41,6 +43,8 @@ private:
     void on_item_activated(wxListEvent& evt);
     void on_cancel_order(wxCommandEvent& evt);
     void on_checkout(wxCommandEvent& evt);
+    void run_checkout_with_method(std::optional<contracts::PaymentMethod> initial_method);
+    void on_step_selected_quantity(int delta);
 
     services::ServiceRegistry services_;
     std::vector<contracts::ProductDto> loaded_products_;
@@ -62,6 +66,8 @@ private:
     wxListCtrl* list_items_{nullptr};
     wxStaticText* lbl_cart_line_detail_{nullptr};
     wxBoxSizer* left_box_{nullptr};
+    wxButton* btn_cart_minus_{nullptr};
+    wxButton* btn_cart_plus_{nullptr};
     wxButton* btn_remove_item_{nullptr};
     wxButton* btn_edit_qty_{nullptr};
     wxButton* btn_edit_notes_{nullptr};

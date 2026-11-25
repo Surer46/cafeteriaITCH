@@ -78,6 +78,36 @@ bool parse_quantity_to_base_units(
     std::string& out_error
 );
 
+// T19: tono visual para botones en cuadro (ícono arriba, texto en 1 o 2 renglones abajo).
+enum class TileTone {
+    Neutral,          // superficie blanca, texto secundario
+    SubnavInactive,   // fondo sutil (#E2E8F0), texto secundario
+    Active,           // superficie blanca, texto de marca
+    Brand,            // fondo de marca, texto blanco
+    Success,          // fondo de éxito, texto blanco
+    Destructive,      // superficie blanca, texto de error
+    Disabled,         // fondo gris sutil (#E2E8F0), texto atenuado (claramente inactivo)
+    SidebarActive,    // barra lateral activa: superficie blanca, texto vino
+    SidebarInactive   // barra lateral inactiva: vino oscuro, texto claro
+};
+
+// Aplica el estilo reutilizable de cuadro (ícono arriba con wxTOP, texto medido en 1 o 2 renglones,
+// mínimo min_w_log × min_h_log en unidades lógicas, nunca recorta el texto).
+void style_tile_button(
+    wxButton* btn,
+    const wxString& label,
+    const std::string& icon_name,
+    TileTone tone,
+    int min_w_log,
+    int min_h_log,
+    int icon_size_log = 24,
+    int pad_x_log = 16,
+    const wxFont& custom_font = wxNullFont
+);
+
+// Aplica estilo gris claramente inactivo a un botón rectangular deshabilitado (perfil Estándar o Táctil).
+void style_disabled_button(wxButton* btn, int min_h_log);
+
 } // namespace app::frontend::ui
 
 #endif // APP_FRONTEND_UI_HELPERS_HPP

@@ -275,6 +275,9 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
             ("BackOffice", ["Usuarios y cuentas", "Roles y permisos", "Configuración", "Respaldos", "Actualizaciones"])
         ]
 
+        def _norm_label(txt):
+            return " ".join((txt or "").split())
+
         def get_subnav_buttons(expected_subs):
             """Obtiene los botones pertenecientes a la barra de subnavegación comparando padres y etiquetas."""
             ctrls = get_child_controls(hwnd_main)
@@ -282,14 +285,14 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
 
             # Comprobar que 'Servidor de respaldos' NUNCA aparece para el Dueño
             for h, txt in btn_ctrls:
-                assert "Servidor de respaldos" not in txt, (
+                assert "Servidor de respaldos" not in _norm_label(txt), (
                     f"VIOLACIÓN DE PERMISOS: 'Servidor de respaldos' visible para Dueño (HWND {h})"
                 )
 
             # Buscar botones cuyas etiquetas coincidan con las subsecciones esperadas
             matching = []
             for sub in expected_subs:
-                btn_h = next((h for (h, t) in btn_ctrls if t == sub), None)
+                btn_h = next((h for (h, t) in btn_ctrls if _norm_label(t) == sub), None)
                 assert btn_h is not None, f"Botón de subsección '{sub}' no encontrado en MainWindow"
                 matching.append((sub, btn_h))
 
@@ -367,7 +370,7 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                 print(f"\n  [Sección: {sec_name}]")
                 ctrls = get_child_controls(hwnd_main)
                 btns = [(h, txt) for (h, cls, txt) in ctrls if cls.lower() == "button"]
-                btn_sec = next((h for (h, t) in btns if t == sec_name), None)
+                btn_sec = next((h for (h, t) in btns if _norm_label(t) == sec_name), None)
                 assert btn_sec is not None, f"Botón de sección '{sec_name}' no encontrado en sidebar"
                 send_click_button(btn_sec)
                 time.sleep(0.5)
@@ -405,7 +408,7 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                 print(f"\n  [Geometría {profile_name} {req_cw}x{req_ch}]")
                 for sec_name, sub_list in SECTIONS_INFO:
                     ctrls = get_child_controls(hwnd_main)
-                    btn_sec = next((h for (h, cls, t) in ctrls if cls.lower() == "button" and t == sec_name), None)
+                    btn_sec = next((h for (h, cls, t) in ctrls if cls.lower() == "button" and _norm_label(t) == sec_name), None)
                     assert btn_sec is not None, f"Botón '{sec_name}' no encontrado"
                     send_click_button(btn_sec)
                     time.sleep(0.35)
@@ -419,8 +422,8 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                     bar_h = sn_b - sn_t
                     scroll_w = sc_r - sc_l
 
-                    # SubnavBar siempre en una sola fila (nunca roba altura al contenido)
-                    max_bar_h = max_px(58 if is_touch_prof else 46, scale)
+                    # SubnavBar siempre en una sola fila (T19: cuadros >= 72 log en Touch, medido 80 log + 8 pad = 88 log)
+                    max_bar_h = max_px(92 if is_touch_prof else 46, scale)
                     assert bar_h <= max_bar_h, (
                         f"[{profile_name} {req_cw}x{req_ch} {sec_name}] SubnavBar creció a {bar_h}px > {max_bar_h}px"
                     )
@@ -429,12 +432,17 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                     prev_r = None
                     first_t = None
                     total_btns_w = 0
+                    btn_gap_px = to_px(6 if is_touch_prof else 4, scale)
                     for idx_b, (sub_name, h_btn) in enumerate(sub_btns):
                         bl, bt, br, bb = get_rect(h_btn)
                         bw, bh = br - bl, bb - bt
-                        assert bh >= min_px(48 if is_touch_prof else 36, scale), (
+                        assert bh >= min_px(72 if is_touch_prof else 36, scale), (
                             f"[{profile_name} {req_cw}x{req_ch} {sec_name}] Pestaña '{sub_name}' altura {bh}px baja"
                         )
+                        if is_touch_prof:
+                            assert bw >= bh - 1, (
+                                f"[{profile_name} {req_cw}x{req_ch} {sec_name}] Cuadro '{sub_name}' más angosto que alto ({bw}x{bh}px)"
+                            )
                         assert bt >= sn_t - 1 and bb <= sn_b + 1, (
                             f"[{profile_name} {req_cw}x{req_ch} {sec_name}] Pestaña '{sub_name}' fuera verticalmente de SubnavBar"
                         )
@@ -449,12 +457,14 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                                 f"[{profile_name} {req_cw}x{req_ch} {sec_name}] '{sub_name}' solapa anterior"
                             )
                         prev_r = br
-                        tw, _ = measure_text_extent(h_btn, sub_name)
+                        raw_t = next((t for (hh, _c, t) in get_child_controls(hwnd_track) if hh == h_btn), sub_name)
+                        lines = [ln.strip() for ln in raw_t.splitlines() if ln.strip()] or [sub_name]
+                        tw = max(measure_text_extent(h_btn, ln)[0] for ln in lines)
                         cw_btn, _ = get_client_size(h_btn)
                         assert cw_btn >= tw + min_px(10, scale), (
                             f"[{profile_name} {req_cw}x{req_ch} {sec_name}] Texto '{sub_name}' recortado: cw={cw_btn} < tw={tw}+pad"
                         )
-                        total_btns_w += bw + (0 if idx_b + 1 == len(sub_btns) else to_px(4, scale))
+                        total_btns_w += bw + (0 if idx_b + 1 == len(sub_btns) else btn_gap_px)
 
                     # Flechas '<' y '>' hijas directas de hwnd_subnav
                     subnav_children = get_child_controls(hwnd_subnav)

@@ -79,7 +79,7 @@ void distribute_list_columns(wxListCtrl* list, const std::vector<ColumnSpec>& co
         }
     }
     const int rows_h = header_height(list) + rows * row_h;
-    const bool needs_vbar = client.GetHeight() > 0 && rows_h > client.GetHeight();
+    const bool needs_vbar = has_vertical_scrollbar(list) || (client.GetHeight() > 0 && rows_h > client.GetHeight());
     const int budget = full_w - (needs_vbar ? sb_w : 0) - std::max(2, list->FromDIP(2));
 
     const int hpad = list->FromDIP(16);
@@ -119,11 +119,18 @@ void distribute_list_columns(wxListCtrl* list, const std::vector<ColumnSpec>& co
     }
     width[flexible_index] = std::max(flex_min, budget - others);
 
+    int total_applied = 0;
     for (std::size_t i = 0; i < n; ++i) {
         if (list->GetColumnWidth(static_cast<int>(i)) != width[i]) {
             list->SetColumnWidth(static_cast<int>(i), width[i]);
         }
+        total_applied += width[i];
     }
+#ifdef __WXMSW__
+    if (total_applied <= list->GetClientSize().GetWidth()) {
+        ::ShowScrollBar(static_cast<HWND>(list->GetHWND()), SB_HORZ, FALSE);
+    }
+#endif
 }
 
 void apply_touch_row_height(wxListCtrl* list) {
@@ -269,6 +276,126 @@ bool parse_quantity_to_base_units(
     }
     out_base = value * factor;
     return true;
+}
+
+void style_tile_button(
+    wxButton* btn,
+    const wxString& label,
+    const std::string& icon_name,
+    TileTone tone,
+    int min_w_log,
+    int min_h_log,
+    int icon_size_log,
+    int pad_x_log,
+    const wxFont& custom_font
+) {
+    if (!btn) return;
+
+    wxColour bg = Theme::ColorSurface;
+    wxColour fg = Theme::ColorTextSecondary;
+    wxFontWeight default_weight = wxFONTWEIGHT_MEDIUM;
+
+    switch (tone) {
+        case TileTone::Neutral:
+            bg = Theme::ColorSurface;
+            fg = Theme::ColorTextSecondary;
+            break;
+        case TileTone::SubnavInactive:
+            bg = Theme::ColorBorderSubtle;
+            fg = Theme::ColorTextSecondary;
+            break;
+        case TileTone::Active:
+            bg = Theme::ColorSurface;
+            fg = Theme::ColorBrand;
+            default_weight = wxFONTWEIGHT_BOLD;
+            break;
+        case TileTone::Brand:
+            bg = Theme::ColorBrand;
+            fg = Theme::ColorSurface;
+            default_weight = wxFONTWEIGHT_BOLD;
+            break;
+        case TileTone::Success:
+            bg = Theme::ColorSuccess;
+            fg = Theme::ColorSurface;
+            default_weight = wxFONTWEIGHT_BOLD;
+            break;
+        case TileTone::Destructive:
+            bg = Theme::ColorSurface;
+            fg = Theme::ColorError;
+            default_weight = wxFONTWEIGHT_MEDIUM;
+            break;
+        case TileTone::Disabled:
+            bg = Theme::ColorBorderSubtle;
+            fg = Theme::ColorTextMuted;
+            default_weight = wxFONTWEIGHT_MEDIUM;
+            break;
+        case TileTone::SidebarActive:
+            bg = Theme::ColorSurface;
+            fg = Theme::ColorBrandDeep;
+            default_weight = wxFONTWEIGHT_BOLD;
+            break;
+        case TileTone::SidebarInactive:
+            bg = wxColour(0x7F, 0x1D, 0x1D);
+            fg = wxColour(0xFE, 0xE2, 0xE2);
+            default_weight = wxFONTWEIGHT_NORMAL;
+            break;
+    }
+
+    const wxFont font = custom_font.IsOk() ? custom_font : Theme::get_font_small(default_weight);
+    btn->SetLabel(label);
+    btn->SetFont(font);
+    btn->SetBackgroundColour(bg);
+    btn->SetForegroundColour(fg);
+
+    const bool has_icon = !icon_name.empty();
+    if (has_icon) {
+        Theme::setup_button_icon(btn, icon_name, wxSize(icon_size_log, icon_size_log), fg);
+        btn->SetBitmapPosition(wxTOP);
+        btn->SetBitmapMargins(0, btn->FromDIP(4));
+    } else {
+        btn->SetBitmap(wxNullBitmap);
+    }
+
+    // Medición real por cada renglón con la fuente aplicada (nunca recorta texto).
+    int max_line_w = 0;
+    int total_text_h = 0;
+    wxArrayString lines = wxSplit(label, '\n');
+    if (lines.empty() && !label.empty()) {
+        lines.Add(label);
+    }
+    for (const auto& ln : lines) {
+        int lw = 0, lh = 0;
+        btn->GetTextExtent(ln, &lw, &lh, nullptr, nullptr, &font);
+        max_line_w = std::max(max_line_w, lw);
+        total_text_h += lh;
+    }
+    if (lines.size() > 1) {
+        total_text_h += static_cast<int>(lines.size() - 1) * btn->FromDIP(2);
+    }
+
+    const int pad_x_px = btn->FromDIP(std::max(16, pad_x_log));
+    const int icon_h_px = has_icon ? (btn->FromDIP(icon_size_log) + btn->FromDIP(4)) : 0;
+    const int pad_y_px = btn->FromDIP(14);  // >= 6 lógicos arriba y abajo del contenido
+
+    const int req_w = std::max(btn->FromDIP(min_w_log), max_line_w + pad_x_px);
+    const int req_h = std::max(btn->FromDIP(min_h_log), icon_h_px + total_text_h + pad_y_px);
+
+    btn->InvalidateBestSize();
+    btn->SetMinSize(wxSize(req_w, req_h));
+    btn->Refresh();
+}
+
+void style_disabled_button(wxButton* btn, int min_h_log) {
+    if (!btn) return;
+    btn->SetBackgroundColour(Theme::ColorBorderSubtle);
+    btn->SetForegroundColour(Theme::ColorTextMuted);
+    btn->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
+    btn->SetBitmap(wxNullBitmap);
+    if (min_h_log > 0) {
+        const wxSize cur = btn->GetMinSize();
+        btn->SetMinSize(wxSize(cur.GetWidth(), std::max(cur.GetHeight(), btn->FromDIP(min_h_log))));
+    }
+    btn->Refresh();
 }
 
 } // namespace app::frontend::ui

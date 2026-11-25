@@ -51,11 +51,13 @@ CheckoutDialog::CheckoutDialog(
     wxWindow* parent,
     contracts::Money total,
     contracts::Money discount,
-    std::shared_ptr<contracts::ISaleService> sale_service
+    std::shared_ptr<contracts::ISaleService> sale_service,
+    std::optional<contracts::PaymentMethod> initial_method
 ) : wxDialog(parent, wxID_ANY, wxT("Cobro de Venta — Cafetería ITCH II"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE),
     total_(total),
     discount_(discount),
     sale_service_(std::move(sale_service)),
+    selected_method_(initial_method.value_or(contracts::PaymentMethod::Efectivo)),
     cash_received_(total) {
     SetBackgroundColour(Theme::ColorBackground);
     const bool touch = Theme::is_touch();
@@ -229,7 +231,27 @@ CheckoutDialog::CheckoutDialog(
     txt_cash_received_->Bind(wxEVT_TEXT, &CheckoutDialog::on_cash_received_text_changed, this);
     btn_confirm_->Bind(wxEVT_BUTTON, &CheckoutDialog::on_confirm, this);
 
+    // T19: aplicar el método inicial elegido (pago directo o por omisión Efectivo).
+    int initial_sel = 0;
+    if (selected_method_ == contracts::PaymentMethod::Tarjeta) {
+        initial_sel = 1;
+    } else if (selected_method_ == contracts::PaymentMethod::Transferencia) {
+        initial_sel = 2;
+    }
+    choice_method_->SetSelection(initial_sel);
+    const bool is_cash = (selected_method_ == contracts::PaymentMethod::Efectivo);
+    cash_details_sizer_->ShowItems(is_cash);
+    if (keypad_) {
+        keypad_->Show(is_cash);
+        if (pay_info_card_) pay_info_card_->Show(!is_cash);
+    }
+
     refresh_preview();
+
+    if (is_cash && txt_cash_received_) {
+        txt_cash_received_->SetFocus();
+        txt_cash_received_->SelectAll();
+    }
 }
 
 // Total a cobrar con el método elegido: lo calcula el servicio (la interfaz no calcula dinero).
