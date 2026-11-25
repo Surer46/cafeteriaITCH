@@ -10,6 +10,7 @@
 #include <atomic>
 #include <algorithm>
 #include <limits>
+#include <iterator>
 
 namespace app::services {
 
@@ -22,6 +23,13 @@ std::string expected_base_unit_for(domain::UnitDimension dim) {
         case domain::UnitDimension::Count: return "pz";
         default: return "";
     }
+}
+
+// Estado de existencia de un ingrediente. Es la ÚNICA regla (Existencias, get_ingredient, list_ingredients y la lista
+// de compras): OUT si la existencia es <= 0 (aunque no haya mínimo); LOW si el umbral es > 0 y la existencia <= umbral.
+const char* ingredient_stock_status(std::int64_t current_stock_base, std::int64_t low_stock_threshold_base) {
+    return current_stock_base <= 0 ? "OUT"
+           : (low_stock_threshold_base > 0 && current_stock_base <= low_stock_threshold_base) ? "LOW" : "OK";
 }
 
 } // namespace
@@ -245,8 +253,7 @@ contracts::Result<std::vector<contracts::IngredientDto>> SqliteInventoryService:
         dto.current_stock_base = stmt.get_int64(4);
         dto.low_stock_threshold_base = stmt.get_int64(5);
         dto.last_movement_at = stmt.is_null(6) ? "" : stmt.get_text(6);
-        dto.stock_status = dto.current_stock_base <= 0 ? "OUT"
-                           : (dto.low_stock_threshold_base > 0 && dto.current_stock_base <= dto.low_stock_threshold_base) ? "LOW" : "OK";
+        dto.stock_status = ingredient_stock_status(dto.current_stock_base, dto.low_stock_threshold_base);
         list.push_back(dto);
     }
 
@@ -294,10 +301,62 @@ contracts::Result<contracts::IngredientDto> SqliteInventoryService::get_ingredie
     dto.current_stock_base = stmt.get_int64(4);
     dto.low_stock_threshold_base = stmt.get_int64(5);
     dto.last_movement_at = stmt.is_null(6) ? "" : stmt.get_text(6);
-    dto.stock_status = dto.current_stock_base <= 0 ? "OUT"
-                       : (dto.low_stock_threshold_base > 0 && dto.current_stock_base <= dto.low_stock_threshold_base) ? "LOW" : "OK";
+    dto.stock_status = ingredient_stock_status(dto.current_stock_base, dto.low_stock_threshold_base);
 
     return contracts::Result<contracts::IngredientDto>::ok(dto);
+}
+
+contracts::Result<contracts::ShoppingListDto> SqliteInventoryService::get_shopping_list() {
+    using R = contracts::Result<contracts::ShoppingListDto>;
+    if (!account_service_ || !account_service_->is_authenticated()) {
+        return R::fail(contracts::ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    }
+    if (!account_service_->has_permission("inventory.view")) {
+        return R::fail(contracts::ErrorCode::Forbidden, "Permiso insuficiente para consultar la lista de compras");
+    }
+
+    // Se leen los ingredientes por nombre y se filtra con la MISMA regla de stock_status (ingredient_stock_status).
+    auto prep = db_.prepare(
+        "SELECT id, name, unit_dimension, base_unit, current_stock, low_stock_threshold "
+        "FROM ingredients ORDER BY name COLLATE NOCASE ASC, name ASC, id ASC;"
+    );
+    if (!prep.is_success()) {
+        return R::fail(prep.error_code(), prep.error_message());
+    }
+    auto stmt = std::move(prep.value());
+    std::vector<contracts::ShoppingListItemDto> out_items;
+    std::vector<contracts::ShoppingListItemDto> low_items;
+    while (true) {
+        auto step = stmt.step();
+        if (!step.is_success()) {
+            return R::fail(step.error_code(), step.error_message());
+        }
+        if (!step.value()) break;
+
+        contracts::ShoppingListItemDto it;
+        it.ingredient_id = stmt.get_text(0);
+        it.name = stmt.get_text(1);
+        it.unit_dimension = stmt.get_text(2);
+        it.base_unit = stmt.get_text(3);
+        it.current_stock_base = stmt.get_int64(4);
+        it.threshold_base = stmt.get_int64(5);
+        it.stock_status = ingredient_stock_status(it.current_stock_base, it.threshold_base);
+        if (it.stock_status == "OUT") {
+            out_items.push_back(std::move(it));
+        } else if (it.stock_status == "LOW") {
+            low_items.push_back(std::move(it));
+        }
+    }
+
+    contracts::ShoppingListDto list;
+    list.generated_at = domain::now().local;
+    auto user = account_service_->current_user();
+    if (user.is_success()) {
+        list.printed_by = user.value().display_name.empty() ? user.value().username : user.value().display_name;
+    }
+    list.items = std::move(out_items);   // agotados primero
+    list.items.insert(list.items.end(), std::make_move_iterator(low_items.begin()), std::make_move_iterator(low_items.end()));
+    return R::ok(std::move(list));
 }
 
 contracts::Result<std::vector<contracts::StockAlertDto>> SqliteInventoryService::get_stock_alerts() {

@@ -2,6 +2,8 @@
 
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
+#include "app/domain/quantity_format.hpp"
+#include "src/frontend/shopping_list_action.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -13,58 +15,9 @@ namespace app::frontend {
 
 namespace {
 
-std::string format_scaled_three_decimals_plain(std::uint64_t whole, std::uint64_t millis, const char* unit) {
-    if (millis == 0) {
-        return std::to_string(whole) + " " + unit;
-    }
-    char frac[3] = {
-        static_cast<char>('0' + (millis / 100ULL) % 10ULL),
-        static_cast<char>('0' + (millis / 10ULL) % 10ULL),
-        static_cast<char>('0' + millis % 10ULL)
-    };
-    int len = 3;
-    while (len > 0 && frac[len - 1] == '0') {
-        --len;
-    }
-    return std::to_string(whole) + "." + std::string(frac, static_cast<std::size_t>(len)) + " " + unit;
-}
-
 std::string format_stock_ingredient_readable(std::int64_t amount_base, const std::string& unit_dimension) {
-    const bool negative = amount_base < 0;
-    const std::uint64_t mag = negative
-        ? static_cast<std::uint64_t>(-(amount_base + 1)) + 1ULL
-        : static_cast<std::uint64_t>(amount_base);
-    const std::string prefix = negative ? "-" : "";
-
-    if (unit_dimension == "MASS") {
-        if (mag == 0) {
-            return "0 g";
-        }
-        if (mag < 1000000ULL) {
-            const std::uint64_t whole = mag / 1000ULL;
-            const std::uint64_t millis = mag % 1000ULL;
-            return prefix + format_scaled_three_decimals_plain(whole, millis, "g");
-        }
-        std::uint64_t whole = mag / 1000000ULL;
-        const std::uint64_t rem = mag % 1000000ULL;
-        std::uint64_t millis = (rem + 500ULL) / 1000ULL;
-        if (millis >= 1000ULL) {
-            ++whole;
-            millis = 0;
-        }
-        return prefix + format_scaled_three_decimals_plain(whole, millis, "kg");
-    }
-
-    if (unit_dimension == "VOLUME") {
-        if (mag < 1000ULL) {
-            return prefix + std::to_string(mag) + " ml";
-        }
-        const std::uint64_t whole = mag / 1000ULL;
-        const std::uint64_t millis = mag % 1000ULL;
-        return prefix + format_scaled_three_decimals_plain(whole, millis, "l");
-    }
-
-    return prefix + std::to_string(mag) + (mag == 1ULL ? " pieza" : " piezas");
+    // B19: una sola función de dominio (sin cambiar lo que muestra la pantalla).
+    return domain::format_quantity(amount_base, unit_dimension, domain::kStockQuantityStyle);
 }
 
 std::string format_portions_readable(std::int64_t units) {
@@ -90,11 +43,13 @@ InventoryStockPanel::InventoryStockPanel(
     wxWindow* parent,
     std::shared_ptr<contracts::IInventoryService> inventory_service,
     std::shared_ptr<contracts::ICatalogService> catalog_service,
-    std::shared_ptr<contracts::IAccountService> account_service)
+    std::shared_ptr<contracts::IAccountService> account_service,
+    std::shared_ptr<contracts::IPrintConfigService> print_config_service)
     : wxPanel(parent, wxID_ANY),
       inventory_service_(std::move(inventory_service)),
       catalog_service_(std::move(catalog_service)),
-      account_service_(std::move(account_service)) {
+      account_service_(std::move(account_service)),
+      print_config_service_(std::move(print_config_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     build_ui();
     refresh_data();
@@ -150,26 +105,31 @@ void InventoryStockPanel::build_ui() {
     auto* card_outer = new wxBoxSizer(wxVERTICAL);
     auto* card_sizer = new wxBoxSizer(wxVERTICAL);
 
-    auto* top_row = new wxBoxSizer(wxHORIZONTAL);
-    auto* lbl_title = new wxStaticText(main_card_, wxID_ANY, wxT("Existencias"));
-    lbl_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
-    lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    // Encabezado: título y conteo a la izquierda; «Imprimir lista de compras» y «Actualizar» a la derecha. Si no caben
+    // en la misma fila (ventana angosta), los botones bajan a su propia fila: nada se corta (B19).
+    header_box_ = new wxBoxSizer(wxVERTICAL);
+    header_row_a_ = new wxBoxSizer(wxHORIZONTAL);
+    header_row_b_ = new wxBoxSizer(wxHORIZONTAL);
+    lbl_title_ = new wxStaticText(main_card_, wxID_ANY, wxT("Existencias"));
+    lbl_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
+    lbl_title_->SetForegroundColour(Theme::ColorBrandDeep);
 
     lbl_count_ = new wxStaticText(main_card_, wxID_ANY, wxEmptyString);
     lbl_count_->SetFont(Theme::get_font_small());
     lbl_count_->SetForegroundColour(Theme::ColorTextSecondary);
-    top_row->Add(lbl_count_, 0, wxALIGN_CENTER_VERTICAL);
 
-    top_row->AddStretchSpacer(1);
+    btn_print_list_ = create_shopping_list_button(main_card_, btn_h_logical);
+    btn_print_list_->Bind(wxEVT_BUTTON, &InventoryStockPanel::on_print_shopping_list, this);
 
     btn_refresh_ = new wxButton(main_card_, wxID_ANY, wxT("Actualizar"));
     btn_refresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_refresh_, btn_h_logical);
     ensure_btn_fits(btn_refresh_, 105, btn_h_logical);
     btn_refresh_->Bind(wxEVT_BUTTON, &InventoryStockPanel::on_refresh, this);
-    top_row->Add(btn_refresh_, 0, wxALIGN_CENTER_VERTICAL);
-    card_sizer->Add(top_row, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    header_box_->Add(header_row_a_, 0, wxEXPAND);
+    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    update_header_row();
+    card_sizer->Add(header_box_, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
 
     // Fila de búsqueda y filtros
     auto* filter_row = new wxBoxSizer(wxHORIZONTAL);
@@ -352,7 +312,21 @@ void InventoryStockPanel::refresh_data() {
     apply_filters();
 }
 
+void InventoryStockPanel::update_header_row() {
+    if (!header_box_ || !main_card_) return;
+    const int avail = main_card_->GetClientSize().GetWidth() - 2 * FromDIP(16);
+    layout_header_row(header_box_, header_row_a_, header_row_b_,
+                      {lbl_title_, lbl_count_}, {btn_print_list_, btn_refresh_},
+                      avail > 0 ? avail : FromDIP(2000), FromDIP(10), FromDIP(8));
+}
+
+void InventoryStockPanel::on_print_shopping_list(wxCommandEvent&) {
+    if (destroying_) return;
+    print_shopping_list(this, inventory_service_, print_config_service_);
+}
+
 void InventoryStockPanel::update_permissions_ui() {
+    if (btn_print_list_) btn_print_list_->Show(can_view_);
     if (!can_view_) {
         main_card_->Hide();
         pnl_no_permission_->Show();
@@ -412,6 +386,7 @@ void InventoryStockPanel::apply_filters() {
     if (lbl_count_) {
         lbl_count_->SetLabel(wxString::Format(wxT("(%zu elementos)"), filtered_rows_.size()));
     }
+    update_header_row();
 
     last_detail_.clear();
     update_detail_label();
@@ -542,6 +517,7 @@ void InventoryStockPanel::on_size(wxSizeEvent& event) {
     event.Skip();
     CallAfter([this]() {
         if (destroying_ || IsBeingDeleted()) return;
+        update_header_row();
         update_empty_state();
         update_list_column_widths();
         update_detail_label();

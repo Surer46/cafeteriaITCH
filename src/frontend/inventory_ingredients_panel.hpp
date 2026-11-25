@@ -2,6 +2,7 @@
 
 #include "app/contracts/account_service.hpp"
 #include "app/contracts/inventory_service.hpp"
+#include "app/contracts/print_config_service.hpp"
 #include "src/frontend/numeric_keypad.hpp"
 
 #include <cstdint>
@@ -33,7 +34,8 @@ public:
     InventoryIngredientsPanel(
         wxWindow* parent,
         std::shared_ptr<contracts::IInventoryService> inventory_service,
-        std::shared_ptr<contracts::IAccountService> account_service);
+        std::shared_ptr<contracts::IAccountService> account_service,
+        std::shared_ptr<contracts::IPrintConfigService> print_config_service = nullptr);
     ~InventoryIngredientsPanel() override;
 
     void refresh_data(const std::string& keep_selection_id = "");
@@ -51,6 +53,8 @@ private:
 
     void on_new_ingredient(wxCommandEvent& event);
     void on_refresh(wxCommandEvent& event);
+    void on_print_shopping_list(wxCommandEvent& event);
+    void update_header_row();
     void on_list_selected(wxListEvent& event);
     void on_dimension_changed(wxCommandEvent& event);
     void on_save(wxCommandEvent& event);
@@ -61,6 +65,7 @@ private:
 
     std::shared_ptr<contracts::IInventoryService> inventory_service_;
     std::shared_ptr<contracts::IAccountService> account_service_;
+    std::shared_ptr<contracts::IPrintConfigService> print_config_service_;
 
     std::vector<contracts::IngredientDto> ingredients_;
     std::set<std::string> low_stock_ids_;
@@ -74,6 +79,11 @@ private:
 
     wxButton* btn_new_{nullptr};
     wxButton* btn_refresh_{nullptr};
+    wxButton* btn_print_list_{nullptr};
+    wxStaticText* lbl_title_{nullptr};
+    wxBoxSizer* header_box_{nullptr};
+    wxBoxSizer* header_row_a_{nullptr};
+    wxBoxSizer* header_row_b_{nullptr};
     wxPanel* pnl_warning_{nullptr};
     wxStaticText* lbl_warning_{nullptr};
 

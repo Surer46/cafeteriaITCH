@@ -24,6 +24,7 @@ public:
     contracts::Result<contracts::IngredientDto> get_ingredient(const std::string& ingredient_id) override;
 
     contracts::Result<std::vector<contracts::StockAlertDto>> get_stock_alerts() override;
+    contracts::Result<contracts::ShoppingListDto> get_shopping_list() override;
     contracts::OperationResult update_low_stock_threshold(
         const std::string& ingredient_id,
         std::int64_t new_threshold_base

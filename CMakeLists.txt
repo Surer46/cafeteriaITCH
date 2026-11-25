@@ -77,9 +77,11 @@ add_library(app_domain STATIC
     src/domain/unit_converter.cpp
     src/domain/clock.cpp
     src/domain/stock_valuation.cpp
+    src/domain/quantity_format.cpp
     include/app/domain/unit_converter.hpp
     include/app/domain/clock.hpp
     include/app/domain/stock_valuation.hpp
+    include/app/domain/quantity_format.hpp
 )
 target_include_directories(app_domain PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -262,6 +264,8 @@ if(wxWidgets_FOUND)
         src/frontend/cart_summary_card.hpp
         src/frontend/visual_catalog_panel.cpp
         src/frontend/visual_catalog_panel.hpp
+        src/frontend/shopping_list_action.cpp
+        src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp
         src/frontend/cash_shift_panel.hpp
         src/frontend/reports_panel.cpp

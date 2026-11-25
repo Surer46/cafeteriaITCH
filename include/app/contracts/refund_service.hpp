@@ -71,6 +71,9 @@ struct RefundDto {
         t.created_at = created_at;
         t.cashier_name = user_name;
         t.document_title = "COMPROBANTE DE REEMBOLSO";
+        t.dialog_title = "Comprobante de Reembolso — Cafetería ITCH II";
+        t.banner_text = "¡Reembolso registrado! Folio: " + refund_folio;
+        t.print_job_name = "Comprobante " + refund_folio;
         t.total_label = "TOTAL REEMBOLSADO:";
         t.show_subtotal = false;
         t.show_cash_details = false;

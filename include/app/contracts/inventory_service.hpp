@@ -7,6 +7,7 @@
 #include "app/contracts/result.hpp"
 #include "app/contracts/money.hpp"
 #include "app/contracts/dto.hpp"
+#include "app/contracts/shopping_list.hpp"
 
 namespace app::contracts {
 
@@ -19,6 +20,10 @@ public:
     virtual Result<std::vector<IngredientDto>> list_ingredients() = 0;
     virtual Result<IngredientDto> get_ingredient(const std::string& ingredient_id) = 0;
     virtual Result<std::vector<StockAlertDto>> get_stock_alerts() = 0;
+    // B19: lista de compras (ingredientes agotados y en poco, agotados primero, luego por nombre). Requiere inventory.view.
+    // Usa la misma regla que stock_status: OUT si la existencia es <= 0 (aunque no haya mínimo); LOW si el umbral es > 0
+    // y la existencia <= umbral. Incluye a quien la imprime (usuario actual) y la hora local.
+    virtual Result<ShoppingListDto> get_shopping_list() = 0;
     virtual OperationResult update_low_stock_threshold(
         const std::string& ingredient_id,
         std::int64_t new_threshold_base
