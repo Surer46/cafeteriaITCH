@@ -169,6 +169,15 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **T19 y B19 integrados (2026-11-24, `b5cc531` y `1ed3b5f`).** B19 aceptado. T19 aceptado con pendientes: cuatro pruebas en rojo (t4, t17 y t12 por localizadores y medición de botones de dos renglones; fe08 por el campo de notas en Táctil 1200x720) que van a T19b.
+  - **Decisiones del usuario:** barra lateral Táctil centrada en vertical. Descuento manual confirmado: lo aplica el Dueño en el cobro, y si cobra un cajero lo autoriza con su contraseña (`docs/specs.md`, sección 9).
+  - **Orden siguiente:**
+    - **T19b:** Sonnet 5.5 en AntiGravity, para medir su cuota contra Claude.
+    - **B20:** importación CSV, Claude Code Terminal, en paralelo con T19b.
+    - **T20:** lector de código de barras y cajón opcional, tras T19b y en paralelo con B20.
+    - **B21:** descuento del Dueño, tras B20 y T20.
+  - **Pendientes del usuario:** facturación (CFDI o autofactura) y nube (proveedor y cifrado). Sus bloques se redactan cuando el usuario decida.
+
 - **Pausa del 2026-11-23, noche (retomar aquí):**
   - **`main` en `90795cd`** (más este registro), con T16f y T18 integrados y verificados (CTest 23/23, 18 pruebas GUI). Lleva 12 commits sin subir a GitHub; en la próxima subida, actualizar el README (el Catálogo visual ya no es marcador).
   - **T19 (Neon):** su plan ya está escrito en `Prompts/plan-2026-11-23-T19-neon.md` (sin commitear, hora de inicio 22:33) y falta revisarlo y responderlo.
