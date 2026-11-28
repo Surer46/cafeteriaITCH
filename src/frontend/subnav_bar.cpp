@@ -74,10 +74,11 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
     set_section(SectionId::PointOfSale);
 }
 
-void SubnavBar::set_section(SectionId section, bool can_view_dev_server, bool can_use_visual_catalog) {
+void SubnavBar::set_section(SectionId section, bool can_view_dev_server, bool can_use_visual_catalog, bool can_import_data) {
     current_section_ = section;
     can_view_dev_server_ = can_view_dev_server;
     can_use_visual_catalog_ = can_use_visual_catalog;
+    can_import_data_ = can_import_data;
     rebuild_buttons();
 }
 
@@ -119,6 +120,10 @@ void SubnavBar::rebuild_buttons() {
                 {"Respaldos", wxT("Respaldos"), "lock"},
                 {"Actualizaciones", wxT("Actualizaciones"), "check_circle"}
             };
+            // B20: solo con inventory.manage_products (el servicio también lo comprueba).
+            if (can_import_data_) {
+                specs.push_back({"Importar datos", wxT("Importar\ndatos"), "add"});
+            }
             if (can_view_dev_server_) {
                 specs.push_back({"Servidor de respaldos", wxT("Servidor de\nrespaldos"), "lock_open"});
             }

@@ -78,10 +78,12 @@ add_library(app_domain STATIC
     src/domain/clock.cpp
     src/domain/stock_valuation.cpp
     src/domain/quantity_format.cpp
+    src/domain/csv_reader.cpp
     include/app/domain/unit_converter.hpp
     include/app/domain/clock.hpp
     include/app/domain/stock_valuation.hpp
     include/app/domain/quantity_format.hpp
+    include/app/domain/csv_reader.hpp
 )
 target_include_directories(app_domain PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -118,6 +120,8 @@ add_library(app_services STATIC
     src/services/shift_totals.cpp
     src/services/sqlite_payment_settings_service.cpp
     src/services/sqlite_refund_service.cpp
+    src/services/import_parsing.cpp
+    src/services/sqlite_import_service.cpp
     src/services/sqlite_catalog_service.cpp
     src/services/promotion_engine.cpp
     src/services/sqlite_promotion_service.cpp
@@ -155,6 +159,11 @@ add_library(app_services STATIC
     include/app/services/shift_totals.hpp
     include/app/services/sqlite_payment_settings_service.hpp
     include/app/services/sqlite_refund_service.hpp
+    include/app/services/import_parsing.hpp
+    include/app/services/sqlite_import_service.hpp
+    include/app/services/safety_backup.hpp
+    include/app/services/catalog_writes.hpp
+    include/app/contracts/import_service.hpp
     include/app/services/sqlite_catalog_service.hpp
     include/app/services/promotion_engine.hpp
     include/app/services/sqlite_promotion_service.hpp
@@ -265,6 +274,8 @@ if(wxWidgets_FOUND)
         src/frontend/visual_catalog_panel.cpp
         src/frontend/visual_catalog_panel.hpp
         src/frontend/shopping_list_action.cpp
+        src/frontend/backoffice_import_panel.cpp
+        src/frontend/backoffice_import_panel.hpp
         src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp
         src/frontend/cash_shift_panel.hpp

@@ -185,6 +185,11 @@ int main() {
     add("catalog.get_recipe_costing", Kind::Permission, [&] { return out(catalog->get_recipe_costing(kFake)); });
     add("catalog.set_recipe", Kind::Permission, [&] { return out(catalog->set_recipe(kFake, {})); });
 
+    // --- Importación (B20) ---
+    add("import.get_template", Kind::Permission, [&] { return out(reg.import_service->get_template(ImportKind::Products)); });
+    add("import.validate_batch", Kind::Permission, [&] { return out(reg.import_service->validate_batch(ImportBatchDto{"x.csv", "", ""})); });
+    add("import.import_batch", Kind::Permission, [&] { return out(reg.import_service->import_batch(ImportBatchDto{"x.csv", "", ""})); });
+
     // --- Inventario ---
     add("inventory.create_ingredient", Kind::Permission, [&] {
         return out(inventory->create_ingredient(CreateIngredientDto{"Limón B8", "MASS", "mg", 0}));

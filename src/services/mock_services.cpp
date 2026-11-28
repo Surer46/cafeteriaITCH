@@ -11,6 +11,8 @@
 #include "app/services/sqlite_update_service.hpp"
 #include "app/services/sqlite_promotion_service.hpp"
 #include "app/services/sqlite_refund_service.hpp"
+#include "app/services/sqlite_import_service.hpp"
+#include "app/services/import_parsing.hpp"
 #include "app/services/sqlite_payment_settings_service.hpp"
 #include "app/domain/card_surcharge.hpp"
 #include "app/services/update_public_keys.hpp"
@@ -1434,6 +1436,7 @@ ServiceRegistry ServiceRegistry::create_mock_registry() {
     reg.promotion_service = std::make_shared<MockPromotionService>();
     reg.refund_service = std::make_shared<MockRefundService>();
     reg.payment_settings_service = std::make_shared<MockPaymentSettingsService>();
+    reg.import_service = std::make_shared<MockImportService>();
     return reg;
 }
 
@@ -1577,6 +1580,8 @@ ServiceRegistry ServiceRegistry::create_sqlite_registry(storage::SqliteDatabase&
         db, account_svc, config_dir, migrations_dir,
         [weak_sale]() { if (auto s = weak_sale.lock()) s->invalidate_session_state(); });
     reg.backup_service = backup_svc;
+    // B20: la importación crea su copia previa por la interfaz interna del servicio de respaldos.
+    reg.import_service = std::make_shared<SqliteImportService>(db, account_svc, backup_svc);
     // Respaldo automático: tras confirmar un cierre de turno (acción del sistema, sin backup.manage).
     // Nunca bloquea ni revierte el cierre: el servicio solo arranca su hilo y vuelve.
     std::weak_ptr<SqliteBackupService> weak_backup = backup_svc;
@@ -1595,6 +1600,33 @@ ServiceRegistry ServiceRegistry::create_sqlite_registry(storage::SqliteDatabase&
     }
     reg.promotion_service = std::make_shared<SqlitePromotionService>(db, account_svc, catalog_svc);
     return reg;
+}
+
+// --------------------------------------------------------------------------------------------------- B20 (simulado)
+
+contracts::Result<std::string> MockImportService::get_template(contracts::ImportKind kind) {
+    return contracts::Result<std::string>::ok(importing::template_text(kind));
+}
+
+contracts::Result<contracts::ImportPreviewDto> MockImportService::validate_batch(const contracts::ImportBatchDto& batch) {
+    using R = contracts::Result<contracts::ImportPreviewDto>;
+    if (batch.empty()) return R::fail(contracts::ErrorCode::InvalidInput, "Elige al menos un archivo para revisar.");
+    return R::ok(importing::build_preview(importing::parse_batch(batch)));
+}
+
+contracts::Result<contracts::ImportResultDto> MockImportService::import_batch(const contracts::ImportBatchDto& batch) {
+    using R = contracts::Result<contracts::ImportResultDto>;
+    auto preview = validate_batch(batch);
+    if (!preview.is_success()) return R::fail(preview.error_code(), preview.error_message());
+    if (!preview.value().can_import()) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "Los archivos tienen errores; no se importó nada. Revísalos con «Validar».");
+    }
+    contracts::ImportResultDto result;
+    const auto parsed = importing::parse_batch(batch);
+    result.ingredients_created = parsed.ingredients.records.size();
+    result.products_created = parsed.products.records.size();
+    result.recipe_lines = parsed.recipes.records.size();
+    return R::ok(result);
 }
 
 } // namespace app::services

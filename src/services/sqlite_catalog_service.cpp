@@ -7,6 +7,7 @@
 #include "app/domain/unit_converter.hpp"
 #include "app/domain/stock_valuation.hpp"
 #include "app/services/stock_ledger.hpp"
+#include "app/services/catalog_writes.hpp"
 #include <limits>
 #include <chrono>
 #include <iomanip>
@@ -428,73 +429,11 @@ contracts::Result<contracts::ProductDto> SqliteCatalogService::create_product(co
         return contracts::Result<contracts::ProductDto>::fail(perm_res.error_code(), perm_res.error_message());
     }
 
-    if (input.sku.empty()) {
-        return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::InvalidInput, "El SKU es obligatorio");
+    auto inserted = writes::insert_product_row(db_, input);
+    if (!inserted.is_success()) {
+        return contracts::Result<contracts::ProductDto>::fail(inserted.error_code(), inserted.error_message());
     }
-    if (input.name.empty()) {
-        return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::InvalidInput, "El nombre del producto es obligatorio");
-    }
-    if (input.category.empty()) {
-        return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::InvalidInput, "La categoría es obligatoria");
-    }
-    if (input.price.cents() < 0) {
-        return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::InvalidInput, "El precio no puede ser negativo");
-    }
-
-    // Comprobar unicidad de SKU
-    auto prep_sku = db_.prepare("SELECT COUNT(*) FROM products WHERE sku = ?;");
-    if (prep_sku.is_success()) {
-        auto stmt_sku = std::move(prep_sku.value());
-        stmt_sku.bind_text(1, input.sku);
-        if (stmt_sku.step().is_success() && stmt_sku.get_int64(0) > 0) {
-            return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::Conflict, "El SKU ya existe");
-        }
-    }
-
-    // Comprobar unicidad de código de barras si fue provisto
-    if (!input.barcode.empty()) {
-        auto prep_bc = db_.prepare("SELECT COUNT(*) FROM products WHERE barcode = ?;");
-        if (prep_bc.is_success()) {
-            auto stmt_bc = std::move(prep_bc.value());
-            stmt_bc.bind_text(1, input.barcode);
-            if (stmt_bc.step().is_success() && stmt_bc.get_int64(0) > 0) {
-                return contracts::Result<contracts::ProductDto>::fail(contracts::ErrorCode::Conflict, "El código de barras ya existe");
-            }
-        }
-    }
-
-    std::string product_id = generate_id("prod");
-    const auto ts = domain::now();
-    const std::string& now_str = ts.local;
-
-    auto prep_ins = db_.prepare(
-        "INSERT INTO products (id, sku, barcode, name, category, price_cents, is_prepared, is_active, created_at, updated_at, updated_at_utc) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?);"
-    );
-    if (!prep_ins.is_success()) {
-        return contracts::Result<contracts::ProductDto>::fail(prep_ins.error_code(), prep_ins.error_message());
-    }
-
-    auto stmt_ins = std::move(prep_ins.value());
-    stmt_ins.bind_text(1, product_id);
-    stmt_ins.bind_text(2, input.sku);
-    if (input.barcode.empty()) {
-        stmt_ins.bind_null(3);
-    } else {
-        stmt_ins.bind_text(3, input.barcode);
-    }
-    stmt_ins.bind_text(4, input.name);
-    stmt_ins.bind_text(5, input.category);
-    stmt_ins.bind_int64(6, input.price.cents());
-    stmt_ins.bind_int64(7, input.is_prepared ? 1 : 0);
-    stmt_ins.bind_text(8, now_str);
-    stmt_ins.bind_text(9, now_str);
-    stmt_ins.bind_text(10, ts.utc);
-
-    auto step_ins = stmt_ins.step();
-    if (!step_ins.is_success()) {
-        return contracts::Result<contracts::ProductDto>::fail(step_ins.error_code(), step_ins.error_message());
-    }
+    const std::string product_id = inserted.value();
 
     // B14: un producto directo controla existencia por omisión (ingrediente por piezas enlazado, receta de 1 pieza).
     bool tracked = false;
@@ -534,72 +473,12 @@ contracts::Result<contracts::ProductDto> SqliteCatalogService::create_product(co
 contracts::OperationResult SqliteCatalogService::link_direct_stock(
     const std::string& product_id, const std::string& product_name, const std::string& sku, const std::string& link_ingredient_id
 ) {
-    std::string ingredient_id = link_ingredient_id;
-    const auto ts = domain::now();
     auto tx = db_.begin_transaction();
     if (!tx.is_success()) return tx;
-    auto fail = [&](contracts::ErrorCode code, const std::string& msg) {
+    auto res = writes::insert_direct_stock(db_, product_id, product_name, sku, link_ingredient_id);
+    if (!res.is_success()) {
         db_.rollback_transaction();
-        return contracts::OperationResult::fail(code, msg);
-    };
-
-    if (!ingredient_id.empty()) {
-        auto prep = db_.prepare("SELECT unit_dimension FROM ingredients WHERE id = ?;");
-        if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
-        auto stmt = std::move(prep.value());
-        stmt.bind_text(1, ingredient_id);
-        auto st = stmt.step();
-        if (!st.is_success() || !st.value()) return fail(contracts::ErrorCode::NotFound, "No se encontró el ingrediente elegido.");
-        if (stmt.get_text(0) != "COUNT") return fail(contracts::ErrorCode::InvalidInput, "El ingrediente elegido no se cuenta por piezas.");
-    } else {
-        // Nombre del ingrediente = nombre del producto; si ya existe, se distingue con el SKU.
-        std::string ing_name = product_name;
-        for (int attempt = 0; attempt < 2; ++attempt) {
-            auto prep = db_.prepare("SELECT COUNT(*) FROM ingredients WHERE name = ?;");
-            if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
-            auto stmt = std::move(prep.value());
-            stmt.bind_text(1, ing_name);
-            auto st = stmt.step();
-            if (st.is_success() && st.value() && stmt.get_int64(0) == 0) break;
-            if (attempt == 1) return fail(contracts::ErrorCode::Conflict, "Ya existe un ingrediente con el nombre de este producto. Elija el ingrediente que lo representa.");
-            ing_name = product_name + " (" + sku + ")";
-        }
-        ingredient_id = generate_id("ing");
-        auto ins = db_.prepare(
-            "INSERT INTO ingredients (id, name, unit_dimension, base_unit, current_stock, low_stock_threshold, updated_at, updated_at_utc) "
-            "VALUES (?, ?, 'COUNT', 'pz', 0, 0, ?, ?);");
-        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
-        auto stmt = std::move(ins.value());
-        stmt.bind_text(1, ingredient_id);
-        stmt.bind_text(2, ing_name);
-        stmt.bind_text(3, ts.local);
-        stmt.bind_text(4, ts.utc);
-        auto st = stmt.step();
-        if (!st.is_success()) return fail(st.error_code(), st.error_message());
-    }
-
-    const std::string recipe_id = generate_id("rcp");
-    {
-        auto ins = db_.prepare("INSERT INTO recipes (id, product_id, version, created_at, updated_at, updated_at_utc) VALUES (?, ?, 1, ?, ?, ?);");
-        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
-        auto stmt = std::move(ins.value());
-        stmt.bind_text(1, recipe_id);
-        stmt.bind_text(2, product_id);
-        stmt.bind_text(3, ts.local);
-        stmt.bind_text(4, ts.local);
-        stmt.bind_text(5, ts.utc);
-        auto st = stmt.step();
-        if (!st.is_success()) return fail(st.error_code(), st.error_message());
-    }
-    {
-        auto ins = db_.prepare("INSERT INTO recipe_items (id, recipe_id, ingredient_id, quantity_base_units) VALUES (?, ?, ?, 1);");
-        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
-        auto stmt = std::move(ins.value());
-        stmt.bind_text(1, generate_id("rcpit"));
-        stmt.bind_text(2, recipe_id);
-        stmt.bind_text(3, ingredient_id);
-        auto st = stmt.step();
-        if (!st.is_success()) return fail(st.error_code(), st.error_message());
+        return res;
     }
     auto commit = db_.commit_transaction();
     if (!commit.is_success()) { db_.rollback_transaction(); return commit; }
@@ -1000,103 +879,21 @@ contracts::OperationResult SqliteCatalogService::set_recipe(
         );
     }
 
-    if (items.empty()) {
-        return contracts::OperationResult::fail(
-            contracts::ErrorCode::InvalidInput,
-            "Una receta debe contener al menos un ingrediente"
-        );
-    }
-
-    for (const auto& it : items) {
-        if (it.ingredient_id.empty()) {
-            return contracts::OperationResult::fail(contracts::ErrorCode::InvalidInput, "ID de ingrediente inválido");
-        }
-        if (it.quantity_base_units <= 0) {
-            return contracts::OperationResult::fail(
-                contracts::ErrorCode::InvalidInput,
-                "La cantidad de ingrediente por porción debe ser positiva"
-            );
-        }
-
-        // Comprobar que el ingrediente existe
-        auto prep_chk = db_.prepare("SELECT COUNT(*) FROM ingredients WHERE id = ?;");
-        if (!prep_chk.is_success()) {
-            return contracts::OperationResult::fail(prep_chk.error_code(), prep_chk.error_message());
-        }
-        auto stmt_chk = std::move(prep_chk.value());
-        stmt_chk.bind_text(1, it.ingredient_id);
-        if (!stmt_chk.step().is_success() || stmt_chk.get_int64(0) == 0) {
-            return contracts::OperationResult::fail(
-                contracts::ErrorCode::NotFound,
-                "Ingrediente no encontrado: " + it.ingredient_id
-            );
-        }
-    }
+    auto checked = writes::check_recipe_items(db_, items);
+    if (!checked.is_success()) return checked;
 
     auto tx = db_.begin_transaction();
     if (!tx.is_success()) return tx;
 
-    // Obtener versión anterior si existe para incrementar número de versión
-    int new_version = 1;
-    auto prep_v = db_.prepare("SELECT version FROM recipes WHERE product_id = ? ORDER BY version DESC LIMIT 1;");
-    if (prep_v.is_success()) {
-        auto stmt_v = std::move(prep_v.value());
-        stmt_v.bind_text(1, product_id);
-        auto step_v = stmt_v.step();
-        if (step_v.is_success() && step_v.value()) {
-            new_version = static_cast<int>(stmt_v.get_int64(0)) + 1;
-        }
-    }
-
     // Se conservan las recetas anteriores en la base de datos para preservar el historial de versiones.
     // Las ventas y consultas vigentes utilizan automáticamente la versión más reciente (ORDER BY version DESC LIMIT 1).
-
-    std::string recipe_id = generate_id("rcp");
+    int new_version = 1;
+    auto inserted = writes::insert_recipe_version(db_, product_id, items, &new_version);
+    if (!inserted.is_success()) {
+        db_.rollback_transaction();
+        return inserted;
+    }
     const auto ts = domain::now();
-    const std::string& now_str = ts.local;
-
-    auto prep_rcp = db_.prepare("INSERT INTO recipes (id, product_id, version, created_at, updated_at, updated_at_utc) VALUES (?, ?, ?, ?, ?, ?);");
-    if (!prep_rcp.is_success()) {
-        db_.rollback_transaction();
-        return contracts::OperationResult::fail(prep_rcp.error_code(), prep_rcp.error_message());
-    }
-
-    auto stmt_rcp = std::move(prep_rcp.value());
-    stmt_rcp.bind_text(1, recipe_id);
-    stmt_rcp.bind_text(2, product_id);
-    stmt_rcp.bind_int64(3, new_version);
-    stmt_rcp.bind_text(4, now_str);
-    stmt_rcp.bind_text(5, now_str);
-    stmt_rcp.bind_text(6, ts.utc);
-    auto step_rcp = stmt_rcp.step();
-    if (!step_rcp.is_success()) {
-        db_.rollback_transaction();
-        return contracts::OperationResult::fail(step_rcp.error_code(), step_rcp.error_message());
-    }
-
-    // Insertar cada item de la receta
-    for (const auto& it : items) {
-        std::string item_id = generate_id("rcpit");
-        auto prep_it = db_.prepare(
-            "INSERT INTO recipe_items (id, recipe_id, ingredient_id, quantity_base_units) "
-            "VALUES (?, ?, ?, ?);"
-        );
-        if (!prep_it.is_success()) {
-            db_.rollback_transaction();
-            return contracts::OperationResult::fail(prep_it.error_code(), prep_it.error_message());
-        }
-
-        auto stmt_it = std::move(prep_it.value());
-        stmt_it.bind_text(1, item_id);
-        stmt_it.bind_text(2, recipe_id);
-        stmt_it.bind_text(3, it.ingredient_id);
-        stmt_it.bind_int64(4, it.quantity_base_units);
-        auto step_it = stmt_it.step();
-        if (!step_it.is_success()) {
-            db_.rollback_transaction();
-            return contracts::OperationResult::fail(step_it.error_code(), step_it.error_message());
-        }
-    }
 
     // Si el producto no estaba marcado como preparado, actualizarlo a preparado
     if (!current_prod.value().is_prepared) {
@@ -1212,3 +1009,243 @@ contracts::Result<contracts::RecipeCostingDto> SqliteCatalogService::get_recipe_
 }
 
 } // namespace app::services
+
+// ---------------------------------------------------------------------------------------------------------------
+// B20: escrituras compartidas con la importación (sin permisos, bitácora ni transacciones).
+// ---------------------------------------------------------------------------------------------------------------
+namespace app::services::writes {
+
+contracts::Result<std::string> insert_product_row(storage::SqliteDatabase& db, const contracts::CreateProductDto& input, bool active) {
+    using R = contracts::Result<std::string>;
+    if (input.sku.empty()) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "El SKU es obligatorio");
+    }
+    if (input.name.empty()) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "El nombre del producto es obligatorio");
+    }
+    if (input.category.empty()) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "La categoría es obligatoria");
+    }
+    if (input.price.cents() < 0) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "El precio no puede ser negativo");
+    }
+
+    // Comprobar unicidad de SKU
+    auto prep_sku = db.prepare("SELECT COUNT(*) FROM products WHERE sku = ?;");
+    if (prep_sku.is_success()) {
+        auto stmt_sku = std::move(prep_sku.value());
+        stmt_sku.bind_text(1, input.sku);
+        if (stmt_sku.step().is_success() && stmt_sku.get_int64(0) > 0) {
+            return R::fail(contracts::ErrorCode::Conflict, "El SKU ya existe");
+        }
+    }
+
+    // Comprobar unicidad de código de barras si fue provisto
+    if (!input.barcode.empty()) {
+        auto prep_bc = db.prepare("SELECT COUNT(*) FROM products WHERE barcode = ?;");
+        if (prep_bc.is_success()) {
+            auto stmt_bc = std::move(prep_bc.value());
+            stmt_bc.bind_text(1, input.barcode);
+            if (stmt_bc.step().is_success() && stmt_bc.get_int64(0) > 0) {
+                return R::fail(contracts::ErrorCode::Conflict, "El código de barras ya existe");
+            }
+        }
+    }
+
+    const std::string product_id = generate_id("prod");
+    const auto ts = domain::now();
+
+    auto prep_ins = db.prepare(
+        "INSERT INTO products (id, sku, barcode, name, category, price_cents, is_prepared, is_active, created_at, updated_at, updated_at_utc) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+    );
+    if (!prep_ins.is_success()) {
+        return R::fail(prep_ins.error_code(), prep_ins.error_message());
+    }
+
+    auto stmt_ins = std::move(prep_ins.value());
+    stmt_ins.bind_text(1, product_id);
+    stmt_ins.bind_text(2, input.sku);
+    if (input.barcode.empty()) {
+        stmt_ins.bind_null(3);
+    } else {
+        stmt_ins.bind_text(3, input.barcode);
+    }
+    stmt_ins.bind_text(4, input.name);
+    stmt_ins.bind_text(5, input.category);
+    stmt_ins.bind_int64(6, input.price.cents());
+    stmt_ins.bind_int64(7, input.is_prepared ? 1 : 0);
+    stmt_ins.bind_int64(8, active ? 1 : 0);
+    stmt_ins.bind_text(9, ts.local);
+    stmt_ins.bind_text(10, ts.local);
+    stmt_ins.bind_text(11, ts.utc);
+
+    auto step_ins = stmt_ins.step();
+    if (!step_ins.is_success()) {
+        return R::fail(step_ins.error_code(), step_ins.error_message());
+    }
+    return R::ok(product_id);
+}
+
+contracts::OperationResult insert_direct_stock(storage::SqliteDatabase& db, const std::string& product_id,
+                                               const std::string& product_name, const std::string& sku,
+                                               const std::string& link_ingredient_id) {
+    std::string ingredient_id = link_ingredient_id;
+    const auto ts = domain::now();
+    auto fail = [](contracts::ErrorCode code, const std::string& msg) { return contracts::OperationResult::fail(code, msg); };
+
+    if (!ingredient_id.empty()) {
+        auto prep = db.prepare("SELECT unit_dimension FROM ingredients WHERE id = ?;");
+        if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
+        auto stmt = std::move(prep.value());
+        stmt.bind_text(1, ingredient_id);
+        auto st = stmt.step();
+        if (!st.is_success() || !st.value()) return fail(contracts::ErrorCode::NotFound, "No se encontró el ingrediente elegido.");
+        if (stmt.get_text(0) != "COUNT") return fail(contracts::ErrorCode::InvalidInput, "El ingrediente elegido no se cuenta por piezas.");
+    } else {
+        // Nombre del ingrediente = nombre del producto; si ya existe, se distingue con el SKU.
+        std::string ing_name = product_name;
+        for (int attempt = 0; attempt < 2; ++attempt) {
+            auto prep = db.prepare("SELECT COUNT(*) FROM ingredients WHERE name = ?;");
+            if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
+            auto stmt = std::move(prep.value());
+            stmt.bind_text(1, ing_name);
+            auto st = stmt.step();
+            if (st.is_success() && st.value() && stmt.get_int64(0) == 0) break;
+            if (attempt == 1) return fail(contracts::ErrorCode::Conflict, "Ya existe un ingrediente con el nombre de este producto. Elija el ingrediente que lo representa.");
+            ing_name = product_name + " (" + sku + ")";
+        }
+        ingredient_id = generate_id("ing");
+        auto ins = db.prepare(
+            "INSERT INTO ingredients (id, name, unit_dimension, base_unit, current_stock, low_stock_threshold, updated_at, updated_at_utc) "
+            "VALUES (?, ?, 'COUNT', 'pz', 0, 0, ?, ?);");
+        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
+        auto stmt = std::move(ins.value());
+        stmt.bind_text(1, ingredient_id);
+        stmt.bind_text(2, ing_name);
+        stmt.bind_text(3, ts.local);
+        stmt.bind_text(4, ts.utc);
+        auto st = stmt.step();
+        if (!st.is_success()) return fail(st.error_code(), st.error_message());
+    }
+
+    const std::string recipe_id = generate_id("rcp");
+    {
+        auto ins = db.prepare("INSERT INTO recipes (id, product_id, version, created_at, updated_at, updated_at_utc) VALUES (?, ?, 1, ?, ?, ?);");
+        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
+        auto stmt = std::move(ins.value());
+        stmt.bind_text(1, recipe_id);
+        stmt.bind_text(2, product_id);
+        stmt.bind_text(3, ts.local);
+        stmt.bind_text(4, ts.local);
+        stmt.bind_text(5, ts.utc);
+        auto st = stmt.step();
+        if (!st.is_success()) return fail(st.error_code(), st.error_message());
+    }
+    {
+        auto ins = db.prepare("INSERT INTO recipe_items (id, recipe_id, ingredient_id, quantity_base_units) VALUES (?, ?, ?, 1);");
+        if (!ins.is_success()) return fail(ins.error_code(), ins.error_message());
+        auto stmt = std::move(ins.value());
+        stmt.bind_text(1, generate_id("rcpit"));
+        stmt.bind_text(2, recipe_id);
+        stmt.bind_text(3, ingredient_id);
+        auto st = stmt.step();
+        if (!st.is_success()) return fail(st.error_code(), st.error_message());
+    }
+    return contracts::OperationResult::ok();
+}
+
+contracts::OperationResult check_recipe_items(storage::SqliteDatabase& db, const std::vector<contracts::RecipeItemDto>& items) {
+    if (items.empty()) {
+        return contracts::OperationResult::fail(
+            contracts::ErrorCode::InvalidInput,
+            "Una receta debe contener al menos un ingrediente"
+        );
+    }
+
+    for (const auto& it : items) {
+        if (it.ingredient_id.empty()) {
+            return contracts::OperationResult::fail(contracts::ErrorCode::InvalidInput, "ID de ingrediente inválido");
+        }
+        if (it.quantity_base_units <= 0) {
+            return contracts::OperationResult::fail(
+                contracts::ErrorCode::InvalidInput,
+                "La cantidad de ingrediente por porción debe ser positiva"
+            );
+        }
+
+        // Comprobar que el ingrediente existe
+        auto prep_chk = db.prepare("SELECT COUNT(*) FROM ingredients WHERE id = ?;");
+        if (!prep_chk.is_success()) {
+            return contracts::OperationResult::fail(prep_chk.error_code(), prep_chk.error_message());
+        }
+        auto stmt_chk = std::move(prep_chk.value());
+        stmt_chk.bind_text(1, it.ingredient_id);
+        if (!stmt_chk.step().is_success() || stmt_chk.get_int64(0) == 0) {
+            return contracts::OperationResult::fail(
+                contracts::ErrorCode::NotFound,
+                "Ingrediente no encontrado: " + it.ingredient_id
+            );
+        }
+    }
+    return contracts::OperationResult::ok();
+}
+
+contracts::OperationResult insert_recipe_version(storage::SqliteDatabase& db, const std::string& product_id,
+                                                 const std::vector<contracts::RecipeItemDto>& items, int* version) {
+    // Obtener versión anterior si existe para incrementar número de versión
+    int new_version = 1;
+    auto prep_v = db.prepare("SELECT version FROM recipes WHERE product_id = ? ORDER BY version DESC LIMIT 1;");
+    if (prep_v.is_success()) {
+        auto stmt_v = std::move(prep_v.value());
+        stmt_v.bind_text(1, product_id);
+        auto step_v = stmt_v.step();
+        if (step_v.is_success() && step_v.value()) {
+            new_version = static_cast<int>(stmt_v.get_int64(0)) + 1;
+        }
+    }
+
+    const std::string recipe_id = generate_id("rcp");
+    const auto ts = domain::now();
+
+    auto prep_rcp = db.prepare("INSERT INTO recipes (id, product_id, version, created_at, updated_at, updated_at_utc) VALUES (?, ?, ?, ?, ?, ?);");
+    if (!prep_rcp.is_success()) {
+        return contracts::OperationResult::fail(prep_rcp.error_code(), prep_rcp.error_message());
+    }
+    auto stmt_rcp = std::move(prep_rcp.value());
+    stmt_rcp.bind_text(1, recipe_id);
+    stmt_rcp.bind_text(2, product_id);
+    stmt_rcp.bind_int64(3, new_version);
+    stmt_rcp.bind_text(4, ts.local);
+    stmt_rcp.bind_text(5, ts.local);
+    stmt_rcp.bind_text(6, ts.utc);
+    auto step_rcp = stmt_rcp.step();
+    if (!step_rcp.is_success()) {
+        return contracts::OperationResult::fail(step_rcp.error_code(), step_rcp.error_message());
+    }
+
+    // Insertar cada item de la receta
+    for (const auto& it : items) {
+        auto prep_it = db.prepare(
+            "INSERT INTO recipe_items (id, recipe_id, ingredient_id, quantity_base_units) "
+            "VALUES (?, ?, ?, ?);"
+        );
+        if (!prep_it.is_success()) {
+            return contracts::OperationResult::fail(prep_it.error_code(), prep_it.error_message());
+        }
+        auto stmt_it = std::move(prep_it.value());
+        stmt_it.bind_text(1, generate_id("rcpit"));
+        stmt_it.bind_text(2, recipe_id);
+        stmt_it.bind_text(3, it.ingredient_id);
+        stmt_it.bind_int64(4, it.quantity_base_units);
+        auto step_it = stmt_it.step();
+        if (!step_it.is_success()) {
+            return contracts::OperationResult::fail(step_it.error_code(), step_it.error_message());
+        }
+    }
+    if (version) *version = new_version;
+    return contracts::OperationResult::ok();
+}
+
+} // namespace app::services::writes
+

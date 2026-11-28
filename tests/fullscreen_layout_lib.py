@@ -999,7 +999,8 @@ def wait_content_list(hwnd_main, timeout=4.0):
 
 
 def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
-    """Recorre las 18 subsecciones reales (incluye Catálogo visual desde T19) en orden determinista e invoca on_screen(slug)."""
+    """Recorre las 19 subsecciones reales (incluye Catálogo visual desde T19 e Importar datos desde B20) en orden
+    determinista e invoca on_screen(slug)."""
     # 1. Punto de Venta -> Venta
     click_button_text(hwnd_main, "Punto de Venta")
     click_button_text(hwnd_main, "Venta", exact=True)
@@ -1130,6 +1131,28 @@ def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
 
     click_button_text(hwnd_main, "Actualizaciones", exact=True)
     on_screen("actualizaciones")
+
+    # 19 (B20). BackOffice -> Importar datos con una vista previa cargada (12 filas con error), no vacía
+    click_button_text(hwnd_main, "Importar datos", exact=True)
+    time.sleep(0.45)
+    csv_path = os.path.join(tempfile.mkdtemp(prefix="cafeteria_t16_csv_"), "productos_t16.csv")
+    with open(csv_path, "w", encoding="utf-8", newline="") as f:
+        f.write("sku,nombre,categoria,precio,tipo,controla_existencia\r\n")
+        for i in range(1, 13):
+            f.write(f"T16-{i:02d},Producto de prueba {i:02d},Pruebas,,directo,no\r\n")
+    c_hwnd, _ = find_content_container(hwnd_main)
+    path_edits = sorted(
+        [(h, get_rect(h)) for (h, cls, _t) in enum_children(c_hwnd) if cls.lower() == "edit" and user32.IsWindowVisible(h)],
+        key=lambda x: (x[1][1], x[1][0]),
+    )
+    assert len(path_edits) >= 3, f"importar_datos: se esperaban tres campos de ruta y hay {len(path_edits)}"
+    set_text(path_edits[0][0], csv_path)
+    time.sleep(0.2)
+    click_button_text(hwnd_main, "Validar", exact=True)
+    lvs = wait_content_list(hwnd_main)
+    assert lvs and user32.SendMessageW(lvs[0], LVM_GETITEMCOUNT, 0, 0) >= 10, "importar_datos: la vista previa quedó vacía"
+    time.sleep(0.4)
+    on_screen("importar_datos")
 
 
 def bootstrap_isolated_db(exe_path, work_dir, data_dir, username, password):

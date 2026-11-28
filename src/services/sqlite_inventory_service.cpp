@@ -4,6 +4,7 @@
 #include "app/domain/unit_converter.hpp"
 #include "app/domain/stock_valuation.hpp"
 #include "app/services/stock_ledger.hpp"
+#include "app/services/catalog_writes.hpp"
 #include <chrono>
 #include <iomanip>
 #include <sstream>
@@ -69,84 +70,13 @@ contracts::Result<contracts::IngredientDto> SqliteInventoryService::create_ingre
         return contracts::Result<contracts::IngredientDto>::fail(perm_res.error_code(), perm_res.error_message());
     }
 
-    if (input.name.empty()) {
-        return contracts::Result<contracts::IngredientDto>::fail(contracts::ErrorCode::InvalidInput, "El nombre del ingrediente es obligatorio");
-    }
-
-    auto dim_res = domain::UnitConverter::parse_dimension(input.unit_dimension);
-    if (!dim_res.is_success()) {
-        return contracts::Result<contracts::IngredientDto>::fail(
-            contracts::ErrorCode::InvalidInput,
-            "Dimensión inválida: " + input.unit_dimension + ". Debe ser MASS, VOLUME o COUNT"
-        );
-    }
-
-    std::string expected_base = expected_base_unit_for(dim_res.value());
-    if (input.base_unit != expected_base) {
-        return contracts::Result<contracts::IngredientDto>::fail(
-            contracts::ErrorCode::InvalidInput,
-            "Unidad base incompatible con la dimensión " + input.unit_dimension + ": se esperaba '" + expected_base + "' pero se recibió '" + input.base_unit + "'"
-        );
-    }
-
-    if (input.low_stock_threshold_base < 0) {
-        return contracts::Result<contracts::IngredientDto>::fail(
-            contracts::ErrorCode::InvalidInput,
-            "El umbral de bajo stock no puede ser negativo"
-        );
-    }
-
-    // Comprobar unicidad de nombre de ingrediente
-    auto prep_chk = db_.prepare("SELECT COUNT(*) FROM ingredients WHERE name = ?;");
-    if (prep_chk.is_success()) {
-        auto stmt_chk = std::move(prep_chk.value());
-        stmt_chk.bind_text(1, input.name);
-        auto step_chk = stmt_chk.step();
-        if (step_chk.is_success() && step_chk.value() && stmt_chk.get_int64(0) > 0) {
-            return contracts::Result<contracts::IngredientDto>::fail(
-                contracts::ErrorCode::Conflict,
-                "Ya existe un ingrediente con ese nombre"
-            );
-        }
-    }
-
-    std::string ing_id = generate_id("ing");
-    std::string dim_canonical = domain::UnitConverter::to_string(dim_res.value());
-
-    auto prep_ins = db_.prepare(
-        "INSERT INTO ingredients (id, name, unit_dimension, base_unit, current_stock, low_stock_threshold, updated_at, updated_at_utc) "
-        "VALUES (?, ?, ?, ?, 0, ?, ?, ?);"
-    );
-    if (!prep_ins.is_success()) {
-        return contracts::Result<contracts::IngredientDto>::fail(prep_ins.error_code(), prep_ins.error_message());
-    }
-
-    auto stmt_ins = std::move(prep_ins.value());
-    stmt_ins.bind_text(1, ing_id);
-    stmt_ins.bind_text(2, input.name);
-    stmt_ins.bind_text(3, dim_canonical);
-    stmt_ins.bind_text(4, input.base_unit);
-    stmt_ins.bind_int64(5, input.low_stock_threshold_base);
-    const auto ing_ts = domain::now();
-    stmt_ins.bind_text(6, ing_ts.local);
-    stmt_ins.bind_text(7, ing_ts.utc);
-
-    auto step_ins = stmt_ins.step();
-    if (!step_ins.is_success()) {
-        return contracts::Result<contracts::IngredientDto>::fail(step_ins.error_code(), step_ins.error_message());
-    }
+    auto inserted = writes::insert_ingredient_row(db_, input);
+    if (!inserted.is_success()) return inserted;
+    const contracts::IngredientDto dto = inserted.value();
 
     if (account_service_) {
-        account_service_->record_audit_event("INGREDIENT_CREATED", "Ingrediente creado: " + input.name + " (" + ing_id + ")");
+        account_service_->record_audit_event("INGREDIENT_CREATED", "Ingrediente creado: " + dto.name + " (" + dto.id + ")");
     }
-
-    contracts::IngredientDto dto;
-    dto.id = ing_id;
-    dto.name = input.name;
-    dto.unit_dimension = dim_canonical;
-    dto.base_unit = input.base_unit;
-    dto.current_stock_base = 0;
-    dto.low_stock_threshold_base = input.low_stock_threshold_base;
 
     return contracts::Result<contracts::IngredientDto>::ok(dto);
 }
@@ -503,67 +433,11 @@ contracts::OperationResult SqliteInventoryService::register_purchase_entry(
     auto tx = db_.begin_transaction();
     if (!tx.is_success()) return tx;
 
-    std::string pe_id = generate_id("pe");
-    std::string sm_id = generate_id("sm");
-    const auto ts = domain::now();
-    const std::string& now_str = ts.local;
-
-    // 1. Insertar entrada de compra preservando costo total y unidades base exactas
-    auto prep_pe = db_.prepare(
-        "INSERT INTO purchase_entries (id, ingredient_id, quantity_purchased, purchase_unit, "
-        "total_cost_cents, base_units_purchased, created_at, created_at_utc, actor_user_id) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);"
-    );
-    if (!prep_pe.is_success()) {
+    auto written = writes::insert_stock_purchase(db_, ingredient_id, quantity_purchased, purchase_unit,
+                                                 base_units_purchased, total_cost.cents(), "Entrada de compra", actor_id);
+    if (!written.is_success()) {
         db_.rollback_transaction();
-        return contracts::OperationResult::fail(prep_pe.error_code(), prep_pe.error_message());
-    }
-
-    auto stmt_pe = std::move(prep_pe.value());
-    stmt_pe.bind_text(1, pe_id);
-    stmt_pe.bind_text(2, ingredient_id);
-    stmt_pe.bind_int64(3, quantity_purchased);
-    stmt_pe.bind_text(4, purchase_unit);
-    stmt_pe.bind_int64(5, total_cost.cents());
-    stmt_pe.bind_int64(6, base_units_purchased);
-    stmt_pe.bind_text(7, now_str);
-    stmt_pe.bind_text(8, ts.utc);
-    stmt_pe.bind_text(9, actor_id);
-    auto step_pe = stmt_pe.step();
-    if (!step_pe.is_success()) {
-        db_.rollback_transaction();
-        return contracts::OperationResult::fail(step_pe.error_code(), step_pe.error_message());
-    }
-
-    // 2. Existencias y valuación (promedio móvil) por la función compartida, en esta misma transacción
-    auto ledger_res = apply_stock_change(
-        db_, ingredient_id, StockChangeKind::Purchase, base_units_purchased, total_cost.cents());
-    if (!ledger_res.is_success()) {
-        db_.rollback_transaction();
-        return ledger_res;
-    }
-
-    // 3. Registrar movimiento de inventario (PURCHASE)
-    auto prep_sm = db_.prepare(
-        "INSERT INTO stock_movements (id, ingredient_id, movement_type, quantity_base_units, reason, created_at, created_at_utc, actor_user_id) "
-        "VALUES (?, ?, 'PURCHASE', ?, 'Entrada de compra', ?, ?, ?);"
-    );
-    if (!prep_sm.is_success()) {
-        db_.rollback_transaction();
-        return contracts::OperationResult::fail(prep_sm.error_code(), prep_sm.error_message());
-    }
-
-    auto stmt_sm = std::move(prep_sm.value());
-    stmt_sm.bind_text(1, sm_id);
-    stmt_sm.bind_text(2, ingredient_id);
-    stmt_sm.bind_int64(3, base_units_purchased);
-    stmt_sm.bind_text(4, now_str);
-    stmt_sm.bind_text(5, ts.utc);
-    stmt_sm.bind_text(6, actor_id);
-    auto step_sm = stmt_sm.step();
-    if (!step_sm.is_success()) {
-        db_.rollback_transaction();
-        return contracts::OperationResult::fail(step_sm.error_code(), step_sm.error_message());
+        return written;
     }
 
     auto commit_res = db_.commit_transaction();
@@ -972,3 +846,151 @@ contracts::Result<contracts::IngredientCostDto> SqliteInventoryService::get_ingr
 }
 
 } // namespace app::services
+
+// ---------------------------------------------------------------------------------------------------------------
+// B20: escrituras compartidas con la importación (sin permisos, bitácora ni transacciones).
+// ---------------------------------------------------------------------------------------------------------------
+namespace app::services::writes {
+
+contracts::Result<contracts::IngredientDto> insert_ingredient_row(storage::SqliteDatabase& db, const contracts::CreateIngredientDto& input) {
+    if (input.name.empty()) {
+        return contracts::Result<contracts::IngredientDto>::fail(contracts::ErrorCode::InvalidInput, "El nombre del ingrediente es obligatorio");
+    }
+
+    auto dim_res = domain::UnitConverter::parse_dimension(input.unit_dimension);
+    if (!dim_res.is_success()) {
+        return contracts::Result<contracts::IngredientDto>::fail(
+            contracts::ErrorCode::InvalidInput,
+            "Dimensión inválida: " + input.unit_dimension + ". Debe ser MASS, VOLUME o COUNT"
+        );
+    }
+
+    std::string expected_base = expected_base_unit_for(dim_res.value());
+    if (input.base_unit != expected_base) {
+        return contracts::Result<contracts::IngredientDto>::fail(
+            contracts::ErrorCode::InvalidInput,
+            "Unidad base incompatible con la dimensión " + input.unit_dimension + ": se esperaba '" + expected_base + "' pero se recibió '" + input.base_unit + "'"
+        );
+    }
+
+    if (input.low_stock_threshold_base < 0) {
+        return contracts::Result<contracts::IngredientDto>::fail(
+            contracts::ErrorCode::InvalidInput,
+            "El umbral de bajo stock no puede ser negativo"
+        );
+    }
+
+    // Comprobar unicidad de nombre de ingrediente
+    auto prep_chk = db.prepare("SELECT COUNT(*) FROM ingredients WHERE name = ?;");
+    if (prep_chk.is_success()) {
+        auto stmt_chk = std::move(prep_chk.value());
+        stmt_chk.bind_text(1, input.name);
+        auto step_chk = stmt_chk.step();
+        if (step_chk.is_success() && step_chk.value() && stmt_chk.get_int64(0) > 0) {
+            return contracts::Result<contracts::IngredientDto>::fail(
+                contracts::ErrorCode::Conflict,
+                "Ya existe un ingrediente con ese nombre"
+            );
+        }
+    }
+
+    std::string ing_id = generate_id("ing");
+    std::string dim_canonical = domain::UnitConverter::to_string(dim_res.value());
+
+    auto prep_ins = db.prepare(
+        "INSERT INTO ingredients (id, name, unit_dimension, base_unit, current_stock, low_stock_threshold, updated_at, updated_at_utc) "
+        "VALUES (?, ?, ?, ?, 0, ?, ?, ?);"
+    );
+    if (!prep_ins.is_success()) {
+        return contracts::Result<contracts::IngredientDto>::fail(prep_ins.error_code(), prep_ins.error_message());
+    }
+
+    auto stmt_ins = std::move(prep_ins.value());
+    stmt_ins.bind_text(1, ing_id);
+    stmt_ins.bind_text(2, input.name);
+    stmt_ins.bind_text(3, dim_canonical);
+    stmt_ins.bind_text(4, input.base_unit);
+    stmt_ins.bind_int64(5, input.low_stock_threshold_base);
+    const auto ing_ts = domain::now();
+    stmt_ins.bind_text(6, ing_ts.local);
+    stmt_ins.bind_text(7, ing_ts.utc);
+
+    auto step_ins = stmt_ins.step();
+    if (!step_ins.is_success()) {
+        return contracts::Result<contracts::IngredientDto>::fail(step_ins.error_code(), step_ins.error_message());
+    }
+
+    contracts::IngredientDto dto;
+    dto.id = ing_id;
+    dto.name = input.name;
+    dto.unit_dimension = dim_canonical;
+    dto.base_unit = input.base_unit;
+    dto.current_stock_base = 0;
+    dto.low_stock_threshold_base = input.low_stock_threshold_base;
+
+    return contracts::Result<contracts::IngredientDto>::ok(dto);
+}
+
+contracts::OperationResult insert_stock_purchase(storage::SqliteDatabase& db, const std::string& ingredient_id,
+                                                 std::int64_t quantity_purchased, const std::string& purchase_unit,
+                                                 std::int64_t base_units, std::int64_t total_cost_cents,
+                                                 const std::string& movement_reason, const std::string& actor_user_id) {
+    const std::string pe_id = generate_id("pe");
+    const std::string sm_id = generate_id("sm");
+    const auto ts = domain::now();
+
+    // 1. Insertar entrada de compra preservando costo total y unidades base exactas
+    auto prep_pe = db.prepare(
+        "INSERT INTO purchase_entries (id, ingredient_id, quantity_purchased, purchase_unit, "
+        "total_cost_cents, base_units_purchased, created_at, created_at_utc, actor_user_id) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);"
+    );
+    if (!prep_pe.is_success()) {
+        return contracts::OperationResult::fail(prep_pe.error_code(), prep_pe.error_message());
+    }
+    auto stmt_pe = std::move(prep_pe.value());
+    stmt_pe.bind_text(1, pe_id);
+    stmt_pe.bind_text(2, ingredient_id);
+    stmt_pe.bind_int64(3, quantity_purchased);
+    stmt_pe.bind_text(4, purchase_unit);
+    stmt_pe.bind_int64(5, total_cost_cents);
+    stmt_pe.bind_int64(6, base_units);
+    stmt_pe.bind_text(7, ts.local);
+    stmt_pe.bind_text(8, ts.utc);
+    stmt_pe.bind_text(9, actor_user_id);
+    auto step_pe = stmt_pe.step();
+    if (!step_pe.is_success()) {
+        return contracts::OperationResult::fail(step_pe.error_code(), step_pe.error_message());
+    }
+
+    // 2. Existencias y valuación (promedio móvil) por la función compartida, en la transacción de quien llama
+    auto ledger_res = apply_stock_change(db, ingredient_id, StockChangeKind::Purchase, base_units, total_cost_cents);
+    if (!ledger_res.is_success()) {
+        return ledger_res;
+    }
+
+    // 3. Registrar movimiento de inventario (PURCHASE)
+    auto prep_sm = db.prepare(
+        "INSERT INTO stock_movements (id, ingredient_id, movement_type, quantity_base_units, reason, created_at, created_at_utc, actor_user_id) "
+        "VALUES (?, ?, 'PURCHASE', ?, ?, ?, ?, ?);"
+    );
+    if (!prep_sm.is_success()) {
+        return contracts::OperationResult::fail(prep_sm.error_code(), prep_sm.error_message());
+    }
+    auto stmt_sm = std::move(prep_sm.value());
+    stmt_sm.bind_text(1, sm_id);
+    stmt_sm.bind_text(2, ingredient_id);
+    stmt_sm.bind_int64(3, base_units);
+    stmt_sm.bind_text(4, movement_reason);
+    stmt_sm.bind_text(5, ts.local);
+    stmt_sm.bind_text(6, ts.utc);
+    stmt_sm.bind_text(7, actor_user_id);
+    auto step_sm = stmt_sm.step();
+    if (!step_sm.is_success()) {
+        return contracts::OperationResult::fail(step_sm.error_code(), step_sm.error_message());
+    }
+    return contracts::OperationResult::ok();
+}
+
+} // namespace app::services::writes
+

@@ -16,6 +16,7 @@
 #include "app/contracts/promotion_service.hpp"
 #include "app/contracts/refund_service.hpp"
 #include "app/contracts/payment_settings_service.hpp"
+#include "app/contracts/import_service.hpp"
 #include "app/contracts/print_config_service.hpp"
 
 namespace app::storage {
@@ -232,6 +233,14 @@ private:
 };
 
 // B18: configuración del cargo por tarjeta (simulada en memoria; 0 % y $0 por omisión).
+// B20: simulado de la importación (solo para desarrollar la interfaz): revisa el formato de los archivos y no guarda nada.
+class MockImportService : public contracts::IImportService {
+public:
+    contracts::Result<std::string> get_template(contracts::ImportKind kind) override;
+    contracts::Result<contracts::ImportPreviewDto> validate_batch(const contracts::ImportBatchDto& batch) override;
+    contracts::Result<contracts::ImportResultDto> import_batch(const contracts::ImportBatchDto& batch) override;
+};
+
 class MockPaymentSettingsService : public contracts::IPaymentSettingsService {
 public:
     contracts::Result<contracts::CardSurchargeConfigDto> get_card_surcharge_config() override;
@@ -366,6 +375,7 @@ struct ServiceRegistry {
     std::shared_ptr<contracts::IPromotionService> promotion_service;  // B14: promociones y combos
     std::shared_ptr<contracts::IRefundService> refund_service;  // B18: reembolsos de ventas
     std::shared_ptr<contracts::IPaymentSettingsService> payment_settings_service;  // B18: cargo por pago con tarjeta
+    std::shared_ptr<contracts::IImportService> import_service;  // B20: importación CSV
 
     static ServiceRegistry create_mock_registry();
     // app_version: versión del programa en ejecución (project(VERSION)); is_portable: copia con portable.flag.

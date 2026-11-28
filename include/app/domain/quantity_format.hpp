@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include "app/contracts/result.hpp"
 
 namespace app::domain {
 
@@ -23,6 +24,12 @@ extern const QuantityStyle kIngredientQuantityStyle;
 extern const QuantityStyle kStockQuantityStyle;
 
 std::string format_quantity(std::int64_t amount_base, const std::string& unit_dimension, const QuantityStyle& style);
+
+// B20: inversa de format_quantity. Lee «250 g», «1.5 L», «2 pz», «0,5 kg» y devuelve la cantidad en unidad base
+// (mg, ml o pz) de la dimensión indicada. Acepta mg, g, kg para MASS; ml y L (o l) para VOLUME; pz, pieza y piezas
+// para COUNT; coma o punto decimal. Rechaza vacío, signo negativo, unidad desconocida o de otra dimensión, más
+// decimales de los que admite la unidad base y desbordamientos. Solo enteros.
+contracts::Result<std::int64_t> parse_quantity(const std::string& text, const std::string& unit_dimension);
 
 } // namespace app::domain
 
