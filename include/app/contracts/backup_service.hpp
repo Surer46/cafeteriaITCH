@@ -37,7 +37,7 @@ struct BackupRetentionPolicyDto {
 
 struct BackupCleanupItemDto {
     std::string path;        // ruta exacta registrada
-    std::string kind;        // "LOCAL", "PRE_RESTORE" o "AUTO"
+    std::string kind;        // "LOCAL", "PRE_RESTORE", "AUTO" o "PRE_IMPORT"
     std::string created_at;  // hora local de creación
     std::int64_t size_bytes{0};
     std::string destination{"DATA"};  // "DATA" o "SECONDARY" (segunda carpeta o USB)

@@ -372,7 +372,7 @@ struct AutoBackupStatusDto {
     std::string error;
 };
 
-// Un respaldo registrado por la aplicación (tipo "LOCAL", "PRE_RESTORE", "PRE_MIGRATION" o "AUTO").
+// Un respaldo registrado por la aplicación (tipo "LOCAL", "PRE_RESTORE", "PRE_MIGRATION", "AUTO" o "PRE_IMPORT").
 // destination: "DATA" (carpeta de datos del programa) o "SECONDARY" (segunda carpeta o USB).
 // file_exists / unchanged se comprueban sin recalcular el hash (existe y mantiene el tamaño
 // registrado); la verificación completa es verify_backup.

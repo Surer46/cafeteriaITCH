@@ -3,7 +3,9 @@
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <cstdio>
 #include <fstream>
+#include <iterator>
 #include <iostream>
 #include <memory>
 #include <random>
@@ -365,8 +367,9 @@ void test_import() {
         TEST_CHECK(st.step().is_success() && st.get_int64(0) == 0, "El respaldo previo no contiene lo importado");
         copy.close();
     }
-    TEST_CHECK(e.num("SELECT COUNT(*) FROM backup_files WHERE kind = 'LOCAL' AND path LIKE '%pre_importacion_%'") == 1,
-               "Registrado como respaldo LOCAL");
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM backup_files WHERE kind = 'PRE_IMPORT' AND path LIKE '%pre_importacion_%'") == 1
+                   && e.num("SELECT COUNT(*) FROM backup_files WHERE kind = 'LOCAL'") == 0,
+               "Registrado como PRE_IMPORT, no como respaldo manual");
 
     // Productos como a mano
     TEST_CHECK(e.num("SELECT COUNT(*) FROM products WHERE sku='CAF-01' AND is_prepared=1 AND is_active=1 AND price_cents=3500 AND barcode='7501000000011'") == 1, "CAF-01");
@@ -568,7 +571,7 @@ void test_import() {
         TEST_CHECK(e.import->import_batch(b).is_success() && e.num("SELECT is_active FROM products WHERE sku='OFF-1'") == 0, "activo = no");
     }
 
-    // 7. Limpieza de B6: las copias pre_importacion_* entran como respaldos locales
+    // 7. Limpieza de B6: las copias pre_importacion_* entran con su propio tipo
     {
         BackupRetentionPolicyDto policy;
         policy.keep_last = 1;
@@ -577,7 +580,7 @@ void test_import() {
         auto clean = e.backup->preview_backup_cleanup();
         TEST_CHECK(clean.is_success(), "Vista previa de limpieza: " + clean.error_message());
         bool found = false;
-        for (const auto& it : clean.value().to_delete) if (has(it.path, "pre_importacion_") && it.kind == "LOCAL") found = true;
+        for (const auto& it : clean.value().to_delete) if (has(it.path, "pre_importacion_") && it.kind == "PRE_IMPORT") found = true;
         TEST_CHECK(found, "Las copias previas antiguas son candidatas a la limpieza");
     }
 
@@ -621,13 +624,137 @@ void test_import() {
     std::cout << "ImportTest correcto." << std::endl;
 }
 
+// 31 importaciones y 5 respaldos manuales anteriores, todos de hace más de 90 días, con la política por omisión
+// (30 de cada tipo y todo lo de 90 días): la limpieza respeta los 5 manuales y deja 30 PRE_IMPORT.
+void test_cleanup_keeps_manual_backups() {
+    Env e;
+    std::vector<fs::path> manual;
+    for (int i = 1; i <= 5; ++i) {
+        const fs::path p = e.dir.root / fs::u8path("manual" + std::to_string(i) + ".db");
+        auto r = e.backup->trigger_local_backup(p.u8string());
+        TEST_CHECK(r.is_success(), "Respaldo manual: " + r.error_message());
+        manual.push_back(p);
+    }
+    std::vector<fs::path> pre;
+    for (int i = 1; i <= 31; ++i) {
+        auto b = e.batch(kIngHead + "Insumo " + std::to_string(i) + ",peso,,,\n", "", "");
+        auto r = e.import->import_batch(b);
+        TEST_CHECK(r.is_success(), "Importación " + std::to_string(i) + ": " + r.error_message());
+        pre.push_back(e.dir.root / "backups" / fs::u8path(r.value().backup_file_name));
+    }
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM backup_files WHERE kind='PRE_IMPORT' AND status='ACTIVE'") == 31
+                   && e.num("SELECT COUNT(*) FROM backup_files WHERE kind='LOCAL' AND status='ACTIVE'") == 5, "31 previas y 5 manuales");
+    // Fechas viejas simuladas (conservando el orden de creación)
+    e.exec("UPDATE backup_files SET created_at_utc = '2025-01-01T00:00:' || printf('%02d', rowid % 60) || '.000Z', "
+           "created_at = '2025-01-01 00:00:' || printf('%02d', rowid % 60)");
+    const auto policy = e.backup->get_retention_policy();
+    TEST_CHECK(policy.is_success() && policy.value().keep_last == 30 && policy.value().keep_days == 90, "Política por omisión");
+
+    auto preview = e.backup->preview_backup_cleanup();
+    TEST_CHECK(preview.is_success(), "Vista previa: " + preview.error_message());
+    TEST_CHECK(preview.value().to_delete.size() == 1 && preview.value().to_delete[0].kind == "PRE_IMPORT"
+                   && has(preview.value().to_delete[0].path, pre.front().filename().u8string()),
+               "Solo sobra la copia previa más antigua: " + std::to_string(preview.value().to_delete.size()));
+    auto clean = e.backup->cleanup_old_backups();
+    TEST_CHECK(clean.is_success() && clean.value().to_delete.size() == 1 && clean.value().failed.empty(), "Limpieza");
+    for (const auto& m : manual) TEST_CHECK(fs::exists(m), "Los respaldos manuales siguen ahí");
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM backup_files WHERE kind='LOCAL' AND status='ACTIVE'") == 5, "5 manuales intactos");
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM backup_files WHERE kind='PRE_IMPORT' AND status='ACTIVE'") == 30, "Quedan 30 previas");
+    TEST_CHECK(!fs::exists(pre.front()) && fs::exists(pre[1]) && fs::exists(pre.back()), "Se borró solo la más antigua");
+
+    // La lista de respaldos las trae con su tipo y se pueden restaurar como las demás
+    BackupListFilterDto filter;
+    auto list = e.backup->list_backups(filter);
+    TEST_CHECK(list.is_success(), "Lista de respaldos: " + list.error_message());
+    bool listed = false;
+    for (const auto& it : list.value()) listed = listed || it.kind == "PRE_IMPORT";
+    TEST_CHECK(listed, "La lista incluye PRE_IMPORT");
+    auto restored = e.backup->restore_from_backup(pre.back().u8string());
+    TEST_CHECK(restored.is_success(), "Restaurar una copia previa: " + restored.error_message());
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM ingredients") == 30, "La copia previa a la importación 31 tiene 30 ingredientes");
+}
+
+// Migración 024 sobre una base de esquema 23 con respaldos ya registrados.
+void test_migration_024_keeps_rows() {
+    TempDir dir;
+    const fs::path mig = fs::u8path(SOURCE_MIGRATIONS_DIR);
+    SqliteDatabase db;
+    TEST_CHECK(db.open(dir.root / "v23.db").is_success(), "Abrir base");
+    MigrationRunner runner(db);
+    for (int v = 1; v <= 23; ++v) {
+        char prefix[16];
+        std::snprintf(prefix, sizeof(prefix), "%03d_", v);
+        fs::path found;
+        for (const auto& entry : fs::directory_iterator(mig)) {
+            if (entry.path().filename().string().rfind(prefix, 0) == 0) found = entry.path();
+        }
+        TEST_CHECK(!found.empty(), "Migración " + std::to_string(v));
+        std::ifstream in(found, std::ios::binary);
+        std::string sql((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        auto r = runner.apply_migration(v, found.filename().string(), sql);
+        TEST_CHECK(r.is_success(), "Aplicar " + std::to_string(v) + ": " + r.error_message());
+    }
+    auto exec = [&](const std::string& sql) { return db.execute(sql).is_success(); };
+    TEST_CHECK(!exec("INSERT INTO backup_files (id,kind,path,size_bytes,sha256,created_at,created_at_utc) VALUES ('x','PRE_IMPORT','p',1,'h','a','b')"),
+               "Antes de la 024 no existe PRE_IMPORT");
+    TEST_CHECK(exec("INSERT INTO backup_files (rowid,id,kind,path,size_bytes,sha256,created_at,created_at_utc,status,status_at,last_error,destination) VALUES "
+                    "(3,'a','LOCAL','C:/x/a.db',10,'aa','2026-01-01 10:00:00','2026-01-01T16:00:00.000Z','ACTIVE',NULL,'','DATA'),"
+                    "(7,'b','LOCAL','C:/x/b.db',20,'bb','2026-01-02 10:00:00','2026-01-02T16:00:00.000Z','DELETED','2026-02-01 00:00:00','error','SECONDARY'),"
+                    "(8,'c','PRE_RESTORE','C:/x/c.db',30,'cc','2026-01-03 10:00:00','2026-01-03T16:00:00.000Z','ACTIVE',NULL,'','DATA'),"
+                    "(11,'d','PRE_MIGRATION','C:/x/d.db',40,'dd','2026-01-04 10:00:00','2026-01-04T16:00:00.000Z','CHANGED',NULL,'','DATA'),"
+                    "(12,'e','AUTO','C:/x/e.db',50,'ee','2026-01-05 10:00:00','2026-01-05T16:00:00.000Z','SUPERSEDED',NULL,'','SECONDARY')"),
+               "Respaldos existentes");
+    auto dump = [&]() {
+        auto prep = db.prepare("SELECT group_concat(rowid||'|'||id||'|'||kind||'|'||path||'|'||size_bytes||'|'||sha256||'|'||created_at||'|'||"
+                               "created_at_utc||'|'||status||'|'||ifnull(status_at,'-')||'|'||last_error||'|'||destination, ';') "
+                               "FROM (SELECT rowid, * FROM backup_files ORDER BY rowid)");
+        auto st = std::move(prep.value());
+        TEST_CHECK(st.step().is_success(), "Leer filas");
+        return st.get_text(0);
+    };
+    auto scalar = [&](const std::string& sql) {
+        auto prep = db.prepare(sql);
+        auto st = std::move(prep.value());
+        TEST_CHECK(st.step().is_success(), "Escalar: " + sql);
+        return st.get_int64(0);
+    };
+    const std::string before = dump();
+    const auto versions = scalar("SELECT COUNT(*) FROM schema_migrations");
+    auto m = runner.run_pending_migrations_from_dir(mig);
+    TEST_CHECK(m.is_success(), "Aplicar 024: " + m.error_message());
+    TEST_CHECK(scalar("SELECT COUNT(*) FROM schema_migrations") >= versions + 1
+                   && scalar("SELECT COUNT(*) FROM schema_migrations WHERE version = 24") == 1, "024 registrada");
+    TEST_CHECK(dump() == before, "Filas y rowid idénticos");
+    for (const char* index : {"idx_backup_files_kind_created", "idx_backup_files_path", "idx_backup_files_kind_dest_created"}) {
+        TEST_CHECK(scalar(std::string("SELECT COUNT(*) FROM sqlite_master WHERE type='index' AND tbl_name='backup_files' AND name='") + index + "'") == 1,
+                   std::string("Índice ") + index);
+    }
+    TEST_CHECK(scalar("SELECT COUNT(*) FROM pragma_table_info('backup_files') WHERE name='id' AND pk=1") == 1, "Llave primaria");
+    TEST_CHECK(exec("INSERT INTO backup_files (id,kind,path,size_bytes,sha256,created_at,created_at_utc) VALUES ('f','PRE_IMPORT','p',1,'h','a','b')"),
+               "Acepta PRE_IMPORT");
+    TEST_CHECK(!exec("INSERT INTO backup_files (id,kind,path,size_bytes,sha256,created_at,created_at_utc) VALUES ('g','OTRO','p',1,'h','a','b')"),
+               "Rechaza otros tipos");
+    TEST_CHECK(!exec("INSERT INTO backup_files (id,kind,path,size_bytes,sha256,created_at,created_at_utc) VALUES ('f','LOCAL','p',1,'h','a','b')"),
+               "id sigue siendo único");
+    TEST_CHECK(!exec("INSERT INTO backup_files (id,kind,path,size_bytes,sha256,created_at,created_at_utc,destination) VALUES ('h','LOCAL','p',1,'h','a','b','OTRA')"),
+               "La restricción de destino sigue");
+    const auto after = scalar("SELECT COUNT(*) FROM schema_migrations");
+    TEST_CHECK(runner.run_pending_migrations_from_dir(mig).is_success() && scalar("SELECT COUNT(*) FROM schema_migrations") == after, "Repetible");
+    db.close();
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "all";
     if (which == "csv" || which == "all") test_csv();
     if (which == "quantity" || which == "all") test_quantity();
-    if (which == "import" || which == "all") test_import();
+    if (which == "import" || which == "all") {
+        test_import();
+        test_cleanup_keeps_manual_backups();
+        test_migration_024_keeps_rows();
+        std::cout << "Respaldos previos a importar (PRE_IMPORT) y migración 024 correctos." << std::endl;
+    }
     std::cout << "[OK] Prueba B20: " << which << std::endl;
     return 0;
 }

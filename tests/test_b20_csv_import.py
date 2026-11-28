@@ -399,6 +399,19 @@ def run_suite(label, exe_path):
             set_profile_touch(hwnd, False)
             for touch in (False, True):
                 scenario_profile(proc, hwnd, db_path, data_dir, work, label, touch)
+            # La lista de Respaldos muestra las copias previas con su tipo propio
+            set_profile_touch(hwnd, False)
+            click_sidebar_section(hwnd, "BackOffice")
+            click_subnav(hwnd, "Respaldos")
+            time.sleep(1.0)
+            kinds = []
+            for (h, c, _t) in visible(hwnd):
+                if c.lower() == "syslistview32":
+                    kinds += [r[0] for r in read_list_rows(h, 1)]
+            assert "Antes de importar" in kinds, f"Respaldos debe listar «Antes de importar»: {kinds}"
+            assert db_one(db_path, "SELECT COUNT(*) FROM backup_files WHERE kind='PRE_IMPORT'") == 4, "Cuatro copias previas (dos por perfil)"
+            assert db_one(db_path, "SELECT COUNT(*) FROM backup_files WHERE kind='LOCAL'") == 0, "Ninguna cuenta como manual"
+            print(f"  [OK] Respaldos lista {kinds.count('Antes de importar')} copias «Antes de importar»", flush=True)
         finally:
             close_proc(proc, hwnd)
 

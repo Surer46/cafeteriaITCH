@@ -245,6 +245,9 @@ wxString backup_kind_label(const std::string& kind) {
     if (kind == "PRE_MIGRATION") {
         return wxT("Antes de actualizar");
     }
+    if (kind == "PRE_IMPORT") {
+        return wxT("Antes de importar");
+    }
     return wxT("Otro");
 }
 

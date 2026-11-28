@@ -294,7 +294,7 @@ contracts::Result<std::string> SqliteBackupService::create_pre_import_backup() {
     if (!snap.is_success()) {
         return R::fail(contracts::ErrorCode::BackupFailure, snap.error_message());
     }
-    register_backup_file("LOCAL", dest);
+    register_backup_file("PRE_IMPORT", dest);
     return R::ok(dest.u8string());
 }
 
@@ -836,7 +836,7 @@ contracts::Result<contracts::BackupCleanupResultDto> SqliteBackupService::run_cl
     }
 
     contracts::BackupCleanupResultDto result;
-    auto core = cleanup_core(db_, {"LOCAL", "PRE_RESTORE", "AUTO"}, dry_run, result);
+    auto core = cleanup_core(db_, {"LOCAL", "PRE_RESTORE", "AUTO", "PRE_IMPORT"}, dry_run, result);
     if (!core.is_success()) return R::fail(core.error_code(), core.error_message());
 
     if (!dry_run) {
