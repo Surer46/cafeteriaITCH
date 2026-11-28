@@ -370,7 +370,7 @@ def finish_sale(pid, hwnd_chk):
 def open_ticket_history(pid, hwnd_main):
     click_sidebar_section(hwnd_main, "Punto de Venta")
     time.sleep(0.3)
-    btn = next(h for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h) and "Más acciones" in t)
+    btn = next(h for (h, c, t) in enum_children(hwnd_main) if c.lower() == "button" and user32.IsWindowVisible(h) and "Más acciones" in " ".join(t.split()))
     user32.SetForegroundWindow(hwnd_main)
     time.sleep(0.2)
     post_click_button(btn)

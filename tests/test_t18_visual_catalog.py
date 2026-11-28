@@ -97,7 +97,8 @@ def statics_of(hwnd):
 
 
 def buttons_list(hwnd, text):
-    return [h for (h, c, t) in visible(hwnd) if c.lower() == "button" and t == text]
+    target = " ".join(text.split())
+    return [h for (h, c, t) in visible(hwnd) if c.lower() == "button" and " ".join(t.split()) == target]
 
 
 def find_button(hwnd, text):

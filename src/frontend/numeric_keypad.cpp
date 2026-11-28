@@ -425,7 +425,28 @@ void NumericKeypad::bind_field(
     field->Bind(wxEVT_LEFT_DOWN, [this, field](wxMouseEvent& evt) {
         evt.Skip();
         if (field->IsEnabled() && field->IsShownOnScreen()) {
+            pending_click_select_all_ = true;
             show_for_field(field);
+        }
+    });
+
+    field->Bind(wxEVT_LEFT_UP, [this, field](wxMouseEvent& evt) {
+        evt.Skip();
+        if (pending_click_select_all_ && active_field_ == field) {
+            pending_click_select_all_ = false;
+            CallAfter([this, field]() {
+                if (active_field_ != field || !field || !field->IsEnabled() || !field->IsShownOnScreen()) {
+                    return;
+                }
+                // Si el clic simple colapsó la selección tras WM_LBUTTONUP (sin arrastre de rango),
+                // re-seleccionar todo para mantener el comportamiento tipo calculadora (T5-0).
+                long from = 0;
+                long to = 0;
+                field->GetSelection(&from, &to);
+                if (from == to) {
+                    select_all_target();
+                }
+            });
         }
     });
 
@@ -433,7 +454,26 @@ void NumericKeypad::bind_field(
         hit_box->Bind(wxEVT_LEFT_DOWN, [this, field](wxMouseEvent& evt) {
             evt.Skip();
             if (field->IsEnabled() && field->IsShownOnScreen()) {
+                pending_click_select_all_ = true;
                 show_for_field(field);
+            }
+        });
+
+        hit_box->Bind(wxEVT_LEFT_UP, [this, field](wxMouseEvent& evt) {
+            evt.Skip();
+            if (pending_click_select_all_ && active_field_ == field) {
+                pending_click_select_all_ = false;
+                CallAfter([this, field]() {
+                    if (active_field_ != field || !field || !field->IsEnabled() || !field->IsShownOnScreen()) {
+                        return;
+                    }
+                    long from = 0;
+                    long to = 0;
+                    field->GetSelection(&from, &to);
+                    if (from == to) {
+                        select_all_target();
+                    }
+                });
             }
         });
     }
@@ -492,6 +532,7 @@ void NumericKeypad::show_for_field(wxTextCtrl* field) {
 
 void NumericKeypad::hide_keypad(bool restore_focus) {
     if (embedded_) return;
+    pending_click_select_all_ = false;
     wxTextCtrl* prev_field = active_field_;
     uninstall_filter();
     if (IsShown()) {
@@ -708,6 +749,7 @@ void NumericKeypad::restore_target_focus(long new_pos) {
 
 void NumericKeypad::on_key_digit(const wxString& ch) {
     if (!active_field_ || !active_field_->IsEnabled()) return;
+    pending_click_select_all_ = false;
     long from = last_caret_from_;
     long to = last_caret_to_;
     if (active_field_->HasFocus()) {

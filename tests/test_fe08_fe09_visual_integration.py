@@ -38,6 +38,8 @@ from gui_dpi import (
     get_window_scale,
     format_dpi_info,
     set_window_logical_size,
+    get_client_size,
+    to_px,
     min_px,
     max_px,
     measure_text_extent,
@@ -226,7 +228,7 @@ def run_test_for_binary(exe_path, work_dir, label):
         # Abrir Turno en Caja
         main_ctrls = get_child_controls(hwnd_main2)
         btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-        btn_caja = next((h for (h, t) in btns if "Caja y Reportes" in t), None)
+        btn_caja = next((h for (h, t) in btns if "Caja y Reportes" in " ".join(t.split())), None)
         assert btn_caja is not None, "Botón 'Caja y Reportes' no encontrado"
         send_click_button(btn_caja)
         time.sleep(0.8)
@@ -250,7 +252,7 @@ def run_test_for_binary(exe_path, work_dir, label):
         # Regresar a Punto de Venta
         main_ctrls = get_child_controls(hwnd_main2)
         btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in t), None)
+        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in " ".join(t.split())), None)
         assert btn_pos is not None, "Botón 'Punto de Venta' no encontrado"
         send_click_button(btn_pos)
         time.sleep(0.8)
@@ -313,7 +315,7 @@ def run_test_for_binary(exe_path, work_dir, label):
 
         # Verificar botones contextuales y Más acciones
         p_btns_std = [(h, txt) for (h, cls, txt) in pos_ctrls_after if cls.lower() == "button"]
-        btn_more_std = next((h for (h, t) in p_btns_std if "Más acciones" in t), None)
+        btn_more_std = next((h for (h, t) in p_btns_std if "Más acciones" in " ".join(t.split())), None)
         assert btn_more_std is not None, "Botón 'Más acciones' no encontrado en Estándar"
         ml, mt, mr, mb, mw, mh = get_rect(btn_more_std)
         assert mr <= card_l, f"Botón Más acciones ({mr}) invade o sobrepasa tarjeta de cuenta ({card_l})"
@@ -363,12 +365,28 @@ def run_test_for_binary(exe_path, work_dir, label):
         print(f"[OK] Campo de notas en Touch tiene ancho amplio ({nw}px >= {min_notes_w}px) y altura táctil ({nh}px).")
 
         # Verificar botón Más acciones en Touch
-        btn_more_touch = next((h for (h, t) in t_btns if "Más acciones" in t), None)
+        # T19/T19b: en Touch "Más\nacciones" es un cuadro de 2 renglones con ícono arriba (18 log),
+        # por lo que se valida con la regla de cuadro (>= 64 log de lado, renglones + 2x6 <= ancho,
+        # icono + separacion + renglones + 2x6 <= alto), igual que test_t2 y test_t12.
+        btn_more_touch = next((h for (h, t) in t_btns if "Más acciones" in " ".join(t.split())), None)
         assert btn_more_touch is not None, "Botón 'Más acciones' no encontrado en Touch"
         tml, tmt, tmr, tmb, tmw, tmh = get_rect(btn_more_touch)
         print(f"  Geometría Más acciones en Touch: W={tmw}px, H={tmh}px, R={tmr}px")
-        assert tmw >= min_btn_more_touch, f"Más acciones cortado en Touch: ancho {tmw}px < {min_btn_more_touch}px"
-        assert tmh >= min_touch_target, f"Más acciones altura no táctil: {tmh}px < {min_touch_target}px"
+        min_tile_side = min_px(64, scale)
+        assert tmw >= min_tile_side and tmh >= min_tile_side, (
+            f"Más acciones en Touch bajo mínimo de cuadro 64x64 log: {tmw}x{tmh}px < {min_tile_side}px"
+        )
+        more_raw = next((t for (h, t) in t_btns if h == btn_more_touch), "Más\nacciones")
+        more_lines = [ln.strip() for ln in more_raw.splitlines() if ln.strip()] or ["Más acciones"]
+        more_exts = [measure_text_extent(btn_more_touch, ln) for ln in more_lines]
+        more_tw = max(e[0] for e in more_exts)
+        more_th = sum(e[1] for e in more_exts)
+        more_cw, more_ch = get_client_size(btn_more_touch)
+        tile_pad = to_px(6, scale)
+        req_more_w = more_tw + 2 * tile_pad
+        req_more_h = to_px(16, scale) + to_px(4, scale) + more_th + 2 * tile_pad
+        assert req_more_w <= more_cw, f"Más acciones recortado en ancho en Touch: req_w={req_more_w}px > cw={more_cw}px"
+        assert req_more_h <= more_ch, f"Más acciones recortado en alto en Touch: req_h={req_more_h}px > ch={more_ch}px"
 
         # Verificar tarjeta y total en Touch
         t_statics = [(h, txt) for (h, cls, txt) in touch_ctrls if cls.lower() == "static"]
@@ -386,13 +404,13 @@ def run_test_for_binary(exe_path, work_dir, label):
 
         # Verificar objetivos táctiles de botones en Touch (>= 48 lógicos)
         touch_action_btns = [
-            ("Editar cantidad", next((h for (h, t) in t_btns if "Editar cantidad" in t), None)),
-            ("Editar nota", next((h for (h, t) in t_btns if "Editar nota" in t), None)),
-            ("Quitar línea", next((h for (h, t) in t_btns if "Quitar línea" in t), None)),
+            ("Editar cantidad", next((h for (h, t) in t_btns if "Editar cantidad" in " ".join(t.split())), None)),
+            ("Editar nota", next((h for (h, t) in t_btns if "Editar nota" in " ".join(t.split())), None)),
+            ("Quitar línea", next((h for (h, t) in t_btns if "Quitar línea" in " ".join(t.split())), None)),
             ("Más acciones", btn_more_touch),
             ("Agregar al Carrito", next((h for (h, t) in t_btns if "Agregar al Carrito" in t), None)),
             ("Cobrar", next((h for (h, t) in t_btns if "Cobrar" in t), None)),
-            ("Cancelar pedido", next((h for (h, t) in t_btns if "Cancelar pedido" in t), None)),
+            ("Cancelar pedido", next((h for (h, t) in t_btns if "Cancelar pedido" in " ".join(t.split())), None)),
         ]
         for name, btn_h in touch_action_btns:
             assert btn_h is not None, f"Botón '{name}' no encontrado en perfil Touch"

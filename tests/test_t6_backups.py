@@ -1,4 +1,4 @@
-#!/usr/bin/env python3
+﻿#!/usr/bin/env python3
 """
 test_t6_backups.py - Prueba E2E automatizada para BackOffice > Respaldos (Bloque T6).
 Valida con ejecutables reales (Release y Debug) y base SQLite real:
@@ -334,9 +334,9 @@ def visible_buttons(hwnd):
 
 def find_button(hwnd, text_contains=None, exact=None):
     for h, t in visible_buttons(hwnd):
-        if exact is not None and t == exact:
+        if exact is not None and " ".join(t.split()) == exact:
             return h
-        if text_contains is not None and text_contains in t:
+        if text_contains is not None and text_contains in " ".join(t.split()):
             return h
     return None
 

@@ -53,6 +53,7 @@ from gui_dpi import (
     VK_DOWN,
     VK_RETURN,
     BM_CLICK,
+    to_px,
     WS_HSCROLL,
     GWL_STYLE,
     LVM_GETITEMCOUNT,
@@ -319,14 +320,63 @@ def assert_controls_inside_no_overlap(hwnd_main, touch_mode, width, height, list
         if c.lower() == "button" and user32.IsWindowVisible(h)
         and (scope_hwnd is None or is_descendant(h, scope_hwnd))
     ]
+    top_icon_tiles = {
+        "Punto de Venta": 24,
+        "Inventario": 24,
+        "Caja y Reportes": 24,
+        "BackOffice": 24,
+        "Venta": 18,
+        "Catálogo visual": 18,
+        "Existencias": 18,
+        "Reabastecimiento": 18,
+        "Productos y recetas": 18,
+        "Ingredientes": 18,
+        "Promociones y combos": 18,
+        "Barra": 18,
+        "Caja y turnos": 18,
+        "Bitácora": 18,
+        "Reportes": 18,
+        "Usuarios y cuentas": 18,
+        "Roles y permisos": 18,
+        "Configuración": 18,
+        "Respaldos": 18,
+        "Actualizaciones": 18,
+        "Servidor de respaldos": 18,
+        "Cobrar": 22,
+        "Efectivo": 20,
+        "Tarjeta": 20,
+        "Transferencia": 20,
+        "Cancelar pedido": 16,
+        "Editar cantidad": 16,
+        "Editar nota": 16,
+        "Quitar línea": 16,
+        "Más acciones": 16,
+        "Agregar": 22,
+    }
     for h, t, r in visible_btns:
         assert r[2] <= main_rc[2] + edge_tol and r[3] <= main_rc[3] + edge_tol, (
             f"Botón '{t}' se sale de ventana {width}x{height}: btn={r}, win={main_rc}"
         )
         if t and user32.IsWindowEnabled(h):
-            tw, _ = measure_text_extent(h, t)
-            cw, _ = get_client_size(h)
-            assert tw <= cw + edge_tol, f"Texto recortado en botón '{t}' ({width}x{height}): tw={tw} > cw={cw}"
+            lines = [ln.strip() for ln in t.splitlines() if ln.strip()] or [t.strip()]
+            norm_t = " ".join(lines)
+            extents = [measure_text_extent(h, ln) for ln in lines]
+            tw = max(e[0] for e in extents)
+            th = sum(e[1] for e in extents)
+            cw, ch = get_client_size(h)
+            top_icon_log = top_icon_tiles.get(norm_t, 0) if touch_mode else 0
+            if top_icon_log > 0:
+                margin_px = to_px(6, scale)
+                req_w = tw + 2 * margin_px
+                req_h = to_px(top_icon_log, scale) + to_px(4, scale) + th + 2 * margin_px
+                assert req_w <= cw + edge_tol, (
+                    f"Texto recortado en cuadro '{norm_t}' ({width}x{height}): req_w={req_w} > cw={cw}"
+                )
+                assert req_h <= ch + edge_tol, (
+                    f"Alto insuficiente en cuadro '{norm_t}' ({width}x{height}): req_h={req_h} > ch={ch}"
+                )
+            else:
+                assert tw <= cw + edge_tol, f"Texto recortado en botón '{norm_t}' ({width}x{height}): tw={tw} > cw={cw}"
         if touch_mode and user32.IsWindowEnabled(h):
             bh = r[3] - r[1]
             bw = r[2] - r[0]
@@ -375,7 +425,7 @@ def find_pos_controls(hwnd_main):
     children = enum_children(hwnd_main)
     visible = [(h, c, t) for (h, c, t) in children if user32.IsWindowVisible(h)]
     edits = [h for (h, c, _t) in visible if c.lower() == "edit"]
-    btns = {t: h for (h, c, t) in visible if c.lower() == "button" and t}
+    btns = {" ".join(t.split()): h for (h, c, t) in visible if c.lower() == "button" and t}
     lists = [h for (h, c, _t) in visible if c.lower() == "syslistview32"]
     statics = [t for (h, c, t) in visible if c.lower() == "static" and t]
     return {

@@ -10,9 +10,8 @@ SidebarPanel::SidebarPanel(wxWindow* parent, OnSectionChangedCallback callback)
     SetBackgroundColour(Theme::ColorBrandDeep);
 
     sizer_ = new wxBoxSizer(wxVERTICAL);
-    sizer_->AddSpacer(FromDIP(14));
-
     const bool touch = Theme::is_touch();
+    top_spacer_ = touch ? sizer_->AddStretchSpacer(1) : sizer_->AddSpacer(FromDIP(14));
     const int btn_h = FromDIP(touch ? 80 : 46);
     const int btn_w = FromDIP(touch ? 92 : 190);
 
@@ -65,6 +64,11 @@ void SidebarPanel::refresh_profile() {
 
 void SidebarPanel::update_button_styles() {
     const bool touch = Theme::is_touch();
+
+    if (top_spacer_) {
+        top_spacer_->SetProportion(touch ? 1 : 0);
+        top_spacer_->AssignSpacer(touch ? wxSize(0, 0) : wxSize(0, FromDIP(14)));
+    }
 
     if (touch) {
         auto apply_tile = [](wxButton* btn, const wxString& label, const std::string& icon_name, bool active) {

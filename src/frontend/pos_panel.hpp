@@ -38,6 +38,7 @@ private:
     void update_contextual_actions();
     void update_list_column_widths();
     void update_line_detail_wrap();
+    void apply_touch_height_budget();
     void on_size(wxSizeEvent& evt);
     void on_more_actions(wxCommandEvent& evt);
     void on_item_activated(wxListEvent& evt);
@@ -52,6 +53,8 @@ private:
     std::string active_idempotency_key_;
     bool destroying_{false};
     bool sizing_columns_{false};
+    bool compact_touch_height_{false};
+    int last_qty_tile_log_{0};
     std::string last_line_detail_;
 
     wxTextCtrl* txt_search_{nullptr};

@@ -119,17 +119,25 @@ void PosPanel::setup_ui() {
         txt_notes_->SetFocus();
     });
 
-    // Botones stepper para cantidad (T19: >= 64x48 o 64x64? En 960x600 Táctil 48x48 mantiene >= 3 filas de carrito;
-    // en filas del carrito de Catálogo visual miden 64x64 lógicos).
+    // Botones stepper para cantidad: en Táctil cuadros >= 64 lógicos (ui::style_tile_button, T19/T19b).
     const int qty_btn_sz = touch ? 48 : 32;
-    btn_qty_minus_ = new wxButton(search_card, wxID_ANY, wxT("−"));
-    btn_qty_plus_ = new wxButton(search_card, wxID_ANY, wxT("+"));
-    Theme::style_button_secondary(btn_qty_minus_, qty_btn_sz);
-    Theme::style_button_secondary(btn_qty_plus_, qty_btn_sz);
-    btn_qty_minus_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
-    btn_qty_plus_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
-    Theme::ensure_button_min_size(btn_qty_minus_, qty_btn_sz, qty_btn_sz);
-    Theme::ensure_button_min_size(btn_qty_plus_, qty_btn_sz, qty_btn_sz);
+    btn_qty_minus_ = new wxButton(search_card, wxID_ANY, wxT("−"), wxDefaultPosition, wxDefaultSize,
+                                  touch ? wxBU_EXACTFIT : 0);
+    btn_qty_plus_ = new wxButton(search_card, wxID_ANY, wxT("+"), wxDefaultPosition, wxDefaultSize,
+                                 touch ? wxBU_EXACTFIT : 0);
+    if (touch) {
+        ui::style_tile_button(btn_qty_minus_, wxT("−"), "", ui::TileTone::Neutral, 64, 64, 0, 12,
+                              Theme::get_font_title(wxFONTWEIGHT_BOLD));
+        ui::style_tile_button(btn_qty_plus_, wxT("+"), "", ui::TileTone::Neutral, 64, 64, 0, 12,
+                              Theme::get_font_title(wxFONTWEIGHT_BOLD));
+    } else {
+        Theme::style_button_secondary(btn_qty_minus_, qty_btn_sz);
+        Theme::style_button_secondary(btn_qty_plus_, qty_btn_sz);
+        btn_qty_minus_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
+        btn_qty_plus_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
+        Theme::ensure_button_min_size(btn_qty_minus_, qty_btn_sz, qty_btn_sz);
+        Theme::ensure_button_min_size(btn_qty_plus_, qty_btn_sz, qty_btn_sz);
+    }
 
     btn_qty_minus_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         long q = 1;
@@ -173,10 +181,10 @@ void PosPanel::setup_ui() {
     const int add_btn_h = touch ? 48 : 36;
     btn_add_ = new wxButton(search_card, wxID_ANY, wxT("Agregar al Carrito"));
     Theme::style_button_primary(btn_add_, add_btn_h);
-    Theme::setup_button_icon(btn_add_, "add", wxSize(touch ? 18 : 18, touch ? 18 : 18), Theme::ColorSurface);
+    Theme::setup_button_icon(btn_add_, "add", wxSize(18, 18), Theme::ColorSurface);
     Theme::ensure_button_min_size(btn_add_, touch ? 175 : 180, add_btn_h);
 
-    // Distribución: en Táctil 2 filas para dar >= 3 líneas visibles al carrito en 960x600; en Estándar 3 filas (sin cambios).
+    // Distribución en 3 filas (Estándar y Táctil): notas en su propia fila (>= 350 log en 1200x720 Táctil).
     const int row_gap = FromDIP(6);
     auto* search_row = new wxBoxSizer(wxHORIZONTAL);
     search_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, row_gap);
@@ -184,23 +192,21 @@ void PosPanel::setup_ui() {
     search_row->Add(choice_products_, 2, wxALIGN_CENTER_VERTICAL);
     card_inner_sizer->Add(search_row, 0, wxEXPAND | wxBOTTOM, row_gap);
 
+    // Fila 2: Notas específicas de preparación (ancho completo en ambos perfiles)
+    auto* notes_row = new wxBoxSizer(wxHORIZONTAL);
+    notes_row->Add(notes_box, 1, wxALIGN_CENTER_VERTICAL);
+    card_inner_sizer->Add(notes_row, 0, wxEXPAND | wxBOTTOM, row_gap);
+
+    // Fila 3: Steppers de cantidad [−] [ 1 ] [+] y Botón Agregar
     if (touch) {
         lbl_qty->Hide();
-        auto* row2 = new wxBoxSizer(wxHORIZONTAL);
-        notes_box->SetMinSize(FromDIP(wxSize(120, 48)));
-        row2->Add(notes_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, row_gap);
-        row2->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
-        row2->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
-        row2->Add(btn_qty_plus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, row_gap);
-        row2->Add(btn_add_, 0, wxALIGN_CENTER_VERTICAL);
-        card_inner_sizer->Add(row2, 0, wxEXPAND);
+        auto* row3 = new wxBoxSizer(wxHORIZONTAL);
+        row3->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        row3->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        row3->Add(btn_qty_plus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        row3->Add(btn_add_, 0, wxALIGN_CENTER_VERTICAL);
+        card_inner_sizer->Add(row3, 0, wxEXPAND);
     } else {
-        // Fila 2: Notas específicas de preparación
-        auto* notes_row = new wxBoxSizer(wxHORIZONTAL);
-        notes_row->Add(notes_box, 1, wxALIGN_CENTER_VERTICAL);
-        card_inner_sizer->Add(notes_row, 0, wxEXPAND | wxBOTTOM, row_gap);
-
-        // Fila 3: Steppers de cantidad [−] [ 1 ] [+] y Botón Agregar (con wrap en 960x600)
         auto* qty_add_row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
         auto* qty_group = new wxBoxSizer(wxHORIZONTAL);
         qty_group->Add(lbl_qty, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
@@ -215,14 +221,14 @@ void PosPanel::setup_ui() {
     auto* search_card_outer = new wxBoxSizer(wxVERTICAL);
     search_card_outer->Add(card_inner_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
     search_card->SetSizer(search_card_outer);
-    left_box->Add(search_card, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 8 : 10));
+    left_box->Add(search_card, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 10));
 
     // Tabla de líneas de venta (ListCtrl)
     list_items_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
     list_items_->SetFont(Theme::get_font_body());
 
     // Altura de fila de la tabla del carrito >= 40 px lógicos en Touch mediante ImageList
-    auto* img_list = new wxImageList(1, list_items_->FromDIP(touch ? 42 : 24));
+    auto* img_list = new wxImageList(1, list_items_->FromDIP(touch ? 40 : 24));
     list_items_->AssignImageList(img_list, wxIMAGE_LIST_SMALL);
 
     wxClientDC list_dc(list_items_);
@@ -273,20 +279,20 @@ void PosPanel::setup_ui() {
 
     if (touch) {
         btn_edit_qty_ = new wxButton(this, wxID_ANY, wxT("Editar\ncantidad"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        ui::style_tile_button(btn_edit_qty_, wxT("Editar\ncantidad"), "edit", ui::TileTone::Neutral, 64, 64, 18, 16);
+        ui::style_tile_button(btn_edit_qty_, wxT("Editar\ncantidad"), "edit", ui::TileTone::Neutral, 64, 64, 16, 16);
 
         btn_edit_notes_ = new wxButton(this, wxID_ANY, wxT("Editar\nnota"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        ui::style_tile_button(btn_edit_notes_, wxT("Editar\nnota"), "sticky_note_2", ui::TileTone::Neutral, 64, 64, 18, 16);
+        ui::style_tile_button(btn_edit_notes_, wxT("Editar\nnota"), "sticky_note_2", ui::TileTone::Neutral, 64, 64, 16, 16);
 
         btn_remove_item_ = new wxButton(this, wxID_ANY, wxT("Quitar\nlínea"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        ui::style_tile_button(btn_remove_item_, wxT("Quitar\nlínea"), "delete", ui::TileTone::Destructive, 64, 64, 18, 16);
+        ui::style_tile_button(btn_remove_item_, wxT("Quitar\nlínea"), "delete", ui::TileTone::Destructive, 64, 64, 16, 16);
 
         btn_cancel_order_ = new wxButton(this, wxID_ANY, wxT("Cancelar\npedido"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        ui::style_tile_button(btn_cancel_order_, wxT("Cancelar\npedido"), "cancel", ui::TileTone::Neutral, 64, 64, 18, 16);
+        ui::style_tile_button(btn_cancel_order_, wxT("Cancelar\npedido"), "cancel", ui::TileTone::Neutral, 64, 64, 16, 16);
         btn_cancel_order_->SetToolTip(wxT("Vaciar el carrito actual sin cobrar"));
 
         btn_more_actions_ = new wxButton(this, wxID_ANY, wxT("Más\nacciones"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
-        ui::style_tile_button(btn_more_actions_, wxT("Más\nacciones"), "more_horiz", ui::TileTone::Neutral, 64, 64, 18, 16);
+        ui::style_tile_button(btn_more_actions_, wxT("Más\nacciones"), "more_horiz", ui::TileTone::Neutral, 64, 64, 16, 16);
 
         // Igualar altura de toda la fila de cuadros
         int tile_h = FromDIP(64);
@@ -449,8 +455,12 @@ void PosPanel::update_contextual_actions() {
                 detail += " · Nota: " + item.notes;
             }
             last_line_detail_ = std::move(detail);
-            lbl_cart_line_detail_->Show();
-            update_line_detail_wrap();
+            if (compact_touch_height_) {
+                lbl_cart_line_detail_->Hide();
+            } else {
+                lbl_cart_line_detail_->Show();
+                update_line_detail_wrap();
+            }
         }
     } else {
         if (btn_edit_qty_) btn_edit_qty_->SetToolTip(wxT("Seleccione una línea de la tabla para editar su cantidad"));
@@ -670,10 +680,52 @@ void PosPanel::update_list_column_widths() {
     sizing_columns_ = false;
 }
 
+void PosPanel::apply_touch_height_budget() {
+    if (destroying_ || IsBeingDeleted() || !Theme::is_touch()) return;
+    const int panel_h = GetClientSize().GetHeight();
+    if (panel_h <= 0) return;
+    // T19b: en 960x600 Táctil (alto útil ~412 log) ocultamos el detalle redundante bajo la tabla y ajustamos
+    // los cuadros −/+ de la tarjeta de búsqueda a 48 log (piso táctil T1) para garantizar >= 3 líneas completas
+    // del carrito; en 1200x720 y pantalla completa (>= 460 log) −/+ miden 64 log completos.
+    const bool compact = panel_h < FromDIP(460);
+    const int target_tile_log = compact ? 48 : 64;
+    bool changed = false;
+    if (target_tile_log != last_qty_tile_log_) {
+        last_qty_tile_log_ = target_tile_log;
+        if (btn_qty_minus_) {
+            ui::style_tile_button(btn_qty_minus_, wxT("−"), "", ui::TileTone::Neutral,
+                                  target_tile_log, target_tile_log, 0, 12,
+                                  Theme::get_font_title(wxFONTWEIGHT_BOLD));
+        }
+        if (btn_qty_plus_) {
+            ui::style_tile_button(btn_qty_plus_, wxT("+"), "", ui::TileTone::Neutral,
+                                  target_tile_log, target_tile_log, 0, 12,
+                                  Theme::get_font_title(wxFONTWEIGHT_BOLD));
+        }
+        changed = true;
+    }
+    if (compact != compact_touch_height_) {
+        compact_touch_height_ = compact;
+        if (lbl_cart_line_detail_) {
+            if (compact) {
+                lbl_cart_line_detail_->Hide();
+            } else if (!last_line_detail_.empty()) {
+                lbl_cart_line_detail_->Show();
+                update_line_detail_wrap();
+            }
+        }
+        changed = true;
+    }
+    if (changed) {
+        Layout();
+    }
+}
+
 void PosPanel::on_size(wxSizeEvent& evt) {
     evt.Skip();
     CallAfter([this]() {
         if (destroying_ || IsBeingDeleted()) return;
+        apply_touch_height_budget();
         Layout();
         update_list_column_widths();
         update_line_detail_wrap();

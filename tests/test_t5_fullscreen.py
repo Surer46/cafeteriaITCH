@@ -307,7 +307,8 @@ def assert_nav_bars_fit(hwnd_main, dpi, scale, is_touch, context):
 
     checked = 0
     for h, t in btns:
-        clean_t = t.strip()
+        lines = [ln.strip() for ln in t.splitlines() if ln.strip()] or [t.strip()]
+        clean_t = " ".join(lines)
         is_nav = (
             any(s in clean_t for s in sidebar_labels)
             or clean_t in subnav_pos_labels
@@ -324,7 +325,9 @@ def assert_nav_bars_fit(hwnd_main, dpi, scale, is_touch, context):
         ), f"[{context}] Botón '{clean_t}' fuera de hwnd_main: btn={rc}, win={win_rc}"
 
         checked += 1
-        tw, th = measure_text_extent(h, clean_t)
+        extents = [measure_text_extent(h, ln) for ln in lines]
+        tw = max(e[0] for e in extents)
+        th = sum(e[1] for e in extents)
         assert w >= tw + to_px(8, scale), f"[{context}] Texto recortado en '{clean_t}': ancho={w}px, texto={tw}px"
         assert h_px >= th + to_px(4, scale), f"[{context}] Altura insuficiente en '{clean_t}': alto={h_px}px, texto={th}px"
 

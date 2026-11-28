@@ -5,7 +5,7 @@ Estandar | catalogo_visual      | SI | NO | 1662x1076 | 1612x1035 |  97.0% |  96
 Estandar | existencias          | SI | NO | 1662x1076 | 1592x1006 |  95.8% |  93.5% |  89.6% |   35px( 2.1%) |   35px( 3.3%) |  95.4% |   16px |   16px | LV(860px,30f/32it,cols=100%,OK) | -
 Estandar | reabastecimiento     | SI | NO | 1662x1076 | 1594x1006 |  95.9% |  93.5% |  89.7% |   50px( 3.0%) |   35px( 3.3%) |  94.8% |   16px |   16px | LV(914px,32f/3it,cols=100%,OK) | -
 Estandar | productos_y_recetas  | SI | NO | 1662x1076 | 1594x1006 |  95.9% |  93.5% |  89.7% |   48px( 2.9%) |   35px( 3.3%) |  78.1% |   16px |   16px | LV(810px,28f/22it,cols=100%,OK); LV(351px,12f/3it,cols=100%,OK) | -
-Estandar | ingredientes         | SI | NO | 1662x1076 | 1632x1026 |  98.2% |  95.4% |  93.6% |   48px( 2.9%) |   35px( 3.3%) |  90.0% |   16px |   16px | LV(919px,32f/8it,cols=100%,OK) | -
+Estandar | ingredientes         | SI | NO | 1662x1076 | 1632x1026 |  98.2% |  95.4% |  93.6% |   15px( 0.9%) |   35px( 3.3%) |  90.6% |   16px |   16px | LV(919px,32f/8it,cols=100%,OK) | -
 Estandar | promociones          | SI | NO | 1662x1076 | 1614x1026 |  97.1% |  95.4% |  92.6% |   48px( 2.9%) |   35px( 3.3%) |  80.0% |   16px |   16px | LV(774px,27f/4it,cols=100%,CLIP[Descuento(243>151),Aplica a(305>160)]); LV(343px,12f/22it,cols=100%,OK) | -
 Estandar | combos               | SI | NO | 1662x1076 | 1614x1026 |  97.1% |  95.4% |  92.6% |   48px( 2.9%) |   35px( 3.3%) |  84.8% |   16px |   16px | LV(807px,28f/2it,cols=100%,CLIP[Nombre(289>280),Partes(669>305)]); LV(97px,3f/2it,cols=100%,OK) | -
 Estandar | barra                | SI | NO | 1662x1076 | 1592x1006 |  95.8% |  93.5% |  89.6% |   48px( 2.9%) |   50px( 4.6%) |  94.1% |   16px |   16px | LV(406px,14f/8it,cols=100%,OK) | -
@@ -18,24 +18,24 @@ Estandar | roles                | SI | SI | 1662x1076 | 1622x1061 |  97.6% |  98
 Estandar | configuracion        | SI | NO | 1662x1076 | 1568x984  |  94.3% |  91.4% |  86.3% |   48px( 2.9%) |   46px( 4.3%) |  87.9% |   28px |   28px | - | -
 Estandar | respaldos            | SI | NO | 1662x1076 | 1621x1010 |  97.5% |  93.9% |  91.6% |   23px( 1.4%) |   49px( 4.6%) |  91.6% |   16px |   20px | LV(297px,9f/0it,cols=100%,OK); LV(176px,5f/0it,cols=100%,OK) | -
 Estandar | actualizaciones      | NO | NO | 1662x1076 | 1601x1006 |  96.3% |  93.5% |  90.1% |   46px( 2.8%) |  780px(72.5%) |  94.5% |   16px |   16px | - | -
-Tactil   | venta                | SI | NO | 1799x1004 | 1749x954  |  97.2% |  95.0% |  92.4% |   38px( 2.1%) |   35px( 3.5%) |  85.2% |   20px |   16px | LV(621px,11f/3it,cols=100%,OK) | -
-Tactil   | catalogo_visual      | SI | NO | 1799x1004 | 1784x957  |  99.2% |  95.3% |  94.5% |   40px( 2.2%) |   67px( 6.7%) |  75.8% |   20px |   16px | - | -
-Tactil   | existencias          | SI | NO | 1799x1004 | 1729x934  |  96.1% |  93.0% |  89.4% |   35px( 1.9%) |   35px( 3.5%) |  95.3% |   16px |   16px | LV(752px,13f/32it,cols=100%,OK) | -
-Tactil   | reabastecimiento     | SI | NO | 1799x1004 | 1731x934  |  96.2% |  93.0% |  89.5% |   50px( 2.8%) |   35px( 3.5%) |  94.7% |   16px |   16px | LV(825px,15f/3it,cols=100%,OK) | -
-Tactil   | productos_y_recetas  | SI | NO | 1799x1004 | 1731x934  |  96.2% |  93.0% |  89.5% |   50px( 2.8%) |   35px( 3.5%) |  84.9% |   16px |   16px | LV(690px,12f/22it,cols=100%,OK); LV(165px,3f/3it,cols=100%,OK) | -
-Tactil   | ingredientes         | SI | NO | 1799x1004 | 1769x954  |  98.3% |  95.0% |  93.4% |   48px( 2.7%) |   35px( 3.5%) |  88.2% |   16px |   16px | LV(833px,15f/8it,cols=100%,OK) | -
-Tactil   | promociones          | SI | NO | 1799x1004 | 1751x954  |  97.3% |  95.0% |  92.5% |   48px( 2.7%) |   35px( 3.5%) |  85.1% |   16px |   16px | LV(646px,11f/4it,cols=100%,CLIP[Descuento(269>156),Aplica a(341>162)]); LV(109px,2f/22it,cols=100%,OK) | -
-Tactil   | combos               | SI | NO | 1799x1004 | 1751x954  |  97.3% |  95.0% |  92.5% |   48px( 2.7%) |   35px( 3.5%) |  81.4% |   16px |   16px | LV(682px,12f/2it,cols=100%,CLIP[Nombre(318>306),Partes(751>332)]); LV(120px,2f/2it,cols=100%,OK) | -
-Tactil   | barra                | SI | NO | 1799x1004 | 1729x934  |  96.1% |  93.0% |  89.4% |   50px( 2.8%) |   35px( 3.5%) |  94.1% |   16px |   16px | LV(353px,6f/8it,cols=100%,OK) | -
-Tactil   | caja_corte           | SI | NO | 1799x1004 | 1749x954  |  97.2% |  95.0% |  92.4% |   35px( 1.9%) |   50px( 5.0%) |  88.3% |   16px |   16px | LV(435px,8f/2it,cols=100%,OK) | -
-Tactil   | caja_historial       | SI | NO | 1799x1004 | 1751x954  |  97.3% |  95.0% |  92.5% |   33px( 1.8%) |   67px( 6.7%) |  87.7% |   16px |   16px | LV(155px,2f/1it,cols=100%,OK); LV(128px,2f/2it,cols=100%,OK) | -
-Tactil   | bitacora             | SI | NO | 1799x1004 | 1749x954  |  97.2% |  95.0% |  92.4% |   35px( 1.9%) |   35px( 3.5%) |  83.6% |   16px |   24px | LV(505px,9f/4it,cols=100%,OK) | -
-Tactil   | reportes             | SI | NO | 1799x1004 | 1731x934  |  96.2% |  93.0% |  89.5% |   35px( 1.9%) |   35px( 3.5%) |  90.4% |   16px |   16px | LV(755px,13f/2it,cols=100%,OK) | -
-Tactil   | usuarios             | SI | NO | 1799x1004 | 1735x938  |  96.4% |  93.4% |  90.1% |   33px( 1.8%) |   33px( 3.3%) |  78.4% |   34px |   34px | LV(746px,13f/3it,cols=100%,OK) | -
-Tactil   | roles                | SI | SI | 1799x1004 | 1759x981  |  97.8% |  97.7% |  95.5% |   25px( 1.4%) |   33px( 3.3%) |  88.6% |   16px |   16px | LV(750px,13f/3it,cols=100%,CLIP[Descripción(424>240)]); SCROLL(640px,10/22toggles) | -
-Tactil   | configuracion        | SI | NO | 1799x1004 | 1705x912  |  94.8% |  90.8% |  86.1% |   48px( 2.7%) |   54px( 5.4%) |  87.8% |   28px |   28px | - | -
-Tactil   | respaldos            | SI | NO | 1799x1004 | 1758x943  |  97.7% |  93.9% |  91.8% |   23px( 1.3%) |   36px( 3.6%) |  92.0% |   16px |   20px | LV(219px,7f/0it,cols=100%,OK); LV(64px,2f/0it,cols=100%,OK) | -
-Tactil   | actualizaciones      | NO | NO | 1799x1004 | 1738x934  |  96.6% |  93.0% |  89.9% |   46px( 2.6%) |  684px(68.1%) |  94.5% |   16px |   16px | - | -
+Tactil   | venta                | SI | NO | 1799x1013 | 1749x963  |  97.2% |  95.1% |  92.4% |   38px( 2.1%) |   35px( 3.5%) |  85.8% |   20px |   16px | LV(551px,10f/3it,cols=100%,OK) | -
+Tactil   | catalogo_visual      | SI | NO | 1799x1013 | 1784x966  |  99.2% |  95.4% |  94.6% |   40px( 2.2%) |   68px( 6.7%) |  75.5% |   20px |   16px | - | -
+Tactil   | existencias          | SI | NO | 1799x1013 | 1729x943  |  96.1% |  93.1% |  89.5% |   35px( 1.9%) |   35px( 3.5%) |  95.1% |   16px |   16px | LV(761px,14f/32it,cols=100%,OK) | -
+Tactil   | reabastecimiento     | SI | NO | 1799x1013 | 1731x943  |  96.2% |  93.1% |  89.6% |   50px( 2.8%) |   35px( 3.5%) |  94.6% |   16px |   16px | LV(834px,15f/3it,cols=100%,OK) | -
+Tactil   | productos_y_recetas  | SI | NO | 1799x1013 | 1731x943  |  96.2% |  93.1% |  89.6% |   50px( 2.8%) |   35px( 3.5%) |  84.4% |   16px |   16px | LV(699px,12f/22it,cols=100%,OK); LV(174px,3f/3it,cols=100%,OK) | -
+Tactil   | ingredientes         | SI | NO | 1799x1013 | 1769x963  |  98.3% |  95.1% |  93.5% |   15px( 0.8%) |   35px( 3.5%) |  89.2% |   16px |   16px | LV(842px,15f/8it,cols=100%,OK) | -
+Tactil   | promociones          | SI | NO | 1799x1013 | 1751x963  |  97.3% |  95.1% |  92.5% |   48px( 2.7%) |   35px( 3.5%) |  84.7% |   16px |   16px | LV(655px,12f/4it,cols=100%,CLIP[Descuento(269>156),Aplica a(341>162)]); LV(116px,2f/22it,cols=100%,OK) | -
+Tactil   | combos               | SI | NO | 1799x1013 | 1751x963  |  97.3% |  95.1% |  92.5% |   48px( 2.7%) |   35px( 3.5%) |  81.4% |   16px |   16px | LV(691px,12f/2it,cols=100%,CLIP[Nombre(318>306),Partes(751>332)]); LV(120px,2f/2it,cols=100%,OK) | -
+Tactil   | barra                | SI | NO | 1799x1013 | 1729x943  |  96.1% |  93.1% |  89.5% |   50px( 2.8%) |   35px( 3.5%) |  93.9% |   16px |   16px | LV(358px,6f/8it,cols=100%,OK) | -
+Tactil   | caja_corte           | SI | NO | 1799x1013 | 1749x963  |  97.2% |  95.1% |  92.4% |   35px( 1.9%) |   50px( 4.9%) |  88.2% |   16px |   16px | LV(444px,8f/2it,cols=100%,OK) | -
+Tactil   | caja_historial       | SI | NO | 1799x1013 | 1751x963  |  97.3% |  95.1% |  92.5% |   33px( 1.8%) |   67px( 6.6%) |  87.6% |   16px |   16px | LV(158px,2f/1it,cols=100%,OK); LV(129px,2f/2it,cols=100%,OK) | -
+Tactil   | bitacora             | SI | NO | 1799x1013 | 1749x963  |  97.2% |  95.1% |  92.4% |   35px( 1.9%) |   35px( 3.5%) |  83.5% |   16px |   24px | LV(514px,9f/4it,cols=100%,OK) | -
+Tactil   | reportes             | SI | NO | 1799x1013 | 1731x943  |  96.2% |  93.1% |  89.6% |   35px( 1.9%) |   35px( 3.5%) |  90.3% |   16px |   16px | LV(764px,14f/2it,cols=100%,OK) | -
+Tactil   | usuarios             | SI | NO | 1799x1013 | 1735x947  |  96.4% |  93.5% |  90.2% |   33px( 1.8%) |   33px( 3.3%) |  78.4% |   34px |   34px | LV(755px,13f/3it,cols=100%,OK) | -
+Tactil   | roles                | SI | SI | 1799x1013 | 1759x981  |  97.8% |  96.8% |  94.7% |   25px( 1.4%) |   33px( 3.3%) |  88.5% |   16px |   16px | LV(759px,14f/3it,cols=100%,CLIP[Descripción(424>240)]); SCROLL(649px,10/22toggles) | -
+Tactil   | configuracion        | SI | NO | 1799x1013 | 1705x921  |  94.8% |  90.9% |  86.2% |   48px( 2.7%) |   54px( 5.3%) |  87.9% |   28px |   28px | - | -
+Tactil   | respaldos            | SI | NO | 1799x1013 | 1758x952  |  97.7% |  94.0% |  91.8% |   23px( 1.3%) |   36px( 3.6%) |  92.0% |   16px |   19px | LV(228px,7f/0it,cols=100%,OK); LV(73px,2f/0it,cols=100%,OK) | -
+Tactil   | actualizaciones      | NO | NO | 1799x1013 | 1738x943  |  96.6% |  93.1% |  89.9% |   46px( 2.6%) |  693px(68.4%) |  94.3% |   16px |   16px | - | -
 
 # Ventana normal (1200x720 y 960x600) — perfil | tamano | pantalla | hscroll | vscroll | texto_cortado
 Estandar | 1200x720 | venta                | hscroll=NO | vscroll=NO | texto_cortado=-

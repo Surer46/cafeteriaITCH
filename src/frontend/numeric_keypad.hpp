@@ -102,6 +102,7 @@ private:
     bool allow_decimal_{true};
     bool compact_{false};
     bool suppress_reopen_on_focus_{false};
+    bool pending_click_select_all_{false};
     bool filter_installed_{false};
 
     wxWindow* host_{nullptr};

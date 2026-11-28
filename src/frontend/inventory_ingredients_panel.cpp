@@ -277,7 +277,7 @@ void InventoryIngredientsPanel::build_ui() {
     left_sizer->Add(list_, 1, wxEXPAND | wxALL, FromDIP(16));
 
     left_card_->SetSizer(left_sizer);
-    body->Add(left_card_, 16, wxEXPAND | wxRIGHT, FromDIP(8));
+    body->Add(left_card_, touch ? 19 : 16, wxEXPAND | wxRIGHT, FromDIP(8));
 
     // 3. Tarjeta de detalle derecha (envuelta en wxScrolledWindow con relleno interior 16 lógicas)
     right_card_ = new CardPanel(this);
@@ -543,9 +543,12 @@ void InventoryIngredientsPanel::refresh_data(const std::string& keep_selection_i
                 format_ingredient_quantity(ing.low_stock_threshold_base, ing.unit_dimension)));
         }
 
-        const bool low = low_stock_ids_.count(ing.id) > 0;
-        list_->SetItem(idx, 3, wxString::FromUTF8(low ? "Poco inventario" : "Suficiente"));
-        if (low) {
+        // T19b: usar stock_status del servicio ("OUT" -> Agotado, "LOW" -> Poco inventario, resto -> Suficiente).
+        const bool is_out = (ing.stock_status == "OUT");
+        const bool is_low = (ing.stock_status == "LOW") || (!is_out && ing.stock_status.empty() && low_stock_ids_.count(ing.id) > 0);
+        const char* status_label = is_out ? "Agotado" : (is_low ? "Poco inventario" : "Suficiente");
+        list_->SetItem(idx, 3, wxString::FromUTF8(status_label));
+        if (is_out || is_low) {
             list_->SetItemTextColour(idx, Theme::ColorError);
             list_->SetItemBackgroundColour(idx, Theme::ColorErrorSoft);
         } else {
@@ -727,11 +730,12 @@ void InventoryIngredientsPanel::update_list_column_widths() {
     dc.SetFont(list_->GetFont());
 
     int max_name = dc.GetTextExtent(wxString::FromUTF8("Ingrediente de ejemplo")).GetWidth();
-    int max_stock = dc.GetTextExtent(wxString::FromUTF8("250.5 kg")).GetWidth();
+    int max_stock = 0;
     int max_thresh = dc.GetTextExtent(wxString::FromUTF8("Sin aviso")).GetWidth();
-    const int status_w = std::max(
+    const int status_w = std::max({
         dc.GetTextExtent(wxString::FromUTF8("Poco inventario")).GetWidth(),
-        dc.GetTextExtent(wxString::FromUTF8("Suficiente")).GetWidth());
+        dc.GetTextExtent(wxString::FromUTF8("Suficiente")).GetWidth(),
+        dc.GetTextExtent(wxString::FromUTF8("Agotado")).GetWidth()});
 
     for (const auto& ing : ingredients_) {
         const int nw = dc.GetTextExtent(wxString::FromUTF8(ing.name)).GetWidth();
@@ -752,7 +756,7 @@ void InventoryIngredientsPanel::update_list_column_widths() {
         }
     }
 
-    const int pad = 10;
+    const int pad = 8;
     std::vector<ui::ColumnSpec> specs;
     specs.push_back({wxString::FromUTF8("Nombre"), max_name, 0, pad, 0});
     specs.push_back({wxString::FromUTF8("Existencia"), max_stock, 0, pad, 0});

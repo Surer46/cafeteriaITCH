@@ -725,7 +725,8 @@ def run_suite(label, exe_path):
             open_ingredients_screen(hwnd_main2)
             ctrl = locate_ingredients_controls(hwnd_main2)
             ui_rows = {r[0]: r[1:] for r in read_list_rows(ctrl["list"], 4)}
-            assert ui_rows["Harina refinada"] == ("0 mg", "750 g", "Poco inventario"), ui_rows["Harina refinada"]
+            # T19b: existencia 0 (stock_status OUT) muestra "Agotado", igual que Existencias y lista de compras.
+            assert ui_rows["Harina refinada"] == ("0 mg", "750 g", "Agotado"), ui_rows["Harina refinada"]
             assert ui_rows["Cafe tostado"] == ("1.5 kg", "1 kg", "Suficiente"), ui_rows["Cafe tostado"]
             assert ui_rows["Canela molida"] == ("250 g", "500 g", "Poco inventario"), ui_rows["Canela molida"]
             assert ui_rows["Agua purificada"] == ("2.5 L", "1 L", "Suficiente"), ui_rows["Agua purificada"]

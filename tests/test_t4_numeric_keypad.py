@@ -342,7 +342,7 @@ def locate_pos_controls(hwnd_main):
     btns = [(h, t) for (h, c, t) in vis if c.lower() == "button"]
     statics = [(h, t) for (h, c, t) in vis if c.lower() == "static"]
     btn_add = next((h for (h, t) in btns if "Agregar al Carrito" in t), None)
-    btn_edit_qty = next((h for (h, t) in btns if "editar cantidad" in t.lower()), None)
+    btn_edit_qty = next((h for (h, t) in btns if "editar cantidad" in " ".join(t.split()).lower()), None)
     btn_checkout = next((h for (h, t) in btns if "Cobrar" in t), None)
     btn_cancel = next((h for (h, t) in btns if "Cancelar" in t and "Orden" in t), None)
     btn_remove = next((h for (h, t) in btns if "Quitar" in t), None)

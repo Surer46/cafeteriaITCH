@@ -785,7 +785,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_detail_->SetForegroundColour(Theme::ColorText);
     hd_s->Add(lbl_hist_detail_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
     hist_detail_scroll_->SetSizer(hd_s);
-    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 14 : 10));
 
     auto* hd_moves_col = new wxBoxSizer(wxVERTICAL);
     auto* lbl_hm_title = new wxStaticText(hist_detail_card_, wxID_ANY, wxT("Movimientos del corte"));

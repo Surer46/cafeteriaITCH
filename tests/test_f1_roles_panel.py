@@ -755,7 +755,7 @@ def run_f1_test_for_binary(exe_path, work_dir, config_name):
 
         bo_ctrls = get_child_controls(hwnd_main1)
         bo_btns = [(h, txt) for (h, cls, txt) in bo_ctrls if cls.lower() == "button"]
-        btn_roles = next((h for (h, t) in bo_btns if "Roles y permisos" in t), None)
+        btn_roles = next((h for (h, t) in bo_btns if "Roles y permisos" in " ".join(t.split())), None)
         assert btn_roles is not None, "Pestaña 'Roles y permisos' no encontrada en subnav"
         send_click_button(btn_roles)
         time.sleep(0.8)
@@ -979,7 +979,7 @@ def run_f1_test_for_binary(exe_path, work_dir, config_name):
             time.sleep(0.6)
             t_ctrls = get_child_controls(hwnd_main1)
             t_btns = [(h, txt) for (h, cls, txt) in t_ctrls if cls.lower() == "button"]
-            btn_roles_t = next((h for (h, t) in t_btns if "Roles y permisos" in t), None)
+            btn_roles_t = next((h for (h, t) in t_btns if "Roles y permisos" in " ".join(t.split())), None)
             if btn_roles_t:
                 send_click_button(btn_roles_t)
                 time.sleep(0.8)
@@ -1039,7 +1039,7 @@ def run_f1_test_for_binary(exe_path, work_dir, config_name):
             time.sleep(0.5)
             r_ctrls = get_child_controls(hwnd_main1)
             r_btns = [(h, txt) for (h, cls, txt) in r_ctrls if cls.lower() == "button"]
-            btn_roles_r = next((h for (h, t) in r_btns if "Roles y permisos" in t), None)
+            btn_roles_r = next((h for (h, t) in r_btns if "Roles y permisos" in " ".join(t.split())), None)
             if btn_roles_r:
                 send_click_button(btn_roles_r)
                 time.sleep(0.8)
@@ -1148,7 +1148,7 @@ def run_f1_test_for_binary(exe_path, work_dir, config_name):
 
         m2_ctrls = get_child_controls(hwnd_main2)
         m2_btns = [(h, txt) for (h, cls, txt) in m2_ctrls if cls.lower() == "button"]
-        btn_roles2 = next((h for (h, t) in m2_btns if "Roles y permisos" in t), None)
+        btn_roles2 = next((h for (h, t) in m2_btns if "Roles y permisos" in " ".join(t.split())), None)
         assert btn_roles2 is not None, "Pestaña 'Roles y permisos' no encontrada en sesión 2"
         send_click_button(btn_roles2)
         time.sleep(0.8)

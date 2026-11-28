@@ -369,13 +369,10 @@ void style_tile_button(
         max_line_w = std::max(max_line_w, lw);
         total_text_h += lh;
     }
-    if (lines.size() > 1) {
-        total_text_h += static_cast<int>(lines.size() - 1) * btn->FromDIP(2);
-    }
-
     const int pad_x_px = btn->FromDIP(std::max(16, pad_x_log));
     const int icon_h_px = has_icon ? (btn->FromDIP(icon_size_log) + btn->FromDIP(4)) : 0;
-    const int pad_y_px = btn->FromDIP(14);  // >= 6 lógicos arriba y abajo del contenido
+    // 12 lógicos (6 arriba + 6 abajo dentro del área cliente) + 2 px físicos fijos del borde nativo de botón Win32.
+    const int pad_y_px = btn->FromDIP(12) + 2;
 
     const int req_w = std::max(btn->FromDIP(min_w_log), max_line_w + pad_x_px);
     const int req_h = std::max(btn->FromDIP(min_h_log), icon_h_px + total_text_h + pad_y_px);

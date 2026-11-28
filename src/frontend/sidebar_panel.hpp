@@ -32,6 +32,7 @@ private:
     SectionId current_section_{SectionId::PointOfSale};
 
     wxBoxSizer* sizer_{nullptr};
+    wxSizerItem* top_spacer_{nullptr};
     wxButton* btn_pos_{nullptr};
     wxButton* btn_inventory_{nullptr};
     wxButton* btn_cash_{nullptr};

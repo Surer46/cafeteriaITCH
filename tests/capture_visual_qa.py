@@ -284,7 +284,7 @@ def main():
         # Abrir turno en Caja
         main_ctrls = get_child_controls(hwnd_main)
         btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-        btn_caja = next((h for (h, t) in btns if "Caja y Reportes" in t), None)
+        btn_caja = next((h for (h, t) in btns if "Caja y Reportes" in " ".join(t.split())), None)
         send_click_button(btn_caja)
         time.sleep(0.8)
 
@@ -324,7 +324,7 @@ def main():
         # Ir a Punto de Venta
         main_ctrls = get_child_controls(hwnd_main)
         btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in t), None)
+        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in " ".join(t.split())), None)
         send_click_button(btn_pos)
         time.sleep(0.8)
 
@@ -377,7 +377,7 @@ def main():
             # CAPTURA 9: BackOffice > Roles y permisos (con Cajero seleccionado)
             main_ctrls = get_child_controls(hwnd_main)
             btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-            btn_roles = next((h for (h, t) in btns if "Roles y permisos" in t), None)
+            btn_roles = next((h for (h, t) in btns if "Roles y permisos" in " ".join(t.split())), None)
             if btn_roles:
                 send_click_button(btn_roles)
                 time.sleep(0.8)
@@ -401,7 +401,7 @@ def main():
                         time.sleep(0.6)
                         t_ctrls = get_child_controls(hwnd_main)
                         t_btns = [(h, txt) for (h, cls, txt) in t_ctrls if cls.lower() == "button"]
-                        btn_roles_t = next((h for (h, t) in t_btns if "Roles y permisos" in t), None)
+                        btn_roles_t = next((h for (h, t) in t_btns if "Roles y permisos" in " ".join(t.split())), None)
                         if btn_roles_t:
                             send_click_button(btn_roles_t)
                             time.sleep(0.8)
@@ -495,7 +495,7 @@ def main():
         # Regresar a Punto de Venta
         main_ctrls = get_child_controls(hwnd_main)
         btns = [(h, txt) for (h, cls, txt) in main_ctrls if cls.lower() == "button"]
-        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in t), None)
+        btn_pos = next((h for (h, t) in btns if "Punto de Venta" in " ".join(t.split())), None)
         if btn_pos:
             send_click_button(btn_pos)
             time.sleep(0.8)
@@ -679,7 +679,7 @@ def main():
         capture_window(hwnd_main, os.path.join(out_dir, "28_inventory_bar.png"))
 
         # CAPTURA 29: Inventario > Productos y recetas (producto preparado con receta y costo)
-        btn_prod_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if t == "Productos y recetas"), None)
+        btn_prod_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if " ".join(t.split()) == "Productos y recetas"), None)
         assert btn_prod_qa is not None, "Subsección Productos y recetas no encontrada para captura 29"
         _f7_click_btn(btn_prod_qa)
         time.sleep(0.5)
@@ -746,7 +746,7 @@ def main():
             con_p.close()
 
         # CAPTURA 32 y 33: Inventario > Promociones y combos
-        btn_promo_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if t == "Promociones y combos"), None)
+        btn_promo_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if " ".join(t.split()) == "Promociones y combos"), None)
         assert btn_promo_qa is not None, "Subsección Promociones y combos no encontrada para capturas 32-33"
         _f7_click_btn(btn_promo_qa)
         time.sleep(0.45)
@@ -774,7 +774,7 @@ def main():
 
         # CAPTURA 30: Punto de Venta con promoción aplicada (2x1 Capuchino + descuento en carrito)
 
-        btn_pos_30 = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Punto de Venta" in t), None)
+        btn_pos_30 = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Punto de Venta" in " ".join(t.split())), None)
         assert btn_pos_30 is not None, "Botón Punto de Venta no encontrado para captura 30"
         _f7_click_btn(btn_pos_30)
         time.sleep(0.45)
@@ -793,11 +793,11 @@ def main():
         capture_window(hwnd_main, os.path.join(out_dir, "30_pos_discount.png"))
 
         # CAPTURAS 34, 35, 36 (T14): Corte con arqueo, Historial de cortes y Reportes
-        btn_cr_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Caja y Reportes" in t), None)
+        btn_cr_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if "Caja y Reportes" in " ".join(t.split())), None)
         assert btn_cr_qa is not None, "Botón Caja y Reportes no encontrado para T14"
         _f7_click_btn(btn_cr_qa)
         time.sleep(0.35)
-        btn_ct_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if t == "Caja y turnos"), None)
+        btn_ct_qa = next((h for (h, t) in _f7_list_buttons(hwnd_main) if " ".join(t.split()) == "Caja y turnos"), None)
         if btn_ct_qa:
             _f7_click_btn(btn_ct_qa)
             time.sleep(0.35)

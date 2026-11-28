@@ -173,7 +173,7 @@ void SubnavBar::rebuild_buttons() {
                 sp.name == current_subsection_ ? ui::TileTone::Active : ui::TileTone::SubnavInactive,
                 btn_h_log,
                 btn_h_log,
-                22,
+                18,
                 16,
                 Theme::get_font_small(wxFONTWEIGHT_BOLD)
             );
@@ -255,7 +255,7 @@ void SubnavBar::update_button_styles() {
                 is_active ? ui::TileTone::Active : ui::TileTone::SubnavInactive,
                 72,
                 72,
-                22,
+                18,
                 16,
                 Theme::get_font_small(is_active ? wxFONTWEIGHT_BOLD : wxFONTWEIGHT_MEDIUM)
             );

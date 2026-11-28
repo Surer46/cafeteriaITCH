@@ -369,7 +369,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         # Navegar a Caja y Reportes > Bitácora
         main_ctrls2 = get_child_controls(hwnd_main2)
         btns_sidebar = [(h, txt) for (h, cls, txt) in main_ctrls2 if cls.lower() == "button"]
-        btn_caja = next((h for (h, t) in btns_sidebar if "Caja y Reportes" in t), None)
+        btn_caja = next((h for (h, t) in btns_sidebar if "Caja y Reportes" in " ".join(t.split())), None)
         assert btn_caja is not None, "Botón 'Caja y Reportes' no encontrado en sidebar"
         send_click_button(btn_caja)
         time.sleep(0.8)
@@ -493,7 +493,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         # Reingresar a Caja y Reportes > Bitácora en Touch
         t_ctrls = get_child_controls(hwnd_main2)
         t_btns = [(h, txt) for (h, cls, txt) in t_ctrls if cls.lower() == "button"]
-        btn_caja_t = next((h for (h, t) in t_btns if "Caja y Reportes" in t), None)
+        btn_caja_t = next((h for (h, t) in t_btns if "Caja y Reportes" in " ".join(t.split())), None)
         if btn_caja_t:
             send_click_button(btn_caja_t)
             time.sleep(0.6)
@@ -573,7 +573,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         hwnd_main3, _ = wait_for_window_by_pid(pid3, "Cafetería ITCH II", exclude_substrings=["Primer Inicio", "Iniciar Sesión"])
         # Navegar a Bitácora
         b_caja = wait_until(
-            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main3) if cls.lower() == "button" and "Caja y Reportes" in txt), None),
+            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main3) if cls.lower() == "button" and "Caja y Reportes" in " ".join(txt.split())), None),
             timeout_sec=8.0,
         )
         assert b_caja is not None, "Botón 'Caja y Reportes' no encontrado"
@@ -648,7 +648,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         hwnd_main4, _ = wait_for_window_by_pid(pid4, "Cafetería ITCH II", exclude_substrings=["Primer Inicio", "Iniciar Sesión"])
         # Navegar a Bitácora como Cajero
         b_caja4 = wait_until(
-            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main4) if cls.lower() == "button" and "Caja y Reportes" in txt), None),
+            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main4) if cls.lower() == "button" and "Caja y Reportes" in " ".join(txt.split())), None),
             timeout_sec=8.0,
         )
         assert b_caja4 is not None, "Botón 'Caja y Reportes' no encontrado (Cajero)"

@@ -814,7 +814,7 @@ def run_integration_test_i2(exe_path, work_dir):
         # Apertura de turno con $350.00
         main_controls = get_child_controls(hwnd_main2)
         buttons = [(h, txt) for (h, cls, txt) in main_controls if cls.lower() == "button"]
-        btn_caja_sidebar = next((h for (h, t) in buttons if "Caja y Reportes" in t), None)
+        btn_caja_sidebar = next((h for (h, t) in buttons if "Caja y Reportes" in " ".join(t.split())), None)
         assert btn_caja_sidebar is not None, "Botón 'Caja y Reportes' no encontrado en la barra lateral"
         send_click_button(btn_caja_sidebar)
         time.sleep(0.8)
@@ -832,7 +832,7 @@ def run_integration_test_i2(exe_path, work_dir):
         time.sleep(0.5)
 
         # Regresar a Punto de Venta
-        pos_sidebar_btn = next((h for (h, t) in shift_buttons if "Punto de Venta" in t), None)
+        pos_sidebar_btn = next((h for (h, t) in shift_buttons if "Punto de Venta" in " ".join(t.split())), None)
         assert pos_sidebar_btn is not None, "Botón 'Punto de Venta' no encontrado en la barra lateral"
         send_click_button(pos_sidebar_btn)
         time.sleep(0.8)
@@ -845,9 +845,9 @@ def run_integration_test_i2(exe_path, work_dir):
 
         btn_buscar = next((h for (h, t) in buttons if "Buscar" in t), None)
         btn_agregar = next((h for (h, t) in buttons if "Agregar al Carrito" in t), None)
-        btn_edit_qty = next((h for (h, t) in buttons if "Editar cantidad" in t), None)
-        btn_edit_notes = next((h for (h, t) in buttons if "Editar nota" in t), None)
-        btn_remove_item = next((h for (h, t) in buttons if "Quitar línea" in t), None)
+        btn_edit_qty = next((h for (h, t) in buttons if "Editar cantidad" in " ".join(t.split())), None)
+        btn_edit_notes = next((h for (h, t) in buttons if "Editar nota" in " ".join(t.split())), None)
+        btn_remove_item = next((h for (h, t) in buttons if "Quitar línea" in " ".join(t.split())), None)
         btn_cobrar = next((h for (h, t) in buttons if "Cobrar" in t), None)
         list_items = lists[0] if lists else None
 

@@ -33,6 +33,7 @@ from gui_dpi import (
     measure_text_extent,
     min_px,
     max_px,
+    to_px,
 )
 
 HOOKS_EXE = os.path.join(REPO_ROOT, "build_hooks_release", "app_desktop.exe")
@@ -171,9 +172,9 @@ def visible_buttons(hwnd, sync=False):
 
 def find_button(hwnd, text_contains=None, exact=None, sync=False):
     for h, t in visible_buttons(hwnd, sync=sync):
-        if exact is not None and t == exact:
+        if exact is not None and " ".join(t.split()) == exact:
             return h
-        if text_contains is not None and text_contains in t:
+        if text_contains is not None and text_contains in " ".join(t.split()):
             return h
     return None
 
@@ -358,6 +359,8 @@ def assert_backoffice_subnav_fits(hwnd_main, label_ctx):
     sn_l, sn_t, sn_r, sn_b = get_rect(hwnd_subnav)
     sub_w = sr - sl
     bar_h = sn_b - sn_t
+    scale = get_window_scale(hwnd_main)
+    is_touch_ctx = "Táctil" in label_ctx
     prev_r = None
     btn_rects = []
     text_extents = []
@@ -372,32 +375,52 @@ def assert_backoffice_subnav_fits(hwnd_main, label_ctx):
         if prev_r is not None:
             assert bl >= prev_r - 1, f"[{label_ctx}] Tab '{name}' solapa con el anterior: bl={bl} < prev_r={prev_r}"
         prev_r = br
-        tw, _th = measure_text_extent(h, name)
-        cw = get_client_rect(h)[2]
-        assert cw >= tw + min_px(10, get_window_scale(hwnd_main)), (
-            f"[{label_ctx}] Texto de '{name}' recortado: client_w={cw} < text_w={tw}+pad"
-        )
+        _, _, cw, ch = get_client_rect(h)
+        if is_touch_ctx:
+            # En Táctil (T19/T19b) las pestañas de SubnavBar son cuadros con icono arriba (18 lógicos + 4 separación)
+            # y etiqueta en 1 o 2 renglones; medir cada renglón por separado con margen de 6 lógicos por lado.
+            raw_t = get_window_text(h)
+            lines = [ln.strip() for ln in raw_t.splitlines() if ln.strip()] or [name]
+            extents = [measure_text_extent(h, ln) for ln in lines]
+            tw = max(e[0] for e in extents)
+            th = sum(e[1] for e in extents)
+            margin_px = to_px(6, scale)
+            req_w = tw + 2 * margin_px
+            req_h = to_px(18, scale) + to_px(4, scale) + th + 2 * margin_px
+            assert cw >= req_w, (
+                f"[{label_ctx}] Texto de '{name}' recortado en ancho: client_w={cw} < req_w={req_w} (tw={tw}, pad={2 * margin_px})"
+            )
+            assert ch >= req_h, (
+                f"[{label_ctx}] Cuadro de '{name}' recortado en alto: client_h={ch} < req_h={req_h} (icono+sep+th+pad)"
+            )
+        else:
+            tw, _th = measure_text_extent(h, name)
+            assert cw >= tw + min_px(10, scale), (
+                f"[{label_ctx}] Texto de '{name}' recortado: client_w={cw} < text_w={tw}+pad"
+            )
         btn_rects.append((bl, bt, br, bb))
         text_extents.append(tw)
 
     # Estimación exacta de 6 pestañas (Desarrollador viendo además "Servidor de respaldos")
-    scale = get_window_scale(hwnd_main)
-    is_touch_ctx = "Táctil" in label_ctx
-    max_bar_h = max_px(58 if is_touch_ctx else 46, scale)
+    max_bar_h = max_px(92 if is_touch_ctx else 46, scale)
     assert bar_h <= max_bar_h, f"[{label_ctx}] SubnavBar debe mantener altura de 1 fila: {bar_h}px > {max_bar_h}px"
 
     gaps = [btn_rects[i][0] - btn_rects[i - 1][2] for i in range(1, len(btn_rects))]
     gap_x = max(0, max(gaps))
     pads = [(btn_rects[i][2] - btn_rects[i][0]) - text_extents[i] for i in range(len(btns))]
     btn_pad_x = max(pads)
-    dev_label = "Servidor de respaldos"
-    dev_tw = max(measure_text_extent(h, dev_label)[0] for _n, h in btns)
+    if is_touch_ctx:
+        dev_lines = ["Servidor de", "respaldos"]
+        dev_tw = max(measure_text_extent(h, ln)[0] for _n, h in btns for ln in dev_lines)
+    else:
+        dev_label = "Servidor de respaldos"
+        dev_tw = max(measure_text_extent(h, dev_label)[0] for _n, h in btns)
     dev_btn_w = dev_tw + btn_pad_x
     five_end_x = btn_rects[-1][2] - sl
     six_total_w = five_end_x + gap_x + dev_btn_w
     holgura_6 = sub_w - six_total_w
     btn_h_min = min(r[3] - r[1] for r in btn_rects)
-    expected_min_h = min_px(48 if is_touch_ctx else 36, scale)
+    expected_min_h = min_px(72 if is_touch_ctx else 36, scale)
     assert btn_h_min >= expected_min_h, (
         f"[{label_ctx}] Altura de botón subnav {btn_h_min}px < mínimo {expected_min_h}px"
     )
