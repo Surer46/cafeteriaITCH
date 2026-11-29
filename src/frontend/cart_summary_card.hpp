@@ -45,6 +45,8 @@ public:
     // Solo con líneas: qué hacer al tocar «−», «+» (Táctil) y «×».
     void set_line_handlers(LineHandler on_minus, LineHandler on_remove, LineHandler on_plus = {});
     // Altura escasa: oculta el título, el renglón del turno y el subtotal (si no hay descuento) para dar espacio a las líneas.
+    // Con descuento autorizado se ocultan además el conteo y queda un solo renglón de descuentos; con aviso, solo el
+    // aviso y el total.
     void set_compact(bool compact);
 
 private:
@@ -75,9 +77,16 @@ private:
     wxStaticLine* top_rule_{nullptr};
     wxStaticText* lbl_subtotal_caption_{nullptr};
     wxStaticText* lbl_subtotal_{nullptr};
-    bool has_discount_{false};
+    bool has_discount_{false};                     // promociones
+    bool has_manual_{false};                       // B21
+    bool has_notice_{false};
+    wxString discount_text_;
+    wxString manual_text_;
     wxStaticText* lbl_discount_caption_{nullptr};
     wxStaticText* lbl_discount_{nullptr};
+    wxStaticText* lbl_manual_caption_{nullptr};   // B21: descuento autorizado
+    wxStaticText* lbl_manual_{nullptr};
+    wxStaticText* lbl_notice_{nullptr};           // B21: aviso (se quitó o ya no cabe)
     wxStaticText* lbl_total_{nullptr};
     wxButton* btn_checkout_{nullptr};
     wxButton* btn_pay_cash_{nullptr};

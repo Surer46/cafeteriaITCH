@@ -1,4 +1,5 @@
 #include "app/services/sqlite_cart_service.hpp"
+#include "app/domain/manual_discount.hpp"
 #include "app/services/identifiers.hpp"
 #include "app/services/operating_context.hpp"
 #include "app/domain/clock.hpp"
@@ -308,6 +309,10 @@ contracts::Result<contracts::CartSummaryDto> SqliteCartService::get_cart() {
     }
 
     summary.total = summary.subtotal - summary.discount;
+    auto manual = apply_manual_discount(cart_id, summary);
+    if (!manual.is_success()) {
+        return contracts::Result<contracts::CartSummaryDto>::fail(manual.error_code(), manual.error_message());
+    }
     {
         auto prep_prev = db_.prepare("UPDATE carts SET last_preview_total_cents = ? WHERE id = ?;");
         if (prep_prev.is_success()) {
@@ -873,12 +878,243 @@ contracts::OperationResult SqliteCartService::clear_cart() {
         return touch_res;
     }
 
+    // B21: cancelar el pedido quita el descuento manual (queda en la bitácora).
+    std::string discount_authorizer;
+    bool had_discount = false;
+    {
+        auto prep_d = db_.prepare("SELECT manual_kind, manual_authorized_name FROM carts WHERE id = ?;");
+        if (!prep_d.is_success()) return contracts::OperationResult::fail(prep_d.error_code(), prep_d.error_message());
+        auto stmt_d = std::move(prep_d.value());
+        CHECK_BIND_OP(stmt_d.bind_text(1, cart_id));
+        auto step_d = stmt_d.step();
+        if (step_d.is_success() && step_d.value() && !stmt_d.get_text(0).empty()) {
+            had_discount = true;
+            discount_authorizer = stmt_d.get_text(1);
+        }
+    }
+    auto reset = reset_manual_discount(cart_id, "");
+    if (!reset.is_success()) {
+        return reset;
+    }
+
     auto commit_res = tx.commit();
     if (!commit_res.is_success()) {
         return commit_res;
     }
+    if (had_discount) audit_removed_discount("pedido cancelado", discount_authorizer);
 
     return contracts::OperationResult::ok();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// B21: descuento manual de la cuenta.
+// ---------------------------------------------------------------------------------------------------------------
+namespace {
+
+const char* const kRemovedByChange = "El descuento autorizado se quitó porque cambió el pedido. Vuelve a aplicarlo.";
+
+std::size_t utf8_code_points(const std::string& text) {
+    std::size_t n = 0;
+    for (unsigned char c : text) {
+        if ((c & 0xC0) != 0x80) ++n;
+    }
+    return n;
+}
+
+std::string trim_spaces(const std::string& text) {
+    const std::size_t b = text.find_first_not_of(" \t\r\n");
+    if (b == std::string::npos) return "";
+    const std::size_t e = text.find_last_not_of(" \t\r\n");
+    return text.substr(b, e - b + 1);
+}
+
+} // namespace
+
+contracts::OperationResult SqliteCartService::reset_manual_discount(const std::string& cart_id, const std::string& notice) {
+    auto prep = db_.prepare("UPDATE carts SET manual_kind = '', manual_value = 0, manual_reason = '', manual_applied_by = '', "
+                            "manual_authorized_by = '', manual_authorized_name = '', manual_base_net_cents = 0, manual_notice = ? "
+                            "WHERE id = ?;");
+    if (!prep.is_success()) return contracts::OperationResult::fail(prep.error_code(), prep.error_message());
+    auto st = std::move(prep.value());
+    st.bind_text(1, notice);
+    st.bind_text(2, cart_id);
+    auto step = st.step();
+    if (!step.is_success()) return contracts::OperationResult::fail(step.error_code(), step.error_message());
+    return contracts::OperationResult::ok();
+}
+
+void SqliteCartService::audit_removed_discount(const std::string& why, const std::string& authorized_name) {
+    if (account_service_) {
+        account_service_->record_audit_event("SALE_MANUAL_DISCOUNT_REMOVED",
+            "Descuento manual quitado antes de cobrar (" + why + "); lo había autorizado: " + authorized_name);
+    }
+}
+
+contracts::OperationResult SqliteCartService::apply_manual_discount(const std::string& cart_id, contracts::CartSummaryDto& summary) {
+    std::string kind, reason, applied_by, authorized_by, authorized_name, notice;
+    std::int64_t value = 0, base_net = 0;
+    {
+        auto prep = db_.prepare("SELECT manual_kind, manual_value, manual_reason, manual_applied_by, manual_authorized_by, "
+                                "manual_authorized_name, manual_base_net_cents, manual_notice FROM carts WHERE id = ?;");
+        if (!prep.is_success()) return contracts::OperationResult::fail(prep.error_code(), prep.error_message());
+        auto st = std::move(prep.value());
+        st.bind_text(1, cart_id);
+        auto step = st.step();
+        if (!step.is_success()) return contracts::OperationResult::fail(step.error_code(), step.error_message());
+        if (!step.value()) return contracts::OperationResult::ok();
+        kind = st.get_text(0);
+        value = st.get_int64(1);
+        reason = st.get_text(2);
+        applied_by = st.get_text(3);
+        authorized_by = st.get_text(4);
+        authorized_name = st.get_text(5);
+        base_net = st.get_int64(6);
+        notice = st.get_text(7);
+    }
+    const std::int64_t net = summary.total.cents();   // neto con promociones
+
+    if (summary.items.empty()) {
+        if (!kind.empty() || !notice.empty()) {
+            auto reset = reset_manual_discount(cart_id, "");
+            if (!reset.is_success()) return reset;
+            if (!kind.empty()) audit_removed_discount("el pedido quedó vacío", authorized_name);
+        }
+        return contracts::OperationResult::ok();
+    }
+    if (kind.empty()) {
+        summary.manual_discount_notice = notice;
+        return contracts::OperationResult::ok();
+    }
+    // Autorizado por otra cuenta: si el neto sube (se agregó algo, subió una cantidad o venció una promoción), se quita.
+    if (applied_by != authorized_by && net > base_net) {
+        auto reset = reset_manual_discount(cart_id, kRemovedByChange);
+        if (!reset.is_success()) return reset;
+        audit_removed_discount("cambió el pedido", authorized_name);
+        summary.manual_discount_notice = kRemovedByChange;
+        return contracts::OperationResult::ok();
+    }
+    if (net != base_net) {
+        auto prep = db_.prepare("UPDATE carts SET manual_base_net_cents = ? WHERE id = ?;");
+        if (!prep.is_success()) return contracts::OperationResult::fail(prep.error_code(), prep.error_message());
+        auto st = std::move(prep.value());
+        st.bind_int64(1, net);
+        st.bind_text(2, cart_id);
+        auto step = st.step();
+        if (!step.is_success()) return contracts::OperationResult::fail(step.error_code(), step.error_message());
+    }
+    summary.has_manual_discount = true;
+    summary.manual_discount_kind = kind == "PERCENT" ? contracts::ManualDiscountKind::Percent : contracts::ManualDiscountKind::Amount;
+    summary.manual_discount_value = value;
+    summary.manual_discount_reason = reason;
+    summary.manual_discount_authorized_by = authorized_name;
+    const std::int64_t amount = kind == "PERCENT" ? domain::manual_percent_amount(net, value) : value;
+    if (amount > net) {
+        summary.manual_discount_notice = "El descuento autorizado (" + contracts::Money::from_cents(amount).to_string() +
+            ") es mayor que el total (" + contracts::Money::from_cents(net).to_string() + "). Quítalo o aplica otro.";
+        return contracts::OperationResult::ok();
+    }
+    summary.manual_discount = contracts::Money::from_cents(amount);
+    summary.total = contracts::Money::from_cents(net - amount);
+    return contracts::OperationResult::ok();
+}
+
+contracts::Result<contracts::ManualDiscountPreviewDto> SqliteCartService::preview_manual_discount(
+    contracts::ManualDiscountKind kind, std::int64_t value) {
+    using R = contracts::Result<contracts::ManualDiscountPreviewDto>;
+    auto cart = get_cart();
+    if (!cart.is_success()) return R::fail(cart.error_code(), cart.error_message());
+    if (cart.value().items.empty()) {
+        return R::fail(contracts::ErrorCode::InvalidState, "Agregue productos antes de aplicar un descuento");
+    }
+    const std::int64_t net = cart.value().subtotal.cents() - cart.value().discount.cents();
+    if (net <= 0) return R::fail(contracts::ErrorCode::InvalidState, "El total ya es $0.00");
+    contracts::ManualDiscountPreviewDto dto;
+    dto.net_before = contracts::Money::from_cents(net);
+    std::int64_t amount = 0;
+    if (kind == contracts::ManualDiscountKind::Percent) {
+        if (value < domain::kManualPercentMin || value > domain::kManualPercentMax) {
+            return R::fail(contracts::ErrorCode::InvalidInput, "El porcentaje debe estar entre 0.01 % y 100 %");
+        }
+        amount = domain::manual_percent_amount(net, value);
+    } else {
+        if (value <= 0) return R::fail(contracts::ErrorCode::InvalidInput, "El monto del descuento debe ser mayor que $0.00");
+        if (value > net) {
+            return R::fail(contracts::ErrorCode::InvalidInput,
+                           "El descuento no puede ser mayor que el total (" + dto.net_before.to_string() + ")");
+        }
+        amount = value;
+    }
+    dto.amount = contracts::Money::from_cents(amount);
+    dto.net_after = contracts::Money::from_cents(net - amount);
+    return R::ok(dto);
+}
+
+contracts::Result<contracts::CartSummaryDto> SqliteCartService::set_manual_discount(const contracts::ManualDiscountRequestDto& request) {
+    using R = contracts::Result<contracts::CartSummaryDto>;
+    auto perm = check_permission_or_fail("pos.sell");
+    if (!perm.is_success()) return R::fail(perm.error_code(), perm.error_message());
+
+    // Primero las reglas de la solicitud (así un dato mal escrito no gasta intentos de autorización).
+    const std::string reason = trim_spaces(request.reason);
+    const std::size_t length = utf8_code_points(reason);
+    if (length < 3 || length > 200) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "Escriba el motivo del descuento (de 3 a 200 caracteres)");
+    }
+    for (unsigned char c : reason) {
+        if (c < 0x20 || c == 0x7F) return R::fail(contracts::ErrorCode::InvalidInput, "El motivo tiene caracteres no válidos");
+    }
+    auto preview = preview_manual_discount(request.kind, request.value);
+    if (!preview.is_success()) return R::fail(preview.error_code(), preview.error_message());
+
+    auto user = account_service_->current_user();
+    if (!user.is_success()) return R::fail(contracts::ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    std::string authorized_by = user.value().id;
+    std::string authorized_name = user.value().display_name.empty() ? user.value().username : user.value().display_name;
+    if (!account_service_->has_permission("pos.manual_discount")) {
+        if (!authorizer_ || request.authorizer_username.empty() || request.authorizer_password.empty()) {
+            return R::fail(contracts::ErrorCode::Forbidden,
+                           "Se necesita la autorización de una cuenta con permiso para hacer descuentos");
+        }
+        auto authorized = authorizer_->authorize_discount(request.authorizer_username, request.authorizer_password);
+        if (!authorized.is_success()) return R::fail(authorized.error_code(), authorized.error_message());
+        authorized_by = authorized.value().user_id;
+        authorized_name = authorized.value().display_name;
+    }
+
+    auto cart_id = get_or_create_cart_id();
+    if (!cart_id.is_success()) return R::fail(cart_id.error_code(), cart_id.error_message());
+    auto prep = db_.prepare("UPDATE carts SET manual_kind = ?, manual_value = ?, manual_reason = ?, manual_applied_by = ?, "
+                            "manual_authorized_by = ?, manual_authorized_name = ?, manual_base_net_cents = ?, manual_notice = '' "
+                            "WHERE id = ?;");
+    if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
+    auto st = std::move(prep.value());
+    st.bind_text(1, request.kind == contracts::ManualDiscountKind::Percent ? "PERCENT" : "AMOUNT");
+    st.bind_int64(2, request.value);
+    st.bind_text(3, reason);
+    st.bind_text(4, user.value().id);
+    st.bind_text(5, authorized_by);
+    st.bind_text(6, authorized_name);
+    st.bind_int64(7, preview.value().net_before.cents());
+    st.bind_text(8, cart_id.value());
+    auto step = st.step();
+    if (!step.is_success()) return R::fail(step.error_code(), step.error_message());
+    return get_cart();
+}
+
+contracts::Result<contracts::CartSummaryDto> SqliteCartService::clear_manual_discount() {
+    using R = contracts::Result<contracts::CartSummaryDto>;
+    auto perm = check_permission_or_fail("pos.sell");
+    if (!perm.is_success()) return R::fail(perm.error_code(), perm.error_message());
+    auto before = get_cart();
+    if (!before.is_success()) return before;
+    auto cart_id = get_or_create_cart_id();
+    if (!cart_id.is_success()) return R::fail(cart_id.error_code(), cart_id.error_message());
+    auto reset = reset_manual_discount(cart_id.value(), "");
+    if (!reset.is_success()) return R::fail(reset.error_code(), reset.error_message());
+    if (before.value().has_manual_discount) {
+        audit_removed_discount("a mano", before.value().manual_discount_authorized_by);
+    }
+    return get_cart();
 }
 
 } // namespace app::services

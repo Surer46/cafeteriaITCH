@@ -239,21 +239,9 @@ contracts::Result<contracts::UserDto> SqliteAccountService::login(
             contracts::ErrorCode::Forbidden, lock_wait_message(remaining));
     }
 
-    auto prep = db_.prepare(
-        "SELECT u.id, u.username, u.display_name, u.password_hash, u.role_id, r.name, u.is_active, u.email, (u.avatar_blob IS NOT NULL) "
-        "FROM users u "
-        "JOIN roles r ON u.role_id = r.id "
-        "WHERE u.username = ?;"
-    );
-    if (!prep.is_success()) {
-        return contracts::Result<contracts::UserDto>::fail(prep.error_code(), prep.error_message());
-    }
-
-    auto stmt = std::move(prep.value());
-    stmt.bind_text(1, username);
-    auto step_res = stmt.step();
-    if (!step_res.is_success()) {
-        return contracts::Result<contracts::UserDto>::fail(step_res.error_code(), step_res.error_message());
+    const PasswordCheck check = check_password(username, raw_password);
+    if (!check.query_ok) {
+        return contracts::Result<contracts::UserDto>::fail(contracts::ErrorCode::StorageFailure, check.error);
     }
 
     auto fail_login = [&](const std::string& audit_text) {
@@ -266,24 +254,21 @@ contracts::Result<contracts::UserDto> SqliteAccountService::login(
             rem > 0 ? lock_wait_message(rem) : std::string("Usuario o contraseña incorrectos"));
     };
 
-    if (!step_res.value()) {
-        // Usuario inexistente: se gasta el mismo tiempo que con uno real.
-        crypto::PasswordHasher::verify_password(raw_password, decoy_password_hash());
+    if (!check.found) {
         return fail_login("Intento fallido: usuario no encontrado (" + username + ")");
     }
 
-    std::string id = stmt.get_text(0);
-    std::string user_name = stmt.get_text(1);
-    std::string display_name = stmt.get_text(2);
-    std::string stored_hash = stmt.get_text(3);
-    std::string role_id = stmt.get_text(4);
-    std::string role_name = stmt.get_text(5);
-    bool is_active = stmt.get_int64(6) != 0;
-    std::string email = stmt.get_text(7);
-    bool has_avatar = stmt.get_int64(8) != 0;
+    const std::string& id = check.id;
+    const std::string& user_name = check.username;
+    const std::string& display_name = check.display_name;
+    const std::string& role_id = check.role_id;
+    const std::string& role_name = check.role_name;
+    const bool is_active = check.is_active;
+    const std::string& email = check.email;
+    const bool has_avatar = check.has_avatar;
 
     // La contraseña se verifica SIEMPRE primero: el aviso de cuenta desactivada solo lo ve quien la sabe.
-    if (!crypto::PasswordHasher::verify_password(raw_password, stored_hash)) {
+    if (!check.matches) {
         return fail_login("Contraseña incorrecta para usuario: " + username);
     }
 
@@ -1583,8 +1568,12 @@ std::int64_t SqliteAccountService::lockout_now_ms() const {
 }
 
 std::int64_t SqliteAccountService::login_lock_remaining_ms(const std::string& key, std::int64_t now_ms) {
-    auto prep = db_.prepare("SELECT locked_until_ms FROM login_attempts WHERE login_key = ?;");
-    if (!prep.is_success()) return 0;  // sin la tabla (esquema anterior a la migración 015) no hay límite
+    return lock_remaining_ms("login_attempts", key, now_ms);
+}
+
+std::int64_t SqliteAccountService::lock_remaining_ms(const char* table, const std::string& key, std::int64_t now_ms) {
+    auto prep = db_.prepare(std::string("SELECT locked_until_ms FROM ") + table + " WHERE login_key = ?;");
+    if (!prep.is_success()) return 0;  // sin la tabla (esquema anterior a la migración que la crea) no hay límite
     auto stmt = std::move(prep.value());
     stmt.bind_text(1, key);
     auto step = stmt.step();
@@ -1596,11 +1585,12 @@ std::int64_t SqliteAccountService::login_lock_remaining_ms(const std::string& ke
     return std::min(until - now_ms, cap);
 }
 
-void SqliteAccountService::record_login_failure(const std::string& key, const std::string& username, std::int64_t now_ms) {
+bool SqliteAccountService::register_failed_attempt(const char* table, const std::string& key, std::int64_t now_ms) {
+    const std::string t = table;
     std::int64_t count = 0;
     {
-        auto prep = db_.prepare("SELECT failed_count, locked_until_ms FROM login_attempts WHERE login_key = ?;");
-        if (!prep.is_success()) return;
+        auto prep = db_.prepare("SELECT failed_count, locked_until_ms FROM " + t + " WHERE login_key = ?;");
+        if (!prep.is_success()) return false;
         auto stmt = std::move(prep.value());
         stmt.bind_text(1, key);
         auto step = stmt.step();
@@ -1616,10 +1606,10 @@ void SqliteAccountService::record_login_failure(const std::string& key, const st
     const std::int64_t until = lock_now ? now_ms + static_cast<std::int64_t>(lockout_policy_.lock_minutes) * 60000 : 0;
 
     auto up = db_.prepare(
-        "INSERT INTO login_attempts (login_key, failed_count, last_failed_ms, locked_until_ms) VALUES (?, ?, ?, ?) "
+        "INSERT INTO " + t + " (login_key, failed_count, last_failed_ms, locked_until_ms) VALUES (?, ?, ?, ?) "
         "ON CONFLICT(login_key) DO UPDATE SET failed_count = excluded.failed_count, "
         "last_failed_ms = excluded.last_failed_ms, locked_until_ms = excluded.locked_until_ms;");
-    if (!up.is_success()) return;
+    if (!up.is_success()) return false;
     {
         auto stmt = std::move(up.value());
         stmt.bind_text(1, key);
@@ -1633,7 +1623,7 @@ void SqliteAccountService::record_login_failure(const std::string& key, const st
     // más antiguas sin bloqueo vigente). Una fila con bloqueo vigente nunca se borra.
     {
         auto prune = db_.prepare(
-            "DELETE FROM login_attempts WHERE last_failed_ms < ? AND locked_until_ms <= ?;");
+            "DELETE FROM " + t + " WHERE last_failed_ms < ? AND locked_until_ms <= ?;");
         if (prune.is_success()) {
             auto stmt = std::move(prune.value());
             stmt.bind_int64(1, now_ms - 24LL * 3600 * 1000);
@@ -1641,18 +1631,21 @@ void SqliteAccountService::record_login_failure(const std::string& key, const st
             stmt.step();
         }
         auto cap = db_.prepare(
-            "DELETE FROM login_attempts WHERE login_key IN ("
-            "  SELECT login_key FROM login_attempts WHERE locked_until_ms <= ? "
+            "DELETE FROM " + t + " WHERE login_key IN ("
+            "  SELECT login_key FROM " + t + " WHERE locked_until_ms <= ? "
             "  ORDER BY last_failed_ms ASC "
-            "  LIMIT MAX(0, (SELECT COUNT(*) FROM login_attempts) - 1000));");
+            "  LIMIT MAX(0, (SELECT COUNT(*) FROM " + t + ") - 1000));");
         if (cap.is_success()) {
             auto stmt = std::move(cap.value());
             stmt.bind_int64(1, now_ms);
             stmt.step();
         }
     }
+    return lock_now;
+}
 
-    if (lock_now) {
+void SqliteAccountService::record_login_failure(const std::string& key, const std::string& username, std::int64_t now_ms) {
+    if (register_failed_attempt("login_attempts", key, now_ms)) {
         // Sin la contraseña intentada, nunca.
         write_audit_event("LOGIN_LOCKED",
             "Cuenta bloqueada por " + std::to_string(lockout_policy_.max_failures) + " intentos fallidos seguidos (" +
@@ -1660,12 +1653,110 @@ void SqliteAccountService::record_login_failure(const std::string& key, const st
     }
 }
 
-void SqliteAccountService::clear_login_failures(const std::string& key) {
-    auto prep = db_.prepare("DELETE FROM login_attempts WHERE login_key = ?;");
+void SqliteAccountService::clear_failed_attempts(const char* table, const std::string& key) {
+    auto prep = db_.prepare(std::string("DELETE FROM ") + table + " WHERE login_key = ?;");
     if (!prep.is_success()) return;
     auto stmt = std::move(prep.value());
     stmt.bind_text(1, key);
     stmt.step();
+}
+
+void SqliteAccountService::clear_login_failures(const std::string& key) {
+    clear_failed_attempts("login_attempts", key);
+}
+
+SqliteAccountService::PasswordCheck SqliteAccountService::check_password(const std::string& username, const std::string& raw_password) {
+    PasswordCheck check;
+    auto prep = db_.prepare(
+        "SELECT u.id, u.username, u.display_name, u.password_hash, u.role_id, r.name, u.is_active, u.email, (u.avatar_blob IS NOT NULL) "
+        "FROM users u "
+        "JOIN roles r ON u.role_id = r.id "
+        "WHERE u.username = ?;"
+    );
+    if (!prep.is_success()) {
+        check.error = prep.error_message();
+        return check;
+    }
+    auto stmt = std::move(prep.value());
+    stmt.bind_text(1, username);
+    auto step_res = stmt.step();
+    if (!step_res.is_success()) {
+        check.error = step_res.error_message();
+        return check;
+    }
+    check.query_ok = true;
+    if (!step_res.value()) {
+        // Usuario inexistente: se gasta el mismo tiempo que con uno real.
+        crypto::PasswordHasher::verify_password(raw_password, decoy_password_hash());
+        return check;
+    }
+    check.found = true;
+    check.id = stmt.get_text(0);
+    check.username = stmt.get_text(1);
+    check.display_name = stmt.get_text(2);
+    const std::string stored_hash = stmt.get_text(3);
+    check.role_id = stmt.get_text(4);
+    check.role_name = stmt.get_text(5);
+    check.is_active = stmt.get_int64(6) != 0;
+    check.email = stmt.get_text(7);
+    check.has_avatar = stmt.get_int64(8) != 0;
+    check.matches = crypto::PasswordHasher::verify_password(raw_password, stored_hash);
+    return check;
+}
+
+contracts::Result<AuthorizerInfo> SqliteAccountService::authorize_discount(const std::string& username, const std::string& password) {
+    using R = contracts::Result<AuthorizerInfo>;
+    if (!current_user_.has_value()) {
+        return R::fail(contracts::ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    }
+    if (username.empty() || password.empty()) {
+        return R::fail(contracts::ErrorCode::InvalidInput, "Escriba el usuario y la contraseña de quien autoriza");
+    }
+    const std::string cashier = current_user_->username;
+    const std::string key = login_key_for(username);
+    const std::int64_t now_ms = lockout_now_ms();
+    const std::string generic = "Usuario o contraseña incorrectos";
+    auto locked_message = [](std::int64_t remaining_ms) {
+        std::int64_t minutes = (remaining_ms + 59999) / 60000;
+        if (minutes < 1) minutes = 1;
+        return "Demasiados intentos para autorizar con esa cuenta. Espere " + std::to_string(minutes) +
+               (minutes == 1 ? " minuto." : " minutos.");
+    };
+
+    // Bloqueo propio de las autorizaciones: se responde sin mirar si la cuenta existe; no se cuenta ni se alarga.
+    const std::int64_t auth_remaining = lock_remaining_ms("authorization_attempts", key, now_ms);
+    if (auth_remaining > 0) {
+        return R::fail(contracts::ErrorCode::Forbidden, locked_message(auth_remaining));
+    }
+
+    const PasswordCheck check = check_password(username, password);
+    if (!check.query_ok) return R::fail(contracts::ErrorCode::StorageFailure, check.error);
+    // Una cuenta bloqueada para iniciar sesión tampoco autoriza (mismo mensaje genérico): el bloqueo no se salta por aquí.
+    const bool login_locked = login_lock_remaining_ms(key, now_ms) > 0;
+    if (!check.found || !check.matches || login_locked) {
+        write_audit_event("SALE_MANUAL_DISCOUNT_AUTH_FAILED",
+            "Autorización de descuento fallida; cajero: " + cashier + "; cuenta intentada: " + key);
+        if (register_failed_attempt("authorization_attempts", key, now_ms)) {
+            write_audit_event("SALE_MANUAL_DISCOUNT_AUTH_LOCKED",
+                "Autorización bloqueada " + std::to_string(lockout_policy_.lock_minutes) + " minutos tras " +
+                std::to_string(lockout_policy_.max_failures) + " fallos; cajero: " + cashier + "; cuenta intentada: " + key);
+            return R::fail(contracts::ErrorCode::Forbidden,
+                           locked_message(static_cast<std::int64_t>(lockout_policy_.lock_minutes) * 60000));
+        }
+        return R::fail(contracts::ErrorCode::Forbidden, generic);
+    }
+    if (!check.is_active) {
+        return R::fail(contracts::ErrorCode::Forbidden, "La cuenta de quien autoriza está desactivada");
+    }
+    auto perms = load_role_permissions(check.role_id);
+    if (!perms.is_success()) return R::fail(perms.error_code(), perms.error_message());
+    bool allowed = false;
+    for (const auto& perm : perms.value()) allowed = allowed || perm == "pos.manual_discount";
+    if (!allowed) {
+        return R::fail(contracts::ErrorCode::Forbidden, "Esa cuenta no puede autorizar descuentos");
+    }
+    clear_failed_attempts("authorization_attempts", key);
+    return R::ok(AuthorizerInfo{check.id, check.display_name.empty() ? check.username : check.display_name});
 }
 
 } // namespace app::services

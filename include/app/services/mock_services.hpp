@@ -128,6 +128,10 @@ public:
     contracts::Result<contracts::CartSummaryDto> update_item_notes(const std::string& line_id, const std::string& notes) override;
     contracts::Result<contracts::CartSummaryDto> remove_item(const std::string& line_id) override;
     contracts::OperationResult clear_cart() override;
+    // B21 (simulado): aplica o quita el descuento sin autorización.
+    contracts::Result<contracts::ManualDiscountPreviewDto> preview_manual_discount(contracts::ManualDiscountKind kind, std::int64_t value) override;
+    contracts::Result<contracts::CartSummaryDto> set_manual_discount(const contracts::ManualDiscountRequestDto& request) override;
+    contracts::Result<contracts::CartSummaryDto> clear_manual_discount() override;
 
 private:
     void recalculate();

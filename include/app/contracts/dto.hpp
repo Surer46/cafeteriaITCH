@@ -192,12 +192,41 @@ struct CartItemDto {
     std::string promotion_name;  // promoción aplicada; vacío si ninguna
 };
 
+// B21: descuento manual de la cuenta, por monto (centavos) o porcentaje (centésimas de punto: 1 = 0.01 %).
+enum class ManualDiscountKind { Amount, Percent };
+
+// Solicitud de descuento manual. Si la sesión no tiene pos.manual_discount, hacen falta las credenciales de una cuenta
+// que lo tenga (la contraseña solo se verifica; no se guarda ni se registra).
+struct ManualDiscountRequestDto {
+    ManualDiscountKind kind{ManualDiscountKind::Amount};
+    std::int64_t value{0};
+    std::string reason;                // 3 a 200 caracteres
+    std::string authorizer_username;
+    std::string authorizer_password;
+};
+
+// Lo que descontaría una solicitud sobre el carrito actual, sin aplicar nada.
+struct ManualDiscountPreviewDto {
+    Money net_before{Money::zero()};   // neto de productos con promociones
+    Money amount{Money::zero()};
+    Money net_after{Money::zero()};
+};
+
 struct CartSummaryDto {
     std::vector<CartItemDto> items;
     std::int64_t total_items{0};
     Money subtotal{Money::zero()};
-    Money discount{Money::zero()};
-    Money total{Money::zero()};
+    Money discount{Money::zero()};     // descuento de promociones (suma de line_discount)
+    Money total{Money::zero()};        // neto: subtotal - discount - manual_discount
+    // B21: descuento manual aplicado a la cuenta (has_manual_discount falso = no hay).
+    bool has_manual_discount{false};
+    ManualDiscountKind manual_discount_kind{ManualDiscountKind::Amount};
+    std::int64_t manual_discount_value{0};
+    Money manual_discount{Money::zero()};          // importe que se resta (0 si el monto fijo supera el neto)
+    std::string manual_discount_reason;
+    std::string manual_discount_authorized_by;     // nombre de quien lo autorizó
+    // Aviso visible: se quitó solo porque cambió el pedido, o el monto fijo ya no cabe. Vacío si no hay nada que avisar.
+    std::string manual_discount_notice;
 };
 
 struct RoleDto {

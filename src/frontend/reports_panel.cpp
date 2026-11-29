@@ -546,12 +546,21 @@ void ReportsPanel::refresh_report() {
             const auto& dto = res.value();
             show_mismatch(dto.totals.payments_mismatch_cents);
             if (!dto.rows.empty()) {
-                setup_columns(
-                    {"Fecha", "Ventas", "Bruto", "Descuento", "Neto", "Efectivo", "Tarjeta", "Transferencia"},
-                    {2, 1, 2, 2, 2, 2, 2, 2}
-                );
+                // B21: «Autorizado» solo si el rango tiene descuentos manuales.
+                const bool show_manual = dto.totals.manual_discount.cents() > 0;
+                std::vector<std::string> headers{"Fecha", "Ventas", "Bruto", "Descuento", "Neto", "Efectivo", "Tarjeta", "Transferencia"};
+                std::vector<int> weights{2, 1, 2, 2, 2, 2, 2, 2};
+                if (show_manual) {
+                    headers.insert(headers.begin() + 4, "Autorizado");
+                    weights.insert(weights.begin() + 4, 2);
+                }
+                setup_columns(headers, weights);
+                auto with_manual = [show_manual](std::vector<std::string> cells, const contracts::Money& manual) {
+                    if (show_manual) cells.insert(cells.begin() + 4, manual.to_string());
+                    return cells;
+                };
                 for (const auto& r : dto.rows) {
-                    append_row({
+                    append_row(with_manual({
                         r.date,
                         std::to_string(r.sales_count),
                         r.gross.to_string(),
@@ -560,9 +569,9 @@ void ReportsPanel::refresh_report() {
                         r.cash.to_string(),
                         r.card.to_string(),
                         r.transfer.to_string()
-                    });
+                    }, r.manual_discount));
                 }
-                append_row({
+                append_row(with_manual({
                     "Total",
                     std::to_string(dto.totals.sales_count),
                     dto.totals.gross.to_string(),
@@ -571,7 +580,7 @@ void ReportsPanel::refresh_report() {
                     dto.totals.cash.to_string(),
                     dto.totals.card.to_string(),
                     dto.totals.transfer.to_string()
-                }, true);
+                }, dto.totals.manual_discount), true);
             }
             finish_empty_or_table(!dto.rows.empty());
             break;
@@ -587,23 +596,34 @@ void ReportsPanel::refresh_report() {
             const auto& dto = res.value();
             show_mismatch(dto.totals.payments_mismatch_cents);
             if (!dto.rows.empty()) {
-                setup_columns({"Producto", "Piezas", "Bruto", "Descuento", "Neto"}, {4, 1, 2, 2, 2});
+                const bool show_manual = dto.totals.manual_discount.cents() > 0;
+                std::vector<std::string> headers{"Producto", "Piezas", "Bruto", "Descuento", "Neto"};
+                std::vector<int> weights{4, 1, 2, 2, 2};
+                if (show_manual) {
+                    headers.insert(headers.begin() + 4, "Autorizado");
+                    weights.insert(weights.begin() + 4, 2);
+                }
+                setup_columns(headers, weights);
+                auto with_manual = [show_manual](std::vector<std::string> cells, const contracts::Money& manual) {
+                    if (show_manual) cells.insert(cells.begin() + 4, manual.to_string());
+                    return cells;
+                };
                 for (const auto& r : dto.rows) {
-                    append_row({
+                    append_row(with_manual({
                         r.product_name,
                         std::to_string(r.pieces),
                         r.gross.to_string(),
                         r.discount.to_string(),
                         r.net.to_string()
-                    });
+                    }, r.manual_discount));
                 }
-                append_row({
+                append_row(with_manual({
                     "Total",
                     std::to_string(dto.totals.pieces),
                     dto.totals.gross.to_string(),
                     dto.totals.discount.to_string(),
                     dto.totals.net.to_string()
-                }, true);
+                }, dto.totals.manual_discount), true);
             }
             finish_empty_or_table(!dto.rows.empty());
             break;
@@ -647,23 +667,34 @@ void ReportsPanel::refresh_report() {
             const auto& dto = res.value();
             show_mismatch(dto.totals.payments_mismatch_cents);
             if (!dto.rows.empty()) {
-                setup_columns({"Cajero", "Ventas", "Bruto", "Descuento", "Neto"}, {4, 1, 2, 2, 2});
+                const bool show_manual = dto.totals.manual_discount.cents() > 0;
+                std::vector<std::string> headers{"Cajero", "Ventas", "Bruto", "Descuento", "Neto"};
+                std::vector<int> weights{4, 1, 2, 2, 2};
+                if (show_manual) {
+                    headers.insert(headers.begin() + 4, "Autorizado");
+                    weights.insert(weights.begin() + 4, 2);
+                }
+                setup_columns(headers, weights);
+                auto with_manual = [show_manual](std::vector<std::string> cells, const contracts::Money& manual) {
+                    if (show_manual) cells.insert(cells.begin() + 4, manual.to_string());
+                    return cells;
+                };
                 for (const auto& r : dto.rows) {
-                    append_row({
+                    append_row(with_manual({
                         r.cashier_name,
                         std::to_string(r.sales_count),
                         r.gross.to_string(),
                         r.discount.to_string(),
                         r.net.to_string()
-                    });
+                    }, r.manual_discount));
                 }
-                append_row({
+                append_row(with_manual({
                     "Total",
                     std::to_string(dto.totals.sales_count),
                     dto.totals.gross.to_string(),
                     dto.totals.discount.to_string(),
                     dto.totals.net.to_string()
-                }, true);
+                }, dto.totals.manual_discount), true);
             }
             finish_empty_or_table(!dto.rows.empty());
             break;

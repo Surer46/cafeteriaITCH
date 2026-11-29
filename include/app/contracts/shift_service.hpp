@@ -40,6 +40,7 @@ struct ShiftCloseoutDto {
     std::int64_t sales_count{0};
     Money gross_sales{Money::zero()};
     Money discount_total{Money::zero()};
+    Money manual_discount_total{Money::zero()};   // B21: parte autorizada a mano, incluida en discount_total
     Money net_sales{Money::zero()};
     Money cash_sales{Money::zero()};
     Money card_sales{Money::zero()};

@@ -1,6 +1,7 @@
 #include "src/frontend/pos_panel.hpp"
 #include "src/frontend/checkout_dialog.hpp"
 #include "src/frontend/checkout_flow.hpp"
+#include "src/frontend/manual_discount_dialog.hpp"
 #include "src/frontend/cart_summary_card.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include "src/frontend/ticket_history_dialog.hpp"
@@ -761,6 +762,7 @@ void PosPanel::on_more_actions(wxCommandEvent&) {
     wxMenu menu;
     menu.Append(1001, wxT("Historial y reimpresión de tickets..."));
     menu.Append(1002, wxT("Cancelar pedido actual"));
+    menu.Append(1003, wxString::FromUTF8("Descuento..."));   // B21: descuento manual de la cuenta
 
     menu.Bind(wxEVT_MENU, [this](wxCommandEvent& e) {
         if (e.GetId() == 1001) {
@@ -769,10 +771,29 @@ void PosPanel::on_more_actions(wxCommandEvent&) {
         } else if (e.GetId() == 1002) {
             wxCommandEvent dummy;
             on_cancel_order(dummy);
+        } else if (e.GetId() == 1003) {
+            on_manual_discount();
         }
     });
 
     PopupMenu(&menu);
+}
+
+void PosPanel::on_manual_discount() {
+    if (!services_.cart_service) return;
+    if (current_cart_items_.empty()) {
+        wxMessageBox(wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), wxString::FromUTF8("Descuento"),
+                     wxOK | wxICON_INFORMATION, this);
+        return;
+    }
+    {
+        ManualDiscountDialog dlg(this, services_.cart_service);
+        dlg.ShowModal();
+    }
+    if (destroying_) return;
+    active_idempotency_key_.clear();
+    refresh_cart();
+    focus_search();
 }
 
 void PosPanel::update_shift_display() {
@@ -1197,8 +1218,8 @@ void PosPanel::run_checkout_with_method(std::optional<contracts::PaymentMethod> 
     }, initial_method);
     if (outcome == CheckoutOutcome::NoShift) {
         update_shift_display();
-    } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict) {
-        refresh_cart();
+    } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict || outcome == CheckoutOutcome::Failed) {
+        refresh_cart();   // B21: un rechazo puede haber quitado el descuento autorizado
     }
     focus_search();
 }

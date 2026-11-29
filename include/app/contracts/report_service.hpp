@@ -17,6 +17,7 @@ struct DailySalesReportDto {
     Money total_amount{Money::zero()};
     Money gross_amount{Money::zero()};
     Money discount_amount{Money::zero()};
+    Money manual_discount_amount{Money::zero()};   // B21: parte autorizada a mano, incluida en discount_amount
     Money cash_amount{Money::zero()};
     Money card_amount{Money::zero()};
     Money transfer_amount{Money::zero()};
@@ -42,6 +43,7 @@ struct SalesTotalsDto {
     std::int64_t pieces{0};   // solo se llena en el reporte por producto
     Money gross{Money::zero()};
     Money discount{Money::zero()};
+    Money manual_discount{Money::zero()};   // B21: incluida en discount
     Money net{Money::zero()};
     Money cash{Money::zero()};
     Money card{Money::zero()};
@@ -59,6 +61,7 @@ struct SalesByDayRowDto {
     std::int64_t sales_count{0};
     Money gross{Money::zero()};
     Money discount{Money::zero()};
+    Money manual_discount{Money::zero()};   // B21: incluida en discount
     Money net{Money::zero()};
     Money cash{Money::zero()};
     Money card{Money::zero()};
@@ -75,6 +78,7 @@ struct SalesByProductRowDto {
     std::int64_t pieces{0};            // B18: vendidas MENOS reembolsadas
     Money gross{Money::zero()};
     Money discount{Money::zero()};
+    Money manual_discount{Money::zero()};   // B21: incluida en discount
     Money net{Money::zero()};
     std::int64_t pieces_refunded{0};   // B18
     Money refunds{Money::zero()};      // B18: importe reembolsado de este producto
@@ -96,6 +100,7 @@ struct SalesByCashierRowDto {
     std::int64_t sales_count{0};
     Money gross{Money::zero()};
     Money discount{Money::zero()};
+    Money manual_discount{Money::zero()};   // B21: incluida en discount
     Money net{Money::zero()};
     Money card_surcharges{Money::zero()};   // B18
     Money refunds{Money::zero()};           // B18

@@ -1,6 +1,7 @@
 #include "src/frontend/visual_catalog_panel.hpp"
 #include "src/frontend/cart_summary_card.hpp"
 #include "src/frontend/checkout_flow.hpp"
+#include "src/frontend/manual_discount_dialog.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <wx/dcmemory.h>
 #include <wx/image.h>
@@ -202,11 +203,19 @@ void VisualCatalogPanel::setup_ui() {
     btn_next_ = new wxButton(this, wxID_ANY, wxT("Siguiente"));
     Theme::style_button_secondary(btn_next_, ctrl_h);
     Theme::ensure_button_min_size(btn_next_, touch ? 120 : 100, ctrl_h);
+    // B21: «Descuento» va en la fila de paginación para no quitar altura a las líneas del carrito.
+    btn_discount_ = new wxButton(this, wxID_ANY, wxT("Descuento"));
+    Theme::style_button_secondary(btn_discount_, ctrl_h);
+    Theme::ensure_button_min_size(btn_discount_, touch ? 110 : 96, ctrl_h);
+    btn_discount_->SetToolTip(wxString::FromUTF8("Descuento manual a la cuenta, con motivo"));
     nav->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL);
+    nav->AddStretchSpacer(1);
+    nav->Add(btn_discount_, 0, wxALIGN_CENTER_VERTICAL);
     nav->AddStretchSpacer(1);
     nav->Add(lbl_page_, 0, wxALIGN_CENTER_VERTICAL);
     nav->AddStretchSpacer(1);
     nav->Add(btn_next_, 0, wxALIGN_CENTER_VERTICAL);
+    nav_row_ = nav;
     left->Add(nav, 0, wxEXPAND | wxTOP, FromDIP(8));
     left->SetMinSize(FromDIP(wxSize(300, -1)));
 
@@ -243,6 +252,9 @@ void VisualCatalogPanel::setup_ui() {
     grid_host_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
         e.Skip();
         if (!destroying_) on_grid_size();
+    });
+    btn_discount_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+        if (!destroying_) on_manual_discount();
     });
     btn_prev_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         if (destroying_ || page_size_ == 0) return;
@@ -811,10 +823,28 @@ void VisualCatalogPanel::on_checkout(std::optional<contracts::PaymentMethod> ini
     if (destroying_) return;
     if (outcome == CheckoutOutcome::NoShift) {
         summary_->update_shift(services_);
-    } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict) {
-        refresh_cart();
+    } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict || outcome == CheckoutOutcome::Failed) {
+        refresh_cart();   // B21: un rechazo puede haber quitado el descuento autorizado
         reload_page();   // las existencias cambiaron con la venta
     }
+    focus_search();
+}
+
+void VisualCatalogPanel::on_manual_discount() {
+    if (!services_.cart_service) return;
+    auto cart = services_.cart_service->get_cart();
+    if (!cart.is_success() || cart.value().items.empty()) {
+        wxMessageBox(wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), wxString::FromUTF8("Descuento"),
+                     wxOK | wxICON_INFORMATION, this);
+        return;
+    }
+    {
+        ManualDiscountDialog dlg(this, services_.cart_service);
+        dlg.ShowModal();
+    }
+    if (destroying_) return;
+    idempotency_key_.clear();
+    refresh_cart();
     focus_search();
 }
 

@@ -123,6 +123,14 @@ add_test(NAME QuantityParseTest COMMAND test_b20 quantity)
 add_test(NAME ImportTest COMMAND test_b20 import)
 set_tests_properties(CsvReaderTest QuantityParseTest ImportTest PROPERTIES TIMEOUT 300)
 
+add_executable(test_b21 test_b21.cpp)
+target_link_libraries(test_b21 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+target_compile_definitions(test_b21 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME ManualDiscountDomainTest COMMAND test_b21 domain)
+add_test(NAME ManualDiscountAuthTest COMMAND test_b21 auth)
+add_test(NAME ManualDiscountSaleTest COMMAND test_b21 sale)
+set_tests_properties(ManualDiscountDomainTest ManualDiscountAuthTest ManualDiscountSaleTest PROPERTIES TIMEOUT 300)
+
 # Test T20: configuración del cajón de dinero, permiso cash.open_drawer y validación/bitácora en servicio
 add_executable(test_t20_drawer_service test_t20_drawer_service.cpp)
 target_link_libraries(test_t20_drawer_service PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)

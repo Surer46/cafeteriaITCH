@@ -1,6 +1,7 @@
 #include "app/services/sqlite_sale_service.hpp"
 #include "app/services/sqlite_payment_settings_service.hpp"
 #include "app/domain/card_surcharge.hpp"
+#include "app/domain/manual_discount.hpp"
 #include "app/services/identifiers.hpp"
 #include "app/services/stock_ledger.hpp"
 #include "app/services/operating_context.hpp"
@@ -344,7 +345,8 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         std::int64_t subtotal_cents;
         std::string notes;
         bool is_combo{false};
-        std::int64_t discount_cents{0};
+        std::int64_t discount_cents{0};          // total de la línea (promoción + parte del manual)
+        std::int64_t manual_cents{0};            // B21: parte del descuento manual incluida
         std::string promotion_id, promotion_name, promotion_kind, promotion_params;
     };
     std::vector<ItemToConfirm> items;
@@ -482,6 +484,92 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         }
     }
     const std::int64_t gross_total_cents = calculated_total_cents;
+    const std::int64_t promo_discount_cents = discount_total_cents;
+
+    // 7c. B21: descuento manual del carrito, después de promociones y sobre el neto de productos.
+    struct ManualDiscount {
+        std::int64_t cents{0};
+        std::int64_t value{0};
+        std::string kind, reason, applied_by, authorized_by, authorized_name;
+    } manual;
+    {
+        std::int64_t base_net = 0;
+        auto prep_m = db_.prepare("SELECT manual_kind, manual_value, manual_reason, manual_applied_by, manual_authorized_by, "
+                                  "manual_authorized_name, manual_base_net_cents FROM carts WHERE id = ?;");
+        if (!prep_m.is_success()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(prep_m.error_code(), prep_m.error_message());
+        }
+        {
+            auto stmt_m = std::move(prep_m.value());
+            stmt_m.bind_text(1, cart_id);
+            auto step_m = stmt_m.step();
+            if (!step_m.is_success()) {
+                db_.execute("ROLLBACK;");
+                return contracts::Result<contracts::SaleConfirmationDto>::fail(step_m.error_code(), step_m.error_message());
+            }
+            if (step_m.value()) {
+                manual.kind = stmt_m.get_text(0);
+                manual.value = stmt_m.get_int64(1);
+                manual.reason = stmt_m.get_text(2);
+                manual.applied_by = stmt_m.get_text(3);
+                manual.authorized_by = stmt_m.get_text(4);
+                manual.authorized_name = stmt_m.get_text(5);
+                base_net = stmt_m.get_int64(6);
+            }
+        }
+        if (!manual.kind.empty()) {
+            const std::int64_t promo_net = gross_total_cents - promo_discount_cents;
+            if (manual.applied_by != manual.authorized_by && promo_net > base_net) {
+                // El pedido cambió después de que otra cuenta lo autorizó: se quita (fuera de esta transacción) y no se cobra.
+                db_.execute("ROLLBACK;");
+                const std::string notice = "El descuento autorizado se quitó porque cambió el pedido. Vuelve a aplicarlo.";
+                auto reset = db_.prepare("UPDATE carts SET manual_kind = '', manual_value = 0, manual_reason = '', manual_applied_by = '', "
+                                         "manual_authorized_by = '', manual_authorized_name = '', manual_base_net_cents = 0, manual_notice = ? "
+                                         "WHERE id = ?;");
+                if (reset.is_success()) {
+                    auto stmt_r = std::move(reset.value());
+                    stmt_r.bind_text(1, notice);
+                    stmt_r.bind_text(2, cart_id);
+                    stmt_r.step();
+                    account_service_->record_audit_event("SALE_MANUAL_DISCOUNT_REMOVED",
+                        "Descuento manual quitado antes de cobrar (cambió el pedido); lo había autorizado: " + manual.authorized_name);
+                }
+                return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::InvalidState, notice);
+            }
+            // Quien autorizó debe seguir activo y con permiso en el momento de cobrar.
+            bool still_allowed = false;
+            auto prep_a = db_.prepare("SELECT 1 FROM users u JOIN role_permissions rp ON rp.role_id = u.role_id "
+                                      "WHERE u.id = ? AND u.is_active = 1 AND rp.permission_id = 'pos.manual_discount';");
+            if (prep_a.is_success()) {
+                auto stmt_a = std::move(prep_a.value());
+                stmt_a.bind_text(1, manual.authorized_by);
+                auto step_a = stmt_a.step();
+                still_allowed = step_a.is_success() && step_a.value();
+            }
+            if (!still_allowed) {
+                db_.execute("ROLLBACK;");
+                return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::InvalidState,
+                    "Quien autorizó el descuento ya no puede hacerlo. Quítalo y vuelve a aplicarlo.");
+            }
+            manual.cents = manual.kind == "PERCENT" ? domain::manual_percent_amount(promo_net, manual.value) : manual.value;
+            if (manual.cents > promo_net) {
+                db_.execute("ROLLBACK;");
+                return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::InvalidState,
+                    "El descuento autorizado (" + contracts::Money::from_cents(manual.cents).to_string() + ") es mayor que el total (" +
+                    contracts::Money::from_cents(promo_net).to_string() + "). Quítalo o aplica otro.");
+            }
+            std::vector<std::int64_t> line_nets;
+            line_nets.reserve(items.size());
+            for (const auto& it : items) line_nets.push_back(it.subtotal_cents - it.discount_cents);
+            const auto shares = domain::distribute_discount(line_nets, manual.cents);
+            for (std::size_t i = 0; i < items.size(); ++i) {
+                items[i].manual_cents = shares[i];
+                items[i].discount_cents += shares[i];
+            }
+            discount_total_cents += manual.cents;
+        }
+    }
     calculated_total_cents = gross_total_cents - discount_total_cents;
     {
         auto prep_prev = db_.prepare("SELECT last_preview_total_cents FROM carts WHERE id = ?;");
@@ -636,7 +724,8 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     // 9a. B18: cargo extra por pago con tarjeta, con la configuración vigente en este momento (la instantánea queda en la venta).
     contracts::Money charged = total;
     std::int64_t surcharge_cents = 0, surcharge_bp = 0, surcharge_fixed = 0;
-    if (payment_method == contracts::PaymentMethod::Tarjeta) {
+    // B21: si el neto queda en $0.00 no hay nada que cobrar con tarjeta: sin cargo.
+    if (payment_method == contracts::PaymentMethod::Tarjeta && total.cents() > 0) {
         const auto cfg = read_card_surcharge_config(db_);
         surcharge_bp = cfg.percent_hundredths;
         surcharge_fixed = cfg.fixed.cents();
@@ -680,8 +769,10 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     {
         auto prep_sale = db_.prepare(
             "INSERT INTO sales (id, folio, shift_id, user_id, total_cents, idempotency_key, created_at, cashier_name, created_at_utc, discount_cents, "
-            "card_surcharge_cents, card_surcharge_bp, card_surcharge_fixed_cents) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "card_surcharge_cents, card_surcharge_bp, card_surcharge_fixed_cents, manual_discount_cents, manual_discount_kind, "
+            "manual_discount_value, manual_discount_reason, manual_discount_applied_by, manual_discount_authorized_by, "
+            "manual_discount_authorized_name) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_sale.is_success()) {
             db_.execute("ROLLBACK;");
@@ -705,6 +796,13 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         stmt_s.bind_int64(11, surcharge_cents);
         stmt_s.bind_int64(12, payment_method == contracts::PaymentMethod::Tarjeta ? surcharge_bp : 0);
         stmt_s.bind_int64(13, payment_method == contracts::PaymentMethod::Tarjeta ? surcharge_fixed : 0);
+        stmt_s.bind_int64(14, manual.cents);
+        stmt_s.bind_text(15, manual.cents > 0 ? manual.kind : std::string());
+        stmt_s.bind_int64(16, manual.cents > 0 ? manual.value : 0);
+        stmt_s.bind_text(17, manual.cents > 0 ? manual.reason : std::string());
+        stmt_s.bind_text(18, manual.cents > 0 ? manual.applied_by : std::string());
+        stmt_s.bind_text(19, manual.cents > 0 ? manual.authorized_by : std::string());
+        stmt_s.bind_text(20, manual.cents > 0 ? manual.authorized_name : std::string());
 
         auto step = stmt_s.step();
         if (!step.is_success()) {
@@ -718,8 +816,8 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         std::string item_id = generate_id("sitem");
         auto prep_item = db_.prepare(
             "INSERT INTO sale_items (id, sale_id, product_id, product_name, quantity, unit_price_cents, subtotal_cents, notes, "
-            "discount_cents, promotion_id, promotion_name, promotion_kind, promotion_params) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "discount_cents, promotion_id, promotion_name, promotion_kind, promotion_params, manual_discount_cents) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_item.is_success()) {
             db_.execute("ROLLBACK;");
@@ -739,6 +837,7 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         stmt_it.bind_text(11, it.promotion_name);
         stmt_it.bind_text(12, it.promotion_kind);
         stmt_it.bind_text(13, it.promotion_params);
+        stmt_it.bind_int64(14, it.manual_cents);
 
         auto step = stmt_it.step();
         if (!step.is_success()) {
@@ -852,6 +951,31 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
             db_.execute("ROLLBACK;");
             return contracts::Result<contracts::SaleConfirmationDto>::fail(step.error_code(), step.error_message());
         }
+        auto prep_md = db_.prepare("UPDATE carts SET manual_kind = '', manual_value = 0, manual_reason = '', manual_applied_by = '', "
+                                   "manual_authorized_by = '', manual_authorized_name = '', manual_base_net_cents = 0, manual_notice = '' "
+                                   "WHERE id = ?;");
+        if (!prep_md.is_success()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(prep_md.error_code(), prep_md.error_message());
+        }
+        auto stmt_md = std::move(prep_md.value());
+        stmt_md.bind_text(1, cart_id);
+        auto step_md = stmt_md.step();
+        if (!step_md.is_success()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(step_md.error_code(), step_md.error_message());
+        }
+    }
+
+    // B21: bitácora del descuento manual, dentro de la transacción de la venta.
+    if (manual.cents > 0) {
+        auto audit_md = account_service_->record_audit_event("SALE_MANUAL_DISCOUNT",
+            "Venta " + folio + ": descuento autorizado de " + contracts::Money::from_cents(manual.cents).to_string() +
+            "; cajero: " + cashier_name + "; autorizó: " + manual.authorized_name + "; motivo: " + manual.reason);
+        if (!audit_md.is_success()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(audit_md.error_code(), audit_md.error_message());
+        }
     }
 
     // 10.7 Registrar auditoría (sin secretos) dentro de la misma transacción
@@ -859,15 +983,15 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         std::string audit_id = generate_id("audit");
         std::string details = "Venta confirmada folio " + folio + " por " + charged.to_string() + " [" + contracts::to_string(payment_method) + "]";
         if (surcharge_cents > 0) details += " con cargo por tarjeta de " + contracts::Money::from_cents(surcharge_cents).to_string();
-        if (discount_total_cents > 0) {
-            // El descuento total y las promociones aplicadas, por nombre (sin repetir).
+        if (promo_discount_cents > 0) {
+            // El descuento de promociones y las promociones aplicadas, por nombre (sin repetir).
             std::vector<std::string> promo_names;
             for (const auto& it : items) {
-                if (it.discount_cents > 0 && std::find(promo_names.begin(), promo_names.end(), it.promotion_name) == promo_names.end()) {
+                if (it.discount_cents - it.manual_cents > 0 && std::find(promo_names.begin(), promo_names.end(), it.promotion_name) == promo_names.end()) {
                     promo_names.push_back(it.promotion_name);
                 }
             }
-            details += " con descuento de " + contracts::Money::from_cents(discount_total_cents).to_string() + " (";
+            details += " con descuento de " + contracts::Money::from_cents(promo_discount_cents).to_string() + " (";
             for (std::size_t pi = 0; pi < promo_names.size(); ++pi) details += (pi ? ", " : "") + promo_names[pi];
             details += ")";
         }
@@ -1006,7 +1130,7 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         "    WHEN s.cashier_name IS NOT NULL AND LENGTH(s.cashier_name) > 0 THEN s.cashier_name "
         "    WHEN s.user_id IS NOT NULL AND LENGTH(s.user_id) > 0 THEN ('Nombre histórico no disponible (' || s.user_id || ')') "
         "    ELSE 'Nombre histórico no disponible' "
-        "END, s.discount_cents, s.card_surcharge_cents "
+        "END, s.discount_cents, s.card_surcharge_cents, s.manual_discount_cents, s.manual_discount_reason "
         "FROM sales s "
         "LEFT JOIN payment_records p ON s.id = p.sale_id "
         "WHERE s.folio = ? LIMIT 1;";
@@ -1047,12 +1171,14 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
     ticket.total = ticket.products_total + ticket.card_surcharge;   // B18: lo cobrado
     ticket.discount = contracts::Money(stmt_s.get_int64(8));
     ticket.subtotal = ticket.products_total + ticket.discount;
+    ticket.manual_discount = contracts::Money(stmt_s.get_int64(10));
+    ticket.manual_discount_reason = stmt_s.get_text(11);
     ticket.cash_received = stmt_s.is_null(5) ? ticket.total : contracts::Money(stmt_s.get_int64(5));
     ticket.change = stmt_s.is_null(6) ? contracts::Money::zero() : contracts::Money(stmt_s.get_int64(6));
 
     // Consultar líneas inmutables de la venta
     const char* sql_items =
-        "SELECT product_name, quantity, unit_price_cents, subtotal_cents, notes, discount_cents, promotion_name "
+        "SELECT product_name, quantity, unit_price_cents, subtotal_cents, notes, discount_cents, promotion_name, manual_discount_cents "
         "FROM sale_items WHERE sale_id = ? ORDER BY rowid ASC;";
 
     auto prep_it = db_.prepare(sql_items);
@@ -1075,7 +1201,8 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         it.unit_price = contracts::Money(stmt_it.get_int64(2));
         it.subtotal = contracts::Money(stmt_it.get_int64(3));
         it.notes = stmt_it.get_text(4);
-        it.discount = contracts::Money(stmt_it.get_int64(5));
+        // En el ticket, el descuento de la línea es solo el de promoción; el autorizado va aparte.
+        it.discount = contracts::Money(stmt_it.get_int64(5) - stmt_it.get_int64(7));
         it.promotion_name = stmt_it.get_text(6);
         ticket.items.push_back(std::move(it));
     }
@@ -1183,13 +1310,16 @@ contracts::Result<contracts::CheckoutPreviewDto> SqliteSaleService::preview_chec
     dto.payment_method = payment_method;
     dto.products_total = cart.value().total;
     dto.discount = cart.value().discount;
+    dto.manual_discount = cart.value().manual_discount;
     dto.charged_total = dto.products_total;
     if (payment_method == contracts::PaymentMethod::Tarjeta) {
         const auto cfg = read_card_surcharge_config(db_);
         dto.percent_hundredths = cfg.percent_hundredths;
         dto.fixed = cfg.fixed;
         std::int64_t surcharge = 0, charged = 0;
-        if (!domain::card_surcharge_cents(dto.products_total.cents(), cfg.percent_hundredths, cfg.fixed.cents(), surcharge) ||
+        // B21: con un total de $0.00 no hay cargo por tarjeta.
+        if ((dto.products_total.cents() > 0 &&
+             !domain::card_surcharge_cents(dto.products_total.cents(), cfg.percent_hundredths, cfg.fixed.cents(), surcharge)) ||
             !safe_add(dto.products_total.cents(), surcharge, charged)) {
             return R::fail(contracts::ErrorCode::InvalidInput, "Desbordamiento numérico al calcular el cargo por pago con tarjeta");
         }

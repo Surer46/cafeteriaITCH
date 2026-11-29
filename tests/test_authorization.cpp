@@ -218,6 +218,11 @@ int main() {
     add("cart.update_item_notes", Kind::Permission, [&] { return out(cart->update_item_notes(kFake, "nota")); });
     add("cart.remove_item", Kind::Permission, [&] { return out(cart->remove_item(kFake)); });
     add("cart.clear_cart", Kind::Permission, [&] { return out(cart->clear_cart()); });
+    add("cart.preview_manual_discount", Kind::Permission, [&] { return out(cart->preview_manual_discount(ManualDiscountKind::Amount, 100)); });
+    add("cart.set_manual_discount", Kind::Permission, [&] {
+        return out(cart->set_manual_discount(ManualDiscountRequestDto{ManualDiscountKind::Amount, 100, "prueba B21", "", ""}));
+    });
+    add("cart.clear_manual_discount", Kind::Permission, [&] { return out(cart->clear_manual_discount()); });
 
     // --- Venta ---
     add("sale.confirm_sale", Kind::Permission, [&] { return out(sale->confirm_sale(PaymentMethod::Efectivo, Money(1000), "clave-b8")); });

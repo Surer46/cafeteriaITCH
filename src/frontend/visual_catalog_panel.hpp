@@ -64,6 +64,7 @@ private:
     void refresh_cart();
     void on_checkout(std::optional<contracts::PaymentMethod> initial_method = std::nullopt);
     void on_cancel_order();
+    void on_manual_discount();
     void on_line_minus(const contracts::CartItemDto& item);
     void on_line_plus(const contracts::CartItemDto& item);
     void on_line_remove(const contracts::CartItemDto& item);
@@ -114,6 +115,8 @@ private:
     std::vector<CardSlot> slots_;
     wxButton* btn_prev_{nullptr};
     wxButton* btn_next_{nullptr};
+    wxButton* btn_discount_{nullptr};
+    wxBoxSizer* nav_row_{nullptr};
     wxStaticText* lbl_page_{nullptr};
     CartSummaryCard* summary_{nullptr};
 

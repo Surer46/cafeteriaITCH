@@ -79,11 +79,13 @@ add_library(app_domain STATIC
     src/domain/stock_valuation.cpp
     src/domain/quantity_format.cpp
     src/domain/csv_reader.cpp
+    src/domain/manual_discount.cpp
     include/app/domain/unit_converter.hpp
     include/app/domain/clock.hpp
     include/app/domain/stock_valuation.hpp
     include/app/domain/quantity_format.hpp
     include/app/domain/csv_reader.hpp
+    include/app/domain/manual_discount.hpp
 )
 target_include_directories(app_domain PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -164,6 +166,7 @@ add_library(app_services STATIC
     include/app/services/import_parsing.hpp
     include/app/services/sqlite_import_service.hpp
     include/app/services/safety_backup.hpp
+    include/app/services/authorization.hpp
     include/app/services/catalog_writes.hpp
     include/app/contracts/import_service.hpp
     include/app/services/sqlite_catalog_service.hpp
@@ -277,6 +280,8 @@ if(wxWidgets_FOUND)
         src/frontend/visual_catalog_panel.hpp
         src/frontend/shopping_list_action.cpp
         src/frontend/backoffice_import_panel.cpp
+        src/frontend/manual_discount_dialog.cpp
+        src/frontend/manual_discount_dialog.hpp
         src/frontend/backoffice_import_panel.hpp
         src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp

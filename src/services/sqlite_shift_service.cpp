@@ -295,6 +295,7 @@ std::string SqliteShiftService::live_totals(const std::string& shift_id, ShiftCl
     out.sales_count = t.sales_count;
     out.net_sales = Money::from_cents(t.net);
     out.discount_total = Money::from_cents(t.discount);
+    out.manual_discount_total = Money::from_cents(t.manual_discount);
     out.gross_sales = Money::from_cents(t.gross);
     out.cash_sales = Money::from_cents(t.cash_sales);
     out.card_sales = Money::from_cents(t.card_sales);
@@ -314,7 +315,7 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
     bool saved = false;
     std::int64_t snap_count = 0, snap_gross = 0, snap_disc = 0, snap_cash = 0, snap_card = 0, snap_tr = 0, snap_in = 0, snap_out = 0;
     std::int64_t final_cash = 0, expected_saved = 0, diff_saved = 0;
-    std::int64_t snap_cash_ref = 0, snap_card_ref = 0, snap_tr_ref = 0, snap_surcharge = 0;
+    std::int64_t snap_cash_ref = 0, snap_card_ref = 0, snap_tr_ref = 0, snap_surcharge = 0, snap_manual = 0;
     bool has_final = false;
     {
         auto prep = db_.prepare(
@@ -322,7 +323,8 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
             "s.closed_by_user_id, cu.display_name, s.closeout_saved, s.snap_sales_count, s.snap_gross_cents, s.snap_discount_cents, "
             "s.snap_cash_sales_cents, s.snap_card_sales_cents, s.snap_transfer_sales_cents, s.snap_inflow_cents, s.snap_outflow_cents, "
             "s.final_cash_cents, s.expected_cash_cents, s.difference_cents, s.difference_reason, "
-            "s.snap_cash_refunds_cents, s.snap_card_refunds_cents, s.snap_transfer_refunds_cents, s.snap_card_surcharge_cents "
+            "s.snap_cash_refunds_cents, s.snap_card_refunds_cents, s.snap_transfer_refunds_cents, s.snap_card_surcharge_cents, "
+            "s.snap_manual_discount_cents "
             "FROM shifts s JOIN cash_registers r ON r.id = s.register_id JOIN users u ON u.id = s.cashier_user_id "
             "LEFT JOIN users cu ON cu.id = s.closed_by_user_id WHERE s.id = ?;");
         if (!prep.is_success()) return CloseR::fail(prep.error_code(), prep.error_message());
@@ -351,6 +353,7 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
         diff_saved = st.is_null(21) ? 0 : st.get_int64(21);
         d.difference_reason = st.is_null(22) ? "" : st.get_text(22);
         snap_cash_ref = st.get_int64(23); snap_card_ref = st.get_int64(24); snap_tr_ref = st.get_int64(25); snap_surcharge = st.get_int64(26);
+        snap_manual = st.get_int64(27);
     }
 
     if (d.is_closed && saved) {
@@ -358,6 +361,7 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
         d.sales_count = snap_count;
         d.gross_sales = Money::from_cents(snap_gross);
         d.discount_total = Money::from_cents(snap_disc);
+        d.manual_discount_total = Money::from_cents(snap_manual);
         d.net_sales = Money::from_cents(snap_gross - snap_disc);
         d.cash_sales = Money::from_cents(snap_cash);
         d.card_sales = Money::from_cents(snap_card);
@@ -551,7 +555,7 @@ CloseR SqliteShiftService::close_impl(const std::string& shift_id, Money counted
             "closeout_saved = 1, snap_sales_count = ?, snap_gross_cents = ?, snap_discount_cents = ?, snap_cash_sales_cents = ?, "
             "snap_card_sales_cents = ?, snap_transfer_sales_cents = ?, snap_inflow_cents = ?, snap_outflow_cents = ?, "
             "expected_cash_cents = ?, difference_cents = ?, difference_reason = ?, snap_cash_refunds_cents = ?, snap_card_refunds_cents = ?, "
-            "snap_transfer_refunds_cents = ?, snap_card_surcharge_cents = ? WHERE id = ? AND is_open = 1;");
+            "snap_transfer_refunds_cents = ?, snap_card_surcharge_cents = ?, snap_manual_discount_cents = ? WHERE id = ? AND is_open = 1;");
         if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
         auto st = std::move(prep.value());
         int i = 1;
@@ -574,6 +578,7 @@ CloseR SqliteShiftService::close_impl(const std::string& shift_id, Money counted
         st.bind_int64(i++, d.card_refunds.cents());
         st.bind_int64(i++, d.transfer_refunds.cents());
         st.bind_int64(i++, d.card_surcharges.cents());
+        st.bind_int64(i++, d.manual_discount_total.cents());
         st.bind_text(i++, id);
         auto step = st.step();
         if (!step.is_success()) return fail(step.error_code(), step.error_message());

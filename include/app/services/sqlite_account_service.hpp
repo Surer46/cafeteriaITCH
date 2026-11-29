@@ -6,6 +6,7 @@
 #include <memory>
 #include <optional>
 #include "app/contracts/account_service.hpp"
+#include "app/services/authorization.hpp"
 #include "app/storage/sqlite_database.hpp"
 
 namespace app::services {
@@ -18,8 +19,11 @@ struct LoginLockoutPolicy {
     int lock_minutes{5};
 };
 
-class SqliteAccountService : public contracts::IAccountService {
+class SqliteAccountService : public contracts::IAccountService, public IDiscountAuthorizer {
 public:
+    // B21 (interfaz interna): autorización de un descuento con las credenciales de otra cuenta.
+    contracts::Result<AuthorizerInfo> authorize_discount(const std::string& username, const std::string& password) override;
+
     explicit SqliteAccountService(storage::SqliteDatabase& db);
 
     contracts::Result<bool> has_owner() override;
@@ -84,6 +88,21 @@ private:
 
     std::int64_t lockout_now_ms() const;
     // Milisegundos que faltan para que expire el bloqueo de `key`; 0 si no está bloqueado.
+    // B21: comprobación de contraseña compartida por login y las autorizaciones (señuelo si la cuenta no existe).
+    struct PasswordCheck {
+        bool query_ok{false};
+        std::string error;
+        bool found{false};
+        bool matches{false};
+        std::string id, username, display_name, role_id, role_name, email;
+        bool is_active{false};
+        bool has_avatar{false};
+    };
+    PasswordCheck check_password(const std::string& username, const std::string& raw_password);
+    // Contadores de intentos: `table` es login_attempts o authorization_attempts (mismas columnas).
+    std::int64_t lock_remaining_ms(const char* table, const std::string& key, std::int64_t now_ms);
+    bool register_failed_attempt(const char* table, const std::string& key, std::int64_t now_ms);   // true si ahora bloquea
+    void clear_failed_attempts(const char* table, const std::string& key);
     std::int64_t login_lock_remaining_ms(const std::string& key, std::int64_t now_ms);
     void record_login_failure(const std::string& key, const std::string& username, std::int64_t now_ms);
     void clear_login_failures(const std::string& key);

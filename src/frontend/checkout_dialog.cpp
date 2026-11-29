@@ -274,16 +274,33 @@ void CheckoutDialog::refresh_preview() {
         discount_ = preview_.discount;
         lbl_total_val_->SetLabel(money_text(total_));
         lbl_products_val_->SetLabel(money_text(preview_.products_total));
-        lbl_discount_val_->SetLabel(wxT("-") + money_text(preview_.discount));
+        // B21: un solo renglón de descuentos (promociones y autorizado) para no cambiar la altura del diálogo.
+        const contracts::Money all_discounts = preview_.discount + preview_.manual_discount;
+        lbl_discount_val_->SetLabel(wxT("-") + money_text(all_discounts));
+        if (preview_.manual_discount.cents() <= 0) {
+            lbl_discount_caption_->SetLabel(wxT("Descuento aplicado"));
+        } else if (preview_.discount.cents() <= 0) {
+            lbl_discount_caption_->SetLabel(wxString::FromUTF8("Descuento autorizado"));
+        } else {
+            lbl_discount_caption_->SetLabel(wxString::Format(wxString::FromUTF8("Descuentos (autorizado %s)"),
+                                                             money_text(preview_.manual_discount)));
+        }
         lbl_surcharge_caption_->SetLabel(wxString::Format(wxT("Cargo por pago con tarjeta (%s %% + %s)"),
                                                           percent_text(preview_.percent_hundredths), money_text(preview_.fixed)));
         lbl_surcharge_val_->SetLabel(money_text(preview_.card_surcharge));
+        // B21: con un total de $0.00 no se cobra el cargo por tarjeta, y se dice en el desglose.
+        if (selected_method_ == contracts::PaymentMethod::Tarjeta && preview_.products_total.cents() == 0 &&
+            (preview_.percent_hundredths > 0 || preview_.fixed.cents() > 0)) {
+            lbl_surcharge_caption_->SetLabel(wxString::FromUTF8("Sin cargo por tarjeta: el total es $0.00"));
+        }
         lbl_preview_error_->SetLabel(wxEmptyString);
     } else {
         lbl_preview_error_->SetLabel(wxString::FromUTF8(error.c_str()));
     }
-    const bool show_discount = preview_ok_ && preview_.discount.cents() > 0;
-    const bool show_surcharge = preview_ok_ && preview_.card_surcharge.cents() > 0;
+    const bool show_discount = preview_ok_ && (preview_.discount.cents() > 0 || preview_.manual_discount.cents() > 0);
+    const bool free_card = preview_ok_ && selected_method_ == contracts::PaymentMethod::Tarjeta &&
+                           preview_.products_total.cents() == 0 && (preview_.percent_hundredths > 0 || preview_.fixed.cents() > 0);
+    const bool show_surcharge = preview_ok_ && (preview_.card_surcharge.cents() > 0 || free_card);
     lbl_discount_caption_->Show(show_discount);
     lbl_discount_val_->Show(show_discount);
     lbl_surcharge_caption_->Show(show_surcharge);

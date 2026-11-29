@@ -45,6 +45,7 @@ struct CheckoutPreviewDto {
     PaymentMethod payment_method{PaymentMethod::Efectivo};
     Money products_total{Money::zero()};    // neto de productos del carrito, ya con descuentos
     Money discount{Money::zero()};          // descuento de promociones incluido en el neto
+    Money manual_discount{Money::zero()};   // B21: descuento manual incluido en el neto
     Money card_surcharge{Money::zero()};    // solo con Tarjeta
     Money charged_total{Money::zero()};     // products_total + card_surcharge
     std::int64_t percent_hundredths{0};     // configuración usada (150 = 1.50 %)
@@ -122,6 +123,9 @@ struct TicketDto {
     // partidas, totales, pago, recibido y cambio): se dibujan el encabezado del negocio, document_title, «Fecha:», el
     // campo de quien lo imprime (cashier_label + cashier_name) y las líneas del documento.
     std::vector<TicketDocumentLine> document_lines;
+    // B21: parte de `discount` autorizada a mano y su motivo (0 = sin descuento manual: el ticket sale igual que antes).
+    Money manual_discount{Money::zero()};
+    std::string manual_discount_reason;
     std::string cashier_label{"Cajero:  "};           // rótulo de cashier_name (9 columnas, como los demás rótulos)
     // B19: textos del diálogo de impresión. Vacíos = los de una venta («Venta Registrada…», «¡Venta confirmada! Folio: …»,
     // «Ticket <folio>»); cada documento los llena explícitamente (ya no se infieren de document_title).
@@ -487,8 +491,21 @@ struct TicketDto {
         };
 
         if (show_subtotal) ss << format_kv_line("Subtotal:", subtotal.to_string());
-        if (discount.cents() > 0) {
-            ss << format_kv_line("Descuento:", discount.to_string());
+        // B21: «Descuento» son las promociones; el autorizado va aparte con su motivo, antes del total.
+        const Money promo_discount = discount - manual_discount;
+        if (promo_discount.cents() > 0) {
+            ss << format_kv_line("Descuento:", promo_discount.to_string());
+        }
+        if (manual_discount.cents() > 0) {
+            ss << format_kv_line("Descuento autorizado:", manual_discount.to_string());
+            if (!manual_discount_reason.empty()) {
+                const std::string prefix = "  Motivo: ";
+                const size_t prefix_w = utf8_column_width(prefix);
+                const auto lines = wrap_text_words(manual_discount_reason, max_cols - prefix_w);
+                for (size_t i = 0; i < lines.size(); ++i) {
+                    ss << (i == 0 ? prefix : std::string(prefix_w, ' ')) << lines[i] << "\n";
+                }
+            }
         }
         if (card_surcharge.cents() > 0) {
             ss << format_kv_line("Cargo por pago con tarjeta:", card_surcharge.to_string());
