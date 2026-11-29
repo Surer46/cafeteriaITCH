@@ -272,6 +272,32 @@ contracts::OperationResult SqliteBackupService::trigger_local_backup(const std::
     return contracts::OperationResult::ok();
 }
 
+contracts::Result<std::string> SqliteBackupService::create_pre_import_backup() {
+    using R = contracts::Result<std::string>;
+    if (data_dir_.empty()) {
+        return R::fail(contracts::ErrorCode::BackupFailure, "No hay carpeta de datos para el respaldo previo");
+    }
+    OperationGuard op_guard(*operation_in_progress_);
+    if (!op_guard.acquired) {
+        return R::fail(contracts::ErrorCode::Conflict,
+                       "Hay un respaldo, una restauración o una limpieza en curso. Intente de nuevo en unos momentos.");
+    }
+    fs::path backups_dir = fs::u8path(data_dir_) / "backups";
+    std::error_code ec;
+    fs::create_directories(backups_dir, ec);
+    const std::string stamp = stamp_for_filename();
+    fs::path dest = backups_dir / fs::u8path("pre_importacion_" + stamp + ".db");
+    for (int n = 1; fs::exists(dest, ec); ++n) {
+        dest = backups_dir / fs::u8path("pre_importacion_" + stamp + "_" + std::to_string(n) + ".db");
+    }
+    auto snap = create_verified_snapshot(dest);
+    if (!snap.is_success()) {
+        return R::fail(contracts::ErrorCode::BackupFailure, snap.error_message());
+    }
+    register_backup_file("PRE_IMPORT", dest);
+    return R::ok(dest.u8string());
+}
+
 contracts::OperationResult SqliteBackupService::set_backup_enabled(bool enabled) {
     if (!has_permission("backup.manage")) {
         return contracts::OperationResult::fail(
@@ -810,7 +836,7 @@ contracts::Result<contracts::BackupCleanupResultDto> SqliteBackupService::run_cl
     }
 
     contracts::BackupCleanupResultDto result;
-    auto core = cleanup_core(db_, {"LOCAL", "PRE_RESTORE", "AUTO"}, dry_run, result);
+    auto core = cleanup_core(db_, {"LOCAL", "PRE_RESTORE", "AUTO", "PRE_IMPORT"}, dry_run, result);
     if (!core.is_success()) return R::fail(core.error_code(), core.error_message());
 
     if (!dry_run) {

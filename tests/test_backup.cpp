@@ -1066,8 +1066,14 @@ void test_v22_backup_and_void_sale_removed(const fs::path& base, const fs::path&
         SqliteDatabase odb;
         build_v22(odb, dir / "v22.db");
         MigrationRunner runner(odb);
+        // Solo las migraciones hasta la 023: las posteriores no son parte de lo que esta prueba comprueba.
+        const fs::path up_to_23 = dir / "migraciones_hasta_023";
+        fs::create_directories(up_to_23);
+        for (const auto& entry : fs::directory_iterator(mig)) {
+            if (std::atoi(entry.path().filename().string().c_str()) <= 23) fs::copy_file(entry.path(), up_to_23 / entry.path().filename());
+        }
         const auto before_versions = scalar(odb, "SELECT COUNT(*) FROM schema_migrations;");
-        auto m = runner.run_pending_migrations_from_dir(mig);
+        auto m = runner.run_pending_migrations_from_dir(up_to_23);
         TEST_CHECK(m.is_success(), "La 023 no falla por claves foráneas: " + m.error_message());
         TEST_CHECK(scalar(odb, "SELECT COUNT(*) FROM schema_migrations;") == before_versions + 1, "Queda registrada en schema_migrations");
         TEST_CHECK(scalar(odb, "SELECT COUNT(*) FROM permissions WHERE id = 'pos.void_sale';") == 0 &&
@@ -1075,7 +1081,7 @@ void test_v22_backup_and_void_sale_removed(const fs::path& base, const fs::path&
         TEST_CHECK(scalar(odb, "SELECT COUNT(*) FROM role_permissions WHERE role_id = 'role-custom-t17' AND permission_id IN ('pos.sell', 'shift.operate');") == 2,
                    "El rol personalizado conserva sus demás permisos");
         TEST_CHECK(scalar(odb, "SELECT COUNT(*) FROM roles WHERE id = 'role-custom-t17';") == 1, "El rol sigue existiendo");
-        auto again = runner.run_pending_migrations_from_dir(mig);
+        auto again = runner.run_pending_migrations_from_dir(up_to_23);
         TEST_CHECK(again.is_success() && scalar(odb, "SELECT COUNT(*) FROM schema_migrations;") == before_versions + 1, "Repetible: la segunda pasada no hace nada");
         odb.close();
     }

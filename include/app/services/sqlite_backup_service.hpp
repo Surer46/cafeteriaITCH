@@ -1,6 +1,7 @@
 #ifndef APP_SERVICES_SQLITE_BACKUP_SERVICE_HPP
 #define APP_SERVICES_SQLITE_BACKUP_SERVICE_HPP
 
+#include "app/services/safety_backup.hpp"
 #include <filesystem>
 #include <atomic>
 #include <functional>
@@ -13,8 +14,11 @@
 
 namespace app::services {
 
-class SqliteBackupService : public contracts::IBackupService {
+class SqliteBackupService : public contracts::IBackupService, public ISafetyBackup {
 public:
+    // B20 (interfaz interna): copia verificada antes de una importación.
+    contracts::Result<std::string> create_pre_import_backup() override;
+
     // data_dir: directorio de datos (los respaldos previos van en data_dir/backups).
     // migrations_dir: necesario solo para restaurar archivos de esquema anterior.
     // on_restored: invalida estado en memoria de otros servicios tras restaurar.

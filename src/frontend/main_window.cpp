@@ -8,6 +8,7 @@
 #include "src/frontend/update_notes_dialog.hpp"
 #include "src/frontend/pos_panel.hpp"
 #include "src/frontend/visual_catalog_panel.hpp"
+#include "src/frontend/backoffice_import_panel.hpp"
 #include "src/frontend/cash_shift_panel.hpp"
 #include "src/frontend/reports_panel.hpp"
 #include "src/frontend/audit_log_panel.hpp"
@@ -152,7 +153,8 @@ void MainWindow::setup_ui() {
     bool is_dev = services_.account_service && services_.account_service->has_permission("backup.dev_config");
     // T18: sin pos.visual_catalog la subsección «Catálogo visual» no aparece (el servicio también lo comprueba).
     bool can_visual = services_.account_service && services_.account_service->has_permission("pos.visual_catalog");
-    subnav_bar_->set_section(SectionId::PointOfSale, is_dev, can_visual);
+    bool can_import = services_.account_service && services_.account_service->has_permission("inventory.manage_products");
+    subnav_bar_->set_section(SectionId::PointOfSale, is_dev, can_visual, can_import);
 
     SetSizer(root_sizer);
     update_content_view();
@@ -299,7 +301,8 @@ void MainWindow::on_section_changed(SectionId section) {
     current_section_ = section;
     bool is_dev = services_.account_service && services_.account_service->has_permission("backup.dev_config");
     bool can_visual = services_.account_service && services_.account_service->has_permission("pos.visual_catalog");
-    subnav_bar_->set_section(section, is_dev, can_visual);
+    bool can_import = services_.account_service && services_.account_service->has_permission("inventory.manage_products");
+    subnav_bar_->set_section(section, is_dev, can_visual, can_import);
     current_subsection_ = subnav_bar_->active_subsection();
     update_content_view();
 }
@@ -380,6 +383,8 @@ void MainWindow::update_content_view() {
         current_view_ = settings_panel_;
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Respaldos") {
         current_view_ = new BackofficeBackupsPanel(content_container_, services_);
+    } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Importar datos") {
+        current_view_ = new BackofficeImportPanel(content_container_, services_.import_service, services_.account_service);
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Actualizaciones") {
         updates_panel_ = new BackofficeUpdatesPanel(
             content_container_,

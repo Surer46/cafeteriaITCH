@@ -124,7 +124,7 @@ def count_visible_permissions_from_db(db_path):
 
 
 # ---------------------------------------------------------------------------
-# Tabla de estado por pantalla (17 subsecciones)
+# Tabla de estado por pantalla (19 subsecciones)
 # Estados permitidos: "terminada", "excepcion", "pendiente T16b", "pendiente T16c"
 # ---------------------------------------------------------------------------
 SCREEN_STATES = {
@@ -158,6 +158,8 @@ SCREEN_STATES = {
     "venta": {"estado": "terminada", "bloque": "T16c"},
     # Terminada en T19 (Catálogo visual, pantalla 18)
     "catalogo_visual": {"estado": "terminada", "bloque": "T19"},
+    # Terminada en B20 (Importar datos, pantalla 19), medida con una vista previa con errores
+    "importar_datos": {"estado": "terminada", "bloque": "B20"},
     "productos_y_recetas": {"estado": "terminada", "bloque": "T16c"},
     "promociones": {"estado": "terminada", "bloque": "T16c"},
     "combos": {"estado": "terminada", "bloque": "T16c"},
@@ -831,7 +833,7 @@ def evaluate_checks(fs_rows, win_rows, expected_total_toggles):
                 f"medida={fb_rows_vis} umbral>={ROLES_MIN_TOUCH_1200_ROWS}",
             )
 
-    # Verificar que se cubrieron las 17 pantallas en todos los modos
+    # Verificar que se cubrieron las 19 pantallas en todos los modos
     expected_screens = set(SCREEN_STATES.keys())
     for prof in ("Estandar", "Tactil"):
         missing_fs = expected_screens - {s for (s, p) in seen_fs if p == prof}
@@ -885,8 +887,8 @@ def main():
             flush=True,
         )
         print(
-            f"Pantallas medidas: {len(rows_std) + len(rows_tch)} fullscreen (17x2) + "
-            f"{len(win_std) + len(win_tch)} ventana (17x2x2 + toggle_fullscreen).",
+            f"Pantallas medidas: {len(rows_std) + len(rows_tch)} fullscreen (19x2) + "
+            f"{len(win_std) + len(win_tch)} ventana (19x2x2 + toggle_fullscreen).",
             flush=True,
         )
 

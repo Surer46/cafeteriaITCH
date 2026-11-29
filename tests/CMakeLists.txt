@@ -115,6 +115,14 @@ add_test(NAME ShoppingListTextTest COMMAND test_b19 text)
 add_test(NAME ShoppingListTest COMMAND test_b19 shopping)
 set_tests_properties(UnitFormatTest ShoppingListTextTest ShoppingListTest PROPERTIES TIMEOUT 300)
 
+add_executable(test_b20 test_b20.cpp)
+target_link_libraries(test_b20 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+target_compile_definitions(test_b20 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME CsvReaderTest COMMAND test_b20 csv)
+add_test(NAME QuantityParseTest COMMAND test_b20 quantity)
+add_test(NAME ImportTest COMMAND test_b20 import)
+set_tests_properties(CsvReaderTest QuantityParseTest ImportTest PROPERTIES TIMEOUT 300)
+
 # Ejecutable aislado de integración para reintento real de idempotencia a nivel de servicio
 add_executable(test_idempotency_runner
     test_idempotency_runner.cpp

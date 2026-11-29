@@ -16,7 +16,8 @@ public:
 
     SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback);
 
-    void set_section(SectionId section, bool can_view_dev_server = false, bool can_use_visual_catalog = true);
+    void set_section(SectionId section, bool can_view_dev_server = false, bool can_use_visual_catalog = true,
+                     bool can_import_data = false);
     std::string active_subsection() const { return current_subsection_; }
 
 private:
@@ -38,6 +39,7 @@ private:
     SectionId current_section_{SectionId::PointOfSale};
     bool can_view_dev_server_{false};
     bool can_use_visual_catalog_{true};
+    bool can_import_data_{false};
     std::string current_subsection_;
     wxScrolledWindow* scroll_{nullptr};
     wxPanel* track_{nullptr};
