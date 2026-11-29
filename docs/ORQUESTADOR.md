@@ -169,6 +169,15 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **T19b y B20 integrados (2026-11-28, `6e6137a` y `3db5c9f`).**
+  - **T19b:** aceptado tras una corrección. En la primera entrega fallaban `test_t4` (el teclado agregaba «31» en lugar de reemplazar) y `test_t7` (medía como un renglón una etiqueta de dos), aunque Neon reportó t4 en verde. Auditoría en `Auditorias/auditoria-2026-11-28-T19b.md`.
+  - **B20:** aceptado con la corrección del tipo `PRE_IMPORT` (migración 024). Auditoría en `Auditorias/auditoria-2026-11-28-B20.md`.
+  - **Verificación del `main` integrado:** builds 0 sin advertencias, CTest 29/29 en Release y Debug, 25 pruebas GUI con código 0.
+  - **Incidente de B20:** Claude Terminal conectó gdb a un proceso de T19b. Regla nueva para todos: cada ejecutor toca solo procesos de su propia carpeta `build_*`.
+  - **Stash `ced2153`:** son capturas de `qa_visual` del worktree del backend. Queda por revisar; no se aplica ni se borra.
+  - **Siguiente:** T20 (Neon, migración 025) y, en paralelo, solo el plan de B21 (Claude Terminal). B21 se implementa después de integrar T20, y B22 después de B21.
+  - **Commits sin subir a origin:** 32.
+
 - **T19 y B19 integrados (2026-11-24, `b5cc531` y `1ed3b5f`).** B19 aceptado. T19 aceptado con pendientes: cuatro pruebas en rojo (t4, t17 y t12 por localizadores y medición de botones de dos renglones; fe08 por el campo de notas en Táctil 1200x720) que van a T19b.
   - **Decisiones del usuario:** barra lateral Táctil centrada en vertical. Descuento manual confirmado: lo aplica el Dueño en el cobro, y si cobra un cajero lo autoriza con su contraseña (`docs/specs.md`, sección 9).
   - **Orden siguiente:**
