@@ -44,10 +44,11 @@ public:
 
     // Solo con líneas: qué hacer al tocar «−», «+» (Táctil) y «×».
     void set_line_handlers(LineHandler on_minus, LineHandler on_remove, LineHandler on_plus = {});
-    // Altura escasa: oculta el título, el renglón del turno y el subtotal (si no hay descuento) para dar espacio a las líneas.
-    // Con descuento autorizado se ocultan además el conteo y queda un solo renglón de descuentos; con aviso, solo el
-    // aviso y el total.
-    void set_compact(bool compact);
+    // `compact` (poca altura): oculta el título, el renglón del turno y el subtotal para dar espacio a las líneas; con
+    // cualquier descuento o aviso oculta además el conteo. Con promoción y descuento autorizado quedan en un solo
+    // renglón; con aviso, solo el aviso y el total.
+    // `low` (altura reducida, aunque no compacta): con promoción y aviso a la vez oculta el conteo y el subtotal.
+    void set_compact(bool compact, bool low);
 
 private:
     struct LineRow {
@@ -67,6 +68,7 @@ private:
     bool with_lines_{false};
     bool show_cancel_button_{true};
     bool compact_{false};
+    bool low_{false};
     bool destroying_{false};
     int pad_lr_{16};
     wxBoxSizer* card_sizer_{nullptr};

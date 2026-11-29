@@ -181,9 +181,10 @@ void CartSummaryCard::set_line_handlers(LineHandler on_minus, LineHandler on_rem
     on_plus_ = std::move(on_plus);
 }
 
-void CartSummaryCard::set_compact(bool compact) {
-    if (compact == compact_) return;
+void CartSummaryCard::set_compact(bool compact, bool low) {
+    if (compact == compact_ && low == low_) return;
     compact_ = compact;
+    low_ = low;
     apply_compact();
     Layout();
 }
@@ -192,13 +193,15 @@ void CartSummaryCard::apply_compact() {
     lbl_title_->Show(!compact_);
     if (title_spacer_) title_spacer_->Show(!compact_);
     lbl_shift_->Show(!compact_);
-    // B21: con las líneas a la vista y poca altura, el descuento autorizado y el aviso no pueden quitarle a la lista
-    // la altura de una línea completa.
+    // B21/B21b: con las líneas a la vista y poca altura, ningún descuento ni aviso puede quitarle a la lista la altura
+    // de una línea completa: antes se ocultan el conteo y el subtotal.
     const bool tight = compact_ && with_lines_;
-    const bool show_subtotal = (!compact_ || has_discount_ || has_manual_) && !(tight && (has_manual_ || has_notice_));
+    const bool crowded = with_lines_ && low_ && has_discount_ && has_notice_;
+    const bool save_rows = (tight && (has_discount_ || has_manual_ || has_notice_)) || crowded;
+    const bool show_subtotal = !compact_ && !crowded;
     lbl_subtotal_caption_->Show(show_subtotal);
     lbl_subtotal_->Show(show_subtotal);
-    lbl_count_->Show(!(tight && (has_manual_ || has_notice_)));
+    lbl_count_->Show(!save_rows);
     const bool merged = tight && has_discount_ && has_manual_ && !has_notice_;
     const bool show_discount = has_discount_ && !(tight && has_notice_);
     const bool show_manual = has_manual_ && !merged;

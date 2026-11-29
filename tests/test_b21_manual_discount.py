@@ -11,6 +11,9 @@ Estándar y Táctil. Verifica:
     quita el descuento con aviso. La venta guarda quién aplicó y quién autorizó; la contraseña no queda en la base.
  4. Medidas: botón «Descuento» en la fila de paginación en los seis estados, diálogos dentro de 960x600 y, con 8 líneas,
     descuento y aviso, Cobrar y Cancelar pedido visibles en Venta y Catálogo.
+ 5. (B21b) Con una promoción activa y 8 líneas, el Catálogo a 960x600 conserva una línea completa: solo promoción,
+    promoción más descuento autorizado y promoción con el aviso; a 1200x720 la cuenta se ve completa.
+Lo que depende de verificar una contraseña se espera por su resultado (hasta 10 s), no por un tiempo fijo.
 Las capturas quedan en qa_visual/b21/ (o en B21_QA_DIR).
 """
 
@@ -85,6 +88,7 @@ CASHIER_USER = "cajero_b21"
 WRONG_PASS = "NoEsLaClave!77"
 REMOVED_TEXT = "El descuento autorizado se quitó porque cambió el pedido. Vuelve a aplicarlo."
 VK_DOWN, VK_RETURN = 0x28, 0x0D
+AUTH_LIMIT_S = 10.0   # verificar el hash puede tardar (sobre todo en Debug)
 
 
 # ----------------------------------------------------------------------------------------------- utilidades
@@ -105,6 +109,15 @@ def wait_closed(pid, title_sub, timeout=8.0):
             return
         time.sleep(0.1)
     raise AssertionError(f"La ventana «{title_sub}» no se cerró")
+
+
+def wait_result(check, desc, timeout=AUTH_LIMIT_S):
+    t0 = time.time()
+    while True:
+        if check():
+            return
+        assert time.time() - t0 < timeout, f"Sin resultado en {timeout:.0f} s: {desc}"
+        time.sleep(0.1)
 
 
 def sorted_edits(hwnd):
@@ -243,8 +256,22 @@ def authorize(pid, username, password):
     set_edit_text(pass_edit, password)
     time.sleep(0.15)
     post_click_button(find_button(hwnd, "Autorizar"))
-    time.sleep(1.0)
     return hwnd, pass_edit
+
+
+def authorize_rejected(pid, username, password, message):
+    hwnd, pass_edit = authorize(pid, username, password)
+    wait_result(lambda: message in all_text(hwnd), f"el mensaje «{message}»")
+    return hwnd, pass_edit
+
+
+def authorize_accepted(pid, db_path, username, password):
+    """Autoriza y espera el resultado: los dos diálogos cerrados y el descuento guardado en el carrito."""
+    authorize(pid, username, password)
+    wait_closed(pid, "Autorizar descuento", AUTH_LIMIT_S)
+    wait_closed(pid, "Descuento a la cuenta", AUTH_LIMIT_S)
+    wait_result(lambda: db_one(db_path, "SELECT COUNT(*) FROM carts WHERE manual_kind <> ''") == 1,
+                "el descuento en el carrito")
 
 
 def manual_line(hwnd):
@@ -435,16 +462,14 @@ def scenario_cashier(pid, hwnd_main, db_path, label, touch):
     fill_discount(dlg, touch, False, "5", "Pedido demorado")
     apply_discount(pid, dlg)
     # Contraseña equivocada: no se aplica y el diálogo sigue abierto
-    auth, pass_edit = authorize(pid, OWNER_USER, WRONG_PASS)
+    auth, pass_edit = authorize_rejected(pid, OWNER_USER, WRONG_PASS, "Usuario o contraseña incorrectos")
     assert find_windows_by_pid(pid, "Autorizar descuento"), "Con contraseña equivocada el diálogo no se cierra"
     assert "Usuario o contraseña incorrectos" in all_text(auth), f"Mensaje: {all_text(auth)}"
     assert send_msg(pass_edit, 0x000E, 0, 0) == 0, "La contraseña se borra tras cada intento"
     assert db_one(db_path, "SELECT COUNT(*) FROM carts WHERE manual_kind <> ''") == 0, "Nada aplicado"
     assert_dialog_ok(auth, f"Autorización {prof}", f"{tag}_autorizacion.png")
     # La correcta sí
-    authorize(pid, OWNER_USER, OWNER_PASS)
-    wait_closed(pid, "Autorizar descuento")
-    wait_closed(pid, "Descuento a la cuenta")
+    authorize_accepted(pid, db_path, OWNER_USER, OWNER_PASS)
     assert cart_total(hwnd_main) == "$75.00" and manual_line(hwnd_main) == "-$5.00", f"Con autorización: {cart_total(hwnd_main)}"
 
     # Agregar un producto quita el descuento autorizado por otra cuenta, con aviso visible
@@ -460,9 +485,7 @@ def scenario_cashier(pid, hwnd_main, db_path, label, touch):
     dlg = open_discount_venta(pid, hwnd_main)
     fill_discount(dlg, touch, True, "10", "Pedido demorado")
     apply_discount(pid, dlg)
-    authorize(pid, OWNER_USER, OWNER_PASS)
-    wait_closed(pid, "Autorizar descuento")
-    wait_closed(pid, "Descuento a la cuenta")
+    authorize_accepted(pid, db_path, OWNER_USER, OWNER_PASS)
     assert cart_total(hwnd_main) == "$99.00" and REMOVED_TEXT not in all_text(hwnd_main)
     chk = checkout(pid, hwnd_main, "Transferencia")
     ticket = confirm_checkout(pid, chk)
@@ -490,9 +513,7 @@ def scenario_cashier(pid, hwnd_main, db_path, label, touch):
             fill_discount(dlg, touch, False, "5", "Pedido demorado")
             assert_dialog_ok(dlg, f"Diálogo {prof} en 960x600", f"{tag}_dialogo_960.png")
             apply_discount(pid, dlg)
-            auth, _p = authorize(pid, OWNER_USER, OWNER_PASS)
-            wait_closed(pid, "Autorizar descuento")
-            wait_closed(pid, "Descuento a la cuenta")
+            authorize_accepted(pid, db_path, OWNER_USER, OWNER_PASS)
             assert manual_line(hwnd_main) == "-$5.00" and cart_total(hwnd_main) == "$75.00"
         else:
             add_products(hwnd_main, "Relleno B21 09")
@@ -515,6 +536,88 @@ def scenario_cashier(pid, hwnd_main, db_path, label, touch):
                 print(f"  [MEDIDA] {name}: área de líneas {area[3] - area[1]}px, botón «−» {mr[3] - mr[1]}px", flush=True)
                 assert mr[1] >= area[1] and mr[3] <= area[3], f"{name}: la primera línea del carrito no se ve completa"
         go_catalog(hwnd_main)
+    cancel_order(pid, hwnd_main)
+    set_client_logical_size(hwnd_main, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.4)
+    go_venta(hwnd_main)
+
+
+def seed_promotion(db_path, now_str):
+    """Promoción real: 10 % en la categoría «Relleno» (solo la usan las mediciones de B21b)."""
+    con = sqlite3.connect(db_path, timeout=5)
+    try:
+        con.execute("INSERT INTO promotions (id, name, kind, percent_bp, scope_kind, priority, is_active, created_at, updated_at) "
+                    "VALUES ('promo-b21b', 'Relleno 10 B21', 'PERCENT', 1000, 'CATEGORY', 1, 1, ?, ?)", (now_str, now_str))
+        con.execute("INSERT INTO promotion_targets (promotion_id, category) VALUES ('promo-b21b', 'Relleno')")
+        con.commit()
+    finally:
+        con.close()
+
+
+def measure_catalog_lines(hwnd_main, name, shot, failures):
+    """Alto de la lista de líneas del Catálogo y si la primera línea (su botón «−») se ve completa."""
+    for b in ("Cobrar", "Cancelar pedido"):
+        assert_inside(hwnd_main, find_button(hwnd_main, b), f"{name}: «{b}»")
+        card = user32.GetParent(find_button(hwnd_main, b))
+        assert_inside(card, find_button(hwnd_main, b), f"{name}: «{b}» dentro de la cuenta")
+    assert_view_ok(hwnd_main, name, shot)
+    first_minus = min(buttons_list(hwnd_main, "−"), key=lambda h: get_rect(h)[1])
+    row = user32.GetParent(first_minus)
+    area, rr, mr = get_rect(user32.GetParent(row)), get_rect(row), get_rect(first_minus)
+    full = mr[1] >= area[1] and mr[3] <= area[3]
+    panel = get_rect(user32.GetParent(card))
+    print(f"  [MEDIDA B21b] {name}: panel {round((panel[3] - panel[1]) / (get_window_scale(hwnd_main) or 1.0))} lógicos, "
+          f"área de líneas {area[3] - area[1]}px, línea {rr[3] - rr[1]}px, botón «−» "
+          f"{mr[3] - mr[1]}px, le sobran {area[3] - mr[3]}px, completa={'SI' if full else 'NO'}", flush=True)
+    if not full:
+        failures.append(f"{name}: área {area[3] - area[1]}px, el «−» termina {mr[3] - area[3]}px por debajo")
+
+
+def scenario_promotion(pid, hwnd_main, db_path, label, touch, failures):
+    prof = "Táctil" if touch else "Estándar"
+    tag = f"{label.lower()}_{'tactil' if touch else 'estandar'}_promo"
+    print(f"\n--- Promoción activa, perfil {prof} ---", flush=True)
+    set_profile_touch(hwnd_main, touch)
+    set_client_logical_size(hwnd_main, 960, 600, x_log=16, y_log=16)
+    time.sleep(0.6)
+    go_catalog(hwnd_main)
+    add_products(hwnd_main, *[f"Relleno B21 {i:02d}" for i in range(1, 9)])
+    assert cart_total(hwnd_main) == "$72.00", f"Con la promoción: {cart_total(hwnd_main)}"
+    assert "Descuento:" in statics_of(hwnd_main) and "-$8.00" in statics_of(hwnd_main), f"Promoción: {all_text(hwnd_main)}"
+    measure_catalog_lines(hwnd_main, f"{prof} 960x600 solo promoción", f"{tag}_960.png", failures)
+
+    # Altura normal: la cuenta se ve completa
+    set_client_logical_size(hwnd_main, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.6)
+    shown = statics_of(hwnd_main)
+    for text in ("8 artículos en carrito", "Subtotal:", "$80.00", "Descuento:", "-$8.00"):
+        assert text in shown, f"{prof} 1200x720 con promoción: falta «{text}»: {all_text(hwnd_main)}"
+    set_client_logical_size(hwnd_main, 960, 600, x_log=16, y_log=16)
+    time.sleep(0.6)
+
+    dlg = open_discount_catalog(pid, hwnd_main)
+    fill_discount(dlg, touch, False, "5", "Pedido demorado")
+    apply_discount(pid, dlg)
+    authorize_accepted(pid, db_path, OWNER_USER, OWNER_PASS)
+    assert cart_total(hwnd_main) == "$67.00", f"Promoción y descuento: {cart_total(hwnd_main)}"
+    shown = statics_of(hwnd_main)
+    if touch:   # con poca altura (solo Táctil a 960x600) los dos descuentos van en un renglón
+        assert "Desc. y autorizado:" in shown and any("-$8.00" in t and "-$5.00" in t for t in shown), f"Renglón fusionado: {all_text(hwnd_main)}"
+    else:
+        for text in ("Descuento:", "-$8.00", "Autorizado:", "-$5.00"):
+            assert text in shown, f"Dos renglones de descuento: falta «{text}»: {all_text(hwnd_main)}"
+    measure_catalog_lines(hwnd_main, f"{prof} 960x600 promoción y descuento", f"{tag}_960_descuento.png", failures)
+
+    add_products(hwnd_main, "Relleno B21 09")
+    assert cart_total(hwnd_main) == "$81.00" and REMOVED_TEXT in all_text(hwnd_main), f"Promoción y aviso: {cart_total(hwnd_main)}"
+    measure_catalog_lines(hwnd_main, f"{prof} 960x600 promoción y aviso", f"{tag}_960_aviso.png", failures)
+    set_client_logical_size(hwnd_main, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.6)
+    shown = statics_of(hwnd_main)
+    for text in ("9 artículos en carrito", "Subtotal:", "$90.00", "Descuento:", "-$9.00"):
+        assert text in shown, f"{prof} 1200x720 con promoción y aviso: falta «{text}»: {all_text(hwnd_main)}"
+    assert REMOVED_TEXT in all_text(hwnd_main), "A 1200x720 el aviso sigue visible"
+
     cancel_order(pid, hwnd_main)
     set_client_logical_size(hwnd_main, 1200, 720, x_log=16, y_log=16)
     time.sleep(0.4)
@@ -614,6 +717,11 @@ def run_suite(label, exe_path):
             procs.append(p3)
             for touch in (False, True):
                 scenario_cashier(p3.pid, hwnd_cashier, db_path, label, touch)
+            seed_promotion(db_path, now_str)
+            short = []   # se miden los seis casos y al final se exige que todos cumplan
+            for touch in (False, True):
+                scenario_promotion(p3.pid, hwnd_cashier, db_path, label, touch, short)
+            assert not short, "Sin una línea completa en el Catálogo:\n" + "\n".join(short)
             user32.PostMessageW(hwnd_cashier, WM_CLOSE, 0, 0)
             p3.wait(timeout=8)
 
