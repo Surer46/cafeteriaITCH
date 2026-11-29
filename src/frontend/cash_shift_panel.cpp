@@ -67,6 +67,7 @@ std::string format_closeout_summary_text(const contracts::ShiftCloseoutDto& dto,
            " · Ventas: " + std::to_string(dto.sales_count) +
            " (Bruto: " + dto.gross_sales.to_string() +
            ", Descuento: " + dto.discount_total.to_string() +
+           (dto.manual_discount_total.cents() > 0 ? " (autorizado " + dto.manual_discount_total.to_string() + ")" : std::string()) +
            ", Neto: " + dto.net_sales.to_string() + ")\n";
     out += "Métodos: Efectivo " + dto.cash_sales.to_string() +
            " · Tarjeta " + dto.card_sales.to_string() +
@@ -1173,6 +1174,7 @@ void CashShiftPanel::refresh_open_preview() {
         "Ventas: " + std::to_string(open_preview_.sales_count) +
         " · Bruto: " + open_preview_.gross_sales.to_string() +
         " · Descuento: " + open_preview_.discount_total.to_string() +
+        (open_preview_.manual_discount_total.cents() > 0 ? " (autorizado " + open_preview_.manual_discount_total.to_string() + ")" : std::string()) +
         " · Neto: " + open_preview_.net_sales.to_string();
     const std::string methods_txt =
         "Por método: Efectivo " + open_preview_.cash_sales.to_string() +

@@ -46,6 +46,7 @@ private:
     void apply_touch_height_budget();
     void on_size(wxSizeEvent& evt);
     void on_more_actions(wxCommandEvent& evt);
+    void on_manual_discount();
     void on_item_activated(wxListEvent& evt);
     void on_cancel_order(wxCommandEvent& evt);
     void on_checkout(wxCommandEvent& evt);

@@ -77,6 +77,14 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
     card_sizer_->Add(make_summary_row(wxT("Descuento:"), &lbl_discount_, false, &lbl_discount_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
     lbl_discount_caption_->Hide();
     lbl_discount_->Hide();
+    card_sizer_->Add(make_summary_row(wxT("Autorizado:"), &lbl_manual_, false, &lbl_manual_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    lbl_manual_caption_->Hide();
+    lbl_manual_->Hide();
+    lbl_notice_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
+    lbl_notice_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+    lbl_notice_->SetForegroundColour(Theme::ColorError);
+    lbl_notice_->Hide();
+    card_sizer_->Add(lbl_notice_, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
     card_sizer_->Add(make_summary_row(wxT("TOTAL:"), &lbl_total_, true, nullptr), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 14));
 
     int card_w = FromDIP(touch ? (with_lines_ ? 340 : 304) : 285);
@@ -184,9 +192,23 @@ void CartSummaryCard::apply_compact() {
     lbl_title_->Show(!compact_);
     if (title_spacer_) title_spacer_->Show(!compact_);
     lbl_shift_->Show(!compact_);
-    const bool show_subtotal = !compact_ || has_discount_;
+    // B21: con las líneas a la vista y poca altura, el descuento autorizado y el aviso no pueden quitarle a la lista
+    // la altura de una línea completa.
+    const bool tight = compact_ && with_lines_;
+    const bool show_subtotal = (!compact_ || has_discount_ || has_manual_) && !(tight && (has_manual_ || has_notice_));
     lbl_subtotal_caption_->Show(show_subtotal);
     lbl_subtotal_->Show(show_subtotal);
+    lbl_count_->Show(!(tight && (has_manual_ || has_notice_)));
+    const bool merged = tight && has_discount_ && has_manual_ && !has_notice_;
+    const bool show_discount = has_discount_ && !(tight && has_notice_);
+    const bool show_manual = has_manual_ && !merged;
+    lbl_discount_caption_->SetLabel(merged ? wxT("Desc. y autorizado:") : wxT("Descuento:"));
+    lbl_discount_->SetLabel(merged ? discount_text_ + wxString::FromUTF8(" · ") + manual_text_ : discount_text_);
+    lbl_discount_->InvalidateBestSize();
+    lbl_discount_caption_->Show(show_discount);
+    lbl_discount_->Show(show_discount);
+    lbl_manual_caption_->Show(show_manual);
+    lbl_manual_->Show(show_manual);
 }
 
 void CartSummaryCard::update_shift(const services::ServiceRegistry& services) {
@@ -204,20 +226,30 @@ void CartSummaryCard::update_shift(const services::ServiceRegistry& services) {
 }
 
 void CartSummaryCard::update(const contracts::CartSummaryDto& cart) {
-    const bool has_discount = cart.discount.cents() > 0;
-    has_discount_ = has_discount;
+    has_discount_ = cart.discount.cents() > 0;
     lbl_count_->SetLabel(wxString::Format(wxT("%lld artículos en carrito"), static_cast<long long>(cart.total_items)));
     lbl_subtotal_->SetLabel(wxString::FromUTF8(cart.subtotal.to_string().c_str()));
-    if (has_discount) {
-        lbl_discount_->SetLabel(wxString::Format(wxT("-%s"), wxString::FromUTF8(cart.discount.to_string().c_str())));
-        lbl_discount_->SetForegroundColour(Theme::ColorSuccess);
+    discount_text_ = wxString::Format(wxT("-%s"), wxString::FromUTF8(cart.discount.to_string().c_str()));
+    lbl_discount_->SetForegroundColour(Theme::ColorSuccess);
+    // B21: descuento autorizado y aviso (los importes son los del servicio)
+    has_manual_ = cart.manual_discount.cents() > 0;
+    manual_text_ = wxString::Format(wxT("-%s"), wxString::FromUTF8(cart.manual_discount.to_string().c_str()));
+    lbl_manual_->SetLabel(manual_text_);
+    lbl_manual_->SetForegroundColour(Theme::ColorSuccess);
+    lbl_manual_->InvalidateBestSize();
+    has_notice_ = !cart.manual_discount_notice.empty();
+    if (cart.manual_discount_notice.empty()) {
+        lbl_notice_->SetLabel(wxEmptyString);
+        lbl_notice_->Hide();
+    } else {
+        lbl_notice_->SetLabel(wxString::FromUTF8(cart.manual_discount_notice.c_str()));
+        const int width = GetMinSize().GetWidth() > 0 ? GetMinSize().GetWidth() : GetClientSize().GetWidth();
+        lbl_notice_->Wrap(std::max(FromDIP(150), width - 2 * pad_lr_ - FromDIP(4)));
+        lbl_notice_->Show();
     }
-    lbl_discount_caption_->Show(has_discount);
-    lbl_discount_->Show(has_discount);
     lbl_total_->SetLabel(wxString::FromUTF8(cart.total.to_string().c_str()));
 
     lbl_subtotal_->InvalidateBestSize();
-    lbl_discount_->InvalidateBestSize();
     lbl_total_->InvalidateBestSize();
     apply_compact();
     if (with_lines_) update_lines(cart.items);

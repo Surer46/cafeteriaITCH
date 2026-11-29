@@ -281,6 +281,18 @@ def inspect_listviews(content_hwnd, scale):
     return results
 
 
+def assert_reports_manual_column(content_hwnd, context):
+    """B21: con descuento autorizado en el rango, Reportes muestra la columna «Autorizado» (y se mide con ella)."""
+    headers = []
+    for h, cls, _txt in enum_children(content_hwnd):
+        if cls.lower() == "syslistview32" and user32.IsWindowVisible(h):
+            res = read_listview_texts(h)
+            if len(res) == 6:
+                headers += res[0]
+    assert "Autorizado" in headers, f"[{context}] Reportes sin la columna «Autorizado»: {headers}"
+    print(f"  [OK B21] {context}: Reportes con columna «Autorizado» ({len(headers)} columnas)", flush=True)
+
+
 def inspect_products_cost_visible(content_hwnd):
     """Comprueba que la etiqueta de costo/margen en Productos y recetas sea visible sin desplazarse."""
     cost_hwnds = []
@@ -450,6 +462,8 @@ def run_test_fullscreen_pass(exe_path, work_dir, data_dir, profile_cfg, profile_
             m = measure_view(hwnd_main, img, w_rc, profile_label, slug, scale)
             c_hwnd, _ = find_content_container(hwnd_main)
             m["lv_metrics"] = inspect_listviews(c_hwnd, scale)
+            if slug == "reportes":
+                assert_reports_manual_column(c_hwnd, f"{profile_label} pantalla completa")
             if slug == "roles":
                 m["roles_info"] = inspect_roles_scroll_perms(c_hwnd)
             if slug == "productos_y_recetas":
@@ -519,6 +533,8 @@ def run_test_windowed_pass(exe_path, work_dir, data_dir, profile_cfg, profile_la
                 }
                 if w_log == 1200:
                     row["lv_metrics"] = inspect_listviews(c_hwnd, scale)
+                    if slug == "reportes":
+                        assert_reports_manual_column(c_hwnd, f"{profile_label} ventana")
                 if w_log == 1200 and slug == "productos_y_recetas":
                     row["products_cost_info"] = inspect_products_cost_visible(c_hwnd)
                 if slug == "caja_corte":

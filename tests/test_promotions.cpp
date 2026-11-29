@@ -250,7 +250,7 @@ static void test_permissions() {
     env.owner();
     TEST_CHECK(env.promo->get_combo_costing(cc.value().product_id).is_success(), "El Dueño sí ve costos");
     // Permisos de sistema: no se crearon permisos ni roles nuevos
-    TEST_CHECK(env.scalar("SELECT COUNT(*) FROM permissions;") == "24", "24 permisos (B15 añadió shift.close_others, B18 pos.refund, T17 quitó pos.void_sale y T20 añadió cash.open_drawer)");
+    TEST_CHECK(env.scalar("SELECT COUNT(*) FROM permissions;") == "25", "25 permisos (B15 añadió shift.close_others, B18 pos.refund, T17 quitó pos.void_sale, T20 añadió cash.open_drawer y B21 pos.manual_discount)");
     TEST_CHECK(env.scalar("SELECT COUNT(*) FROM roles;") == "4", "Roles: Dueño, Cajero, Desarrollador y el creado por el Dueño");
 }
 
@@ -348,7 +348,8 @@ static void test_promotion_crud_and_validation() {
     TEST_CHECK(env.scalar("SELECT user_id FROM audit_events WHERE event_type = 'PROMOTION_UPDATED';") != "", "La bitácora guarda quién");
     TEST_CHECK(env.scalar("SELECT created_at FROM audit_events WHERE event_type = 'PROMOTION_UPDATED';") != "", "…y cuándo");
     TEST_CHECK(env.scalar("SELECT details FROM audit_events WHERE event_type = 'PROMOTION_UPDATED';").find("Diez renombrada") != std::string::npos, "…y de qué promoción");
-    for (const auto& p : env.promo->list_promotions({}).value()) { seen(p.summary_text); seen(p.validity_text); }
+    const auto listed = env.promo->list_promotions({});   // el Result debe vivir mientras se recorre value()
+    for (const auto& p : listed.value()) { seen(p.summary_text); seen(p.validity_text); }
 }
 
 static void test_ambiguity() {

@@ -946,6 +946,41 @@ def seed_rich_data(db_path):
         (f"{today} 09:30:00", f"{today} 10:15:00"),
     )
 
+    # B21: una venta con descuento autorizado, para medir Reportes con la columna «Autorizado» visible
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO sales
+            (id, folio, shift_id, user_id, discount_cents, total_cents, created_at, idempotency_key, cashier_name,
+             manual_discount_cents, manual_discount_kind, manual_discount_value, manual_discount_reason,
+             manual_discount_applied_by, manual_discount_authorized_by, manual_discount_authorized_name)
+        VALUES
+            ('sale-03', 'V-C1-00003', 'shift-open-01', ?, 500, 3000, ?, 'idem-fs-03', 'Administrador General',
+             500, 'AMOUNT', 500, 'Cliente frecuente', ?, ?, 'Administrador General');
+        """,
+        (owner_id, f"{today} 10:30:00", owner_id, owner_id),
+    )
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO sale_items (id, sale_id, product_id, product_name, quantity, unit_price_cents, subtotal_cents,
+                                          discount_cents, manual_discount_cents)
+        VALUES ('si-04', 'sale-03', 'prod-02', 'Café Americano Pluma 12oz', 1, 3500, 3500, 500, 500);
+        """
+    )
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO payment_records (id, sale_id, payment_method, amount_cents, cash_received_cents, change_cents, created_at)
+        VALUES ('pay-03', 'sale-03', 'EFECTIVO', 3000, 3000, 0, ?);
+        """,
+        (f"{today} 10:30:00",),
+    )
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO cash_movements (id, shift_id, movement_type, amount_cents, description, created_at)
+        VALUES ('cm-06', 'shift-open-01', 'SALE', 3000, 'Venta V-C1-00003', ?);
+        """,
+        (f"{today} 10:30:00",),
+    )
+
     # Stock movements y compras para Existencias / Barra / Reabastecimiento
     cur.execute(
         """

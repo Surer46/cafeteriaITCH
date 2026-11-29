@@ -12,6 +12,7 @@
 #include "app/services/sqlite_promotion_service.hpp"
 #include "app/services/sqlite_refund_service.hpp"
 #include "app/services/sqlite_import_service.hpp"
+#include "app/domain/manual_discount.hpp"
 #include "app/services/import_parsing.hpp"
 #include "app/services/sqlite_payment_settings_service.hpp"
 #include "app/domain/card_surcharge.hpp"
@@ -338,6 +339,7 @@ contracts::Result<std::vector<contracts::PermissionDto>> MockAccountService::lis
         {"pos.visual_catalog", "Elegir productos desde las tarjetas con imagen, como en un menú.", "pos", "Usar el catálogo con fotos", "Punto de Venta", 20},
         {"pos.notes", "Añadir indicaciones a un producto, por ejemplo: sin azúcar.", "pos", "Escribir notas en un pedido", "Punto de Venta", 30},
         {"pos.reprint", "Volver a imprimir el ticket de una venta ya cobrada.", "pos", "Reimprimir tickets", "Punto de Venta", 40},
+        {"pos.manual_discount", "Aplicar o autorizar un descuento manual a la cuenta antes de cobrar, con motivo. Cada descuento queda en la bitácora.", "pos", "Hacer descuentos manuales", "Punto de Venta", 45},
         {"pos.cancel_order", "Vaciar el pedido en curso antes de cobrarlo.", "pos", "Cancelar un pedido sin cobrar", "Punto de Venta", 50},
         {"pos.refund", "Devolver el dinero de piezas ya vendidas. Queda registrado quién lo hizo y por qué.", "pos", "Hacer reembolsos", "Punto de Venta", 65},
         {"inventory.view", "Consultar cuánto hay de cada producto e ingrediente.", "inventory", "Ver existencias", "Inventario", 110},
@@ -624,9 +626,44 @@ void MockCartService::recalculate() {
     cart_.subtotal = sum;
     cart_.discount = contracts::Money::zero();
     cart_.total = sum - cart_.discount;
+    if (cart_.has_manual_discount) {   // B21 (simulado)
+        const std::int64_t net = cart_.total.cents();
+        const std::int64_t amount = cart_.manual_discount_kind == contracts::ManualDiscountKind::Percent
+            ? domain::manual_percent_amount(net, cart_.manual_discount_value) : cart_.manual_discount_value;
+        cart_.manual_discount = contracts::Money::from_cents(amount > net ? 0 : amount);
+        cart_.total = cart_.total - cart_.manual_discount;
+    }
+    if (cart_.items.empty()) cart_.has_manual_discount = false;
 }
 
 contracts::Result<contracts::CartSummaryDto> MockCartService::get_cart() {
+    return contracts::Result<contracts::CartSummaryDto>::ok(cart_);
+}
+
+contracts::Result<contracts::ManualDiscountPreviewDto> MockCartService::preview_manual_discount(contracts::ManualDiscountKind kind, std::int64_t value) {
+    using R = contracts::Result<contracts::ManualDiscountPreviewDto>;
+    const std::int64_t net = cart_.subtotal.cents() - cart_.discount.cents();
+    const std::int64_t amount = kind == contracts::ManualDiscountKind::Percent ? domain::manual_percent_amount(net, value) : value;
+    if (net <= 0 || value <= 0 || amount > net) return R::fail(contracts::ErrorCode::InvalidInput, "Descuento no válido");
+    return R::ok({contracts::Money::from_cents(net), contracts::Money::from_cents(amount), contracts::Money::from_cents(net - amount)});
+}
+
+contracts::Result<contracts::CartSummaryDto> MockCartService::set_manual_discount(const contracts::ManualDiscountRequestDto& request) {
+    auto preview = preview_manual_discount(request.kind, request.value);
+    if (!preview.is_success()) return contracts::Result<contracts::CartSummaryDto>::fail(preview.error_code(), preview.error_message());
+    cart_.has_manual_discount = true;
+    cart_.manual_discount_kind = request.kind;
+    cart_.manual_discount_value = request.value;
+    cart_.manual_discount_reason = request.reason;
+    cart_.manual_discount_authorized_by = "Simulado";
+    recalculate();
+    return contracts::Result<contracts::CartSummaryDto>::ok(cart_);
+}
+
+contracts::Result<contracts::CartSummaryDto> MockCartService::clear_manual_discount() {
+    cart_.has_manual_discount = false;
+    cart_.manual_discount = contracts::Money::zero();
+    recalculate();
     return contracts::Result<contracts::CartSummaryDto>::ok(cart_);
 }
 
@@ -1571,6 +1608,8 @@ ServiceRegistry ServiceRegistry::create_sqlite_registry(storage::SqliteDatabase&
     reg.shift_service = shift_svc;
     auto cart_svc = std::make_shared<SqliteCartService>(db, account_svc, catalog_svc);
     reg.cart_service = cart_svc;
+    // B21: solo el servicio de carrito recibe la interfaz interna de autorización.
+    cart_svc->set_discount_authorizer(account_svc);
     auto sale_svc = std::make_shared<SqliteSaleService>(db, account_svc, cart_svc, shift_svc);
     reg.sale_service = sale_svc;
     reg.refund_service = std::make_shared<SqliteRefundService>(db, account_svc);
