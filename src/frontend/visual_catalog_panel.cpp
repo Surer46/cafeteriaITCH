@@ -282,7 +282,8 @@ void VisualCatalogPanel::on_panel_size(wxSizeEvent& evt) {
     evt.Skip();
     if (destroying_) return;
     // Con poca altura el resumen oculta el renglón del turno para dejar espacio a las líneas del carrito.
-    summary_->set_compact(GetClientSize().GetHeight() < FromDIP(Theme::is_touch() ? 470 : 430));
+    const int height = GetClientSize().GetHeight();
+    summary_->set_compact(height < FromDIP(Theme::is_touch() ? 470 : 430), height < FromDIP(500));
 }
 
 // ------------------------------------------------------------------------------------------------ categorías
