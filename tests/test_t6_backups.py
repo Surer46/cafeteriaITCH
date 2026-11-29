@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env python3
+#!/usr/bin/env python3
 """
 test_t6_backups.py - Prueba E2E automatizada para BackOffice > Respaldos (Bloque T6).
 Valida con ejecutables reales (Release y Debug) y base SQLite real:
