@@ -4,6 +4,7 @@
 #include <wx/wx.h>
 #include <wx/listctrl.h>
 #include <wx/odcombo.h>
+#include <wx/timer.h>
 #include <optional>
 #include <vector>
 #include <string>
@@ -30,6 +31,10 @@ private:
     void setup_ui();
     void load_catalog_products(const std::string& query = "");
     void on_search(wxCommandEvent& evt);
+    void on_search_enter(wxCommandEvent& evt);
+    void show_scan_status(const wxString& message, bool is_error);
+    void hide_scan_status();
+    void focus_search();
     void on_add_item(wxCommandEvent& evt);
     void on_remove_selected_item(wxCommandEvent& evt);
     void on_edit_quantity(wxCommandEvent& evt);
@@ -53,9 +58,11 @@ private:
     std::string active_idempotency_key_;
     bool destroying_{false};
     bool sizing_columns_{false};
+    bool processing_scan_{false};
     bool compact_touch_height_{false};
     int last_qty_tile_log_{0};
     std::string last_line_detail_;
+    wxTimer scan_status_timer_;
 
     wxTextCtrl* txt_search_{nullptr};
     wxButton* btn_search_{nullptr};
@@ -77,6 +84,8 @@ private:
     wxButton* btn_more_actions_{nullptr};
 
     CartSummaryCard* summary_card_{nullptr};
+    wxPanel* pnl_scan_status_{nullptr};
+    wxStaticText* lbl_scan_status_{nullptr};
     wxStaticText* lbl_total_val_{nullptr};
     wxButton* btn_checkout_{nullptr};
     wxButton* btn_cancel_order_{nullptr};

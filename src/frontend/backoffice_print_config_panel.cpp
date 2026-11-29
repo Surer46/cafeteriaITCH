@@ -142,7 +142,28 @@ void BackofficePrintConfigPanel::setup_ui() {
         wxT("del controlador y el DPI de la impresora seleccionada."));
     lbl_paper_hint_->SetFont(Theme::get_font_small());
     lbl_paper_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    opt_sizer->Add(lbl_paper_hint_, 0, wxBOTTOM, FromDIP(12));
+    opt_sizer->Add(lbl_paper_hint_, 0, wxBOTTOM, FromDIP(10));
+
+    // --- Cajón de dinero opcional (T20, apagado por omisión) ---
+    chk_open_drawer_ = new wxCheckBox(card, wxID_ANY, wxT("Abrir cajón al cobrar en efectivo"));
+    chk_open_drawer_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
+    chk_open_drawer_->SetMinSize(wxSize(-1, FromDIP(Theme::is_touch() ? 48 : 28)));
+    opt_sizer->Add(chk_open_drawer_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+
+    auto* pulse_row = new wxBoxSizer(wxHORIZONTAL);
+    auto* lbl_pulse = new wxStaticText(card, wxID_ANY, wxT("Pulso ESC/POS:"));
+    lbl_pulse->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+    lbl_pulse->SetForegroundColour(Theme::ColorTextSecondary);
+    pulse_row->Add(lbl_pulse, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+
+    auto* pulse_field = ui::make_text_field(
+        card, txt_drawer_pulse_, Theme::is_touch() ? 48 : 34, 170, Theme::get_font_body()
+    );
+    txt_drawer_pulse_->SetHint(wxT("27 112 0 25 250"));
+    txt_drawer_pulse_->SetValue(wxString::FromUTF8(contracts::kDefaultCashDrawerPulseCommand));
+    txt_drawer_pulse_->Enable(false);
+    pulse_row->Add(pulse_field, 1, wxALIGN_CENTER_VERTICAL);
+    opt_sizer->Add(pulse_row, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
 
     // Botón Guardar
     const int btn_h_logical = Theme::is_touch() ? 48 : 38;
@@ -189,6 +210,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     SetSizer(main_sizer);
 
     choice_profile_->Bind(wxEVT_COMBOBOX, &BackofficePrintConfigPanel::on_profile_selected, this);
+    chk_open_drawer_->Bind(wxEVT_CHECKBOX, &BackofficePrintConfigPanel::on_drawer_toggled, this);
     btn_save_->Bind(wxEVT_BUTTON, &BackofficePrintConfigPanel::on_save_clicked, this);
 }
 
@@ -267,7 +289,8 @@ void BackofficePrintConfigPanel::set_stacked_layout(bool stacked, int wrap_width
     }
 
     if (txt_preview_) {
-        txt_preview_->SetMinSize(stacked_ ? FromDIP(wxSize(240, 140)) : FromDIP(wxSize(280, 240)));
+        const int stacked_prev_h = Theme::is_touch() ? 92 : 108;
+        txt_preview_->SetMinSize(stacked_ ? FromDIP(wxSize(240, stacked_prev_h)) : FromDIP(wxSize(280, 240)));
     }
 
     if (orient_changed) {
@@ -318,6 +341,16 @@ void BackofficePrintConfigPanel::load_current_config() {
                     lbl_status_->GetParent()->Layout();
                 }
             }
+
+            if (chk_open_drawer_) {
+                chk_open_drawer_->SetValue(current_config_.open_cash_drawer_on_cash);
+            }
+            if (txt_drawer_pulse_) {
+                const std::string pulse = current_config_.cash_drawer_pulse_command.empty()
+                    ? std::string(contracts::kDefaultCashDrawerPulseCommand)
+                    : current_config_.cash_drawer_pulse_command;
+                txt_drawer_pulse_->SetValue(wxString::FromUTF8(pulse.c_str()));
+            }
         }
     }
 
@@ -325,11 +358,18 @@ void BackofficePrintConfigPanel::load_current_config() {
     bool can_manage = services_.account_service && services_.account_service->has_permission("config.manage");
     if (!can_manage) {
         btn_save_->Enable(false);
+        if (chk_open_drawer_) chk_open_drawer_->Enable(false);
+        if (txt_drawer_pulse_) txt_drawer_pulse_->Enable(false);
         lbl_status_->SetLabel(wxT("Aviso: Se requiere el permiso 'config.manage' para modificar la configuración de impresión."));
         lbl_status_->SetForegroundColour(Theme::ColorError);
-    } else if (lbl_status_->GetLabel().IsEmpty()) {
-        lbl_status_->SetLabel(wxT("Configuración lista para editar."));
-        lbl_status_->SetForegroundColour(Theme::ColorTextMuted);
+    } else {
+        if (txt_drawer_pulse_ && chk_open_drawer_) {
+            txt_drawer_pulse_->Enable(chk_open_drawer_->GetValue());
+        }
+        if (lbl_status_->GetLabel().IsEmpty()) {
+            lbl_status_->SetLabel(wxT("Configuración lista para editar."));
+            lbl_status_->SetForegroundColour(Theme::ColorTextMuted);
+        }
     }
 
     update_preview();
@@ -379,6 +419,13 @@ void BackofficePrintConfigPanel::on_profile_selected(wxCommandEvent&) {
     update_preview();
 }
 
+void BackofficePrintConfigPanel::on_drawer_toggled(wxCommandEvent&) {
+    if (txt_drawer_pulse_ && chk_open_drawer_) {
+        bool can_manage = services_.account_service && services_.account_service->has_permission("config.manage");
+        txt_drawer_pulse_->Enable(can_manage && chk_open_drawer_->GetValue());
+    }
+}
+
 void BackofficePrintConfigPanel::on_save_clicked(wxCommandEvent&) {
     if (!services_.print_config_service) {
         wxMessageBox(wxT("Servicio de configuración de impresión no disponible."), wxT("Error"), wxOK | wxICON_ERROR, this);
@@ -404,6 +451,17 @@ void BackofficePrintConfigPanel::on_save_clicked(wxCommandEvent&) {
         new_cfg.printer_name = "";
     } else {
         new_cfg.printer_name = installed_printers_[printer_sel - 1];
+    }
+
+    new_cfg.open_cash_drawer_on_cash = chk_open_drawer_ && chk_open_drawer_->GetValue();
+    if (txt_drawer_pulse_) {
+        wxString raw_pulse = txt_drawer_pulse_->GetValue();
+        raw_pulse.Trim(true).Trim(false);
+        new_cfg.cash_drawer_pulse_command = raw_pulse.IsEmpty()
+            ? std::string(contracts::kDefaultCashDrawerPulseCommand)
+            : std::string(raw_pulse.ToUTF8().data());
+    } else {
+        new_cfg.cash_drawer_pulse_command = contracts::kDefaultCashDrawerPulseCommand;
     }
 
     auto res = services_.print_config_service->set_station_config(new_cfg);

@@ -119,19 +119,26 @@ wxString wrap_two_lines(wxWindow* w, const wxFont& f, const wxString& text, int 
 } // namespace
 
 VisualCatalogPanel::VisualCatalogPanel(wxWindow* parent, services::ServiceRegistry services)
-    : wxPanel(parent, wxID_ANY), services_(std::move(services)), search_timer_(this),
+    : wxPanel(parent, wxID_ANY), services_(std::move(services)),
+      search_timer_(this, wxNewId()), scan_status_timer_(this, wxNewId()),
       thumbs_(std::make_unique<ThumbnailCache>()) {
     ensure_image_handlers();
     setup_ui();
     summary_->update_shift(services_);
     load_categories();
     refresh_cart();
+    CallAfter([this]() {
+        if (!destroying_ && !IsBeingDeleted()) {
+            focus_search();
+        }
+    });
 }
 
 VisualCatalogPanel::~VisualCatalogPanel() {
     destroying_ = true;
     search_timer_.Stop();
-    Unbind(wxEVT_TIMER, &VisualCatalogPanel::on_search_timer, this);
+    scan_status_timer_.Stop();
+    Unbind(wxEVT_TIMER, &VisualCatalogPanel::on_search_timer, this, search_timer_.GetId());
     Unbind(wxEVT_SIZE, &VisualCatalogPanel::on_panel_size, this);
     DestroyChildren();
 }
@@ -146,8 +153,20 @@ void VisualCatalogPanel::setup_ui() {
 
     // Búsqueda incremental por nombre (también acepta SKU o código de barras, como el servicio)
     auto* search_box = ui::make_text_field(this, txt_search_, ctrl_h, -1, Theme::get_font_body(), wxTE_PROCESS_ENTER);
-    txt_search_->SetHint(wxT("Buscar producto por nombre..."));
+    txt_search_->SetHint(wxT("Buscar código o nombre..."));
     left->Add(search_box, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+
+    // T20: aviso no modal de escaneo (oculto en reposo, se oculta a los 4 s o en el siguiente escaneo)
+    pnl_scan_status_ = new wxPanel(this, wxID_ANY);
+    pnl_scan_status_->SetBackgroundColour(Theme::ColorErrorSoft);
+    auto* scan_status_sizer = new wxBoxSizer(wxVERTICAL);
+    lbl_scan_status_ = new wxStaticText(pnl_scan_status_, wxID_ANY, wxEmptyString);
+    lbl_scan_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+    lbl_scan_status_->SetForegroundColour(Theme::ColorError);
+    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, FromDIP(8));
+    pnl_scan_status_->SetSizer(scan_status_sizer);
+    pnl_scan_status_->Hide();
+    left->Add(pnl_scan_status_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
 
     // Categorías como filtro (fila de chips con flechas si no caben)
     chips_host_ = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxSize(-1, FromDIP(ctrl_h)));
@@ -202,13 +221,11 @@ void VisualCatalogPanel::setup_ui() {
 
     // Eventos
     txt_search_->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { on_search_text(); });
-    txt_search_->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent&) {
-        search_timer_.Stop();
-        query_ = std::string(txt_search_->GetValue().ToUTF8().data());
-        offset_ = 0;
-        reload_page();
-    });
-    Bind(wxEVT_TIMER, &VisualCatalogPanel::on_search_timer, this);
+    txt_search_->Bind(wxEVT_TEXT_ENTER, [this](wxCommandEvent&) { on_search_enter(); });
+    Bind(wxEVT_TIMER, &VisualCatalogPanel::on_search_timer, this, search_timer_.GetId());
+    Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+        if (!destroying_ && !IsBeingDeleted()) hide_scan_status();
+    }, scan_status_timer_.GetId());
     chip_prev_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         if (destroying_) return;
         if (chip_first_ > 0) --chip_first_;
@@ -798,6 +815,7 @@ void VisualCatalogPanel::on_checkout(std::optional<contracts::PaymentMethod> ini
         refresh_cart();
         reload_page();   // las existencias cambiaron con la venta
     }
+    focus_search();
 }
 
 void VisualCatalogPanel::on_cancel_order() {
@@ -805,6 +823,106 @@ void VisualCatalogPanel::on_cancel_order() {
         refresh_cart();
         reload_page();
     }
+    focus_search();
+}
+
+void VisualCatalogPanel::focus_search() {
+    if (destroying_ || IsBeingDeleted() || !txt_search_) return;
+    if (txt_search_->IsShownOnScreen() && txt_search_->IsEnabled()) {
+        txt_search_->SetFocus();
+    }
+}
+
+void VisualCatalogPanel::hide_scan_status() {
+    scan_status_timer_.Stop();
+    if (!pnl_scan_status_ || !lbl_scan_status_) return;
+    if (pnl_scan_status_->IsShown()) {
+        lbl_scan_status_->SetLabel(wxEmptyString);
+        pnl_scan_status_->Hide();
+        Layout();
+    }
+}
+
+void VisualCatalogPanel::show_scan_status(const wxString& message, bool is_error) {
+    if (destroying_ || !pnl_scan_status_ || !lbl_scan_status_) return;
+    pnl_scan_status_->SetBackgroundColour(is_error ? Theme::ColorErrorSoft : Theme::ColorSuccessSoft);
+    lbl_scan_status_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
+
+    int max_w = grid_host_ ? (grid_host_->GetSize().GetWidth() - FromDIP(16)) : FromDIP(320);
+    if (max_w < FromDIP(160)) max_w = FromDIP(320);
+
+    lbl_scan_status_->SetMinSize(wxDefaultSize);
+    lbl_scan_status_->SetLabel(message);
+    lbl_scan_status_->Wrap(max_w);
+    lbl_scan_status_->InvalidateBestSize();
+    wxClientDC dc(lbl_scan_status_);
+    dc.SetFont(lbl_scan_status_->GetFont());
+    const wxSize ext = dc.GetMultiLineTextExtent(lbl_scan_status_->GetLabel());
+    lbl_scan_status_->SetMinSize(wxSize(-1, ext.GetHeight() + FromDIP(2)));
+
+    pnl_scan_status_->Show();
+    pnl_scan_status_->Layout();
+    Layout();
+    scan_status_timer_.StartOnce(4000);
+}
+
+void VisualCatalogPanel::on_search_enter() {
+    if (destroying_ || processing_scan_ || !txt_search_) return;
+    struct ScanGuard {
+        bool& flag;
+        explicit ScanGuard(bool& f) : flag(f) { flag = true; }
+        ~ScanGuard() { flag = false; }
+    } guard(processing_scan_);
+
+    search_timer_.Stop();
+    wxString raw = txt_search_->GetValue();
+    raw.Trim(true).Trim(false);
+    const std::string code = std::string(raw.ToUTF8().data());
+    if (code.empty()) {
+        query_.clear();
+        offset_ = 0;
+        reload_page();
+        focus_search();
+        return;
+    }
+
+    if (services_.catalog_service && services_.cart_service) {
+        auto exact = services_.catalog_service->get_product_by_sku_or_barcode(code);
+        if (exact.is_success()) {
+            // Coincidencia exacta: limpiar búsqueda de inmediato para escaneos consecutivos sin pérdidas.
+            txt_search_->ChangeValue(wxEmptyString);
+            const auto& prod = exact.value();
+
+            if (prod.is_active && prod.stock_tracked && prod.stock_status == "OUT") {
+                show_scan_status(wxString::FromUTF8(contracts::format_out_of_stock_scan_message(prod).c_str()), true);
+                focus_search();
+                return;
+            }
+
+            auto add_res = services_.cart_service->add_item(prod.id, 1, "");
+            if (!add_res.is_success()) {
+                show_scan_status(wxString::FromUTF8(add_res.error_message().c_str()), true);
+                focus_search();
+                return;
+            }
+
+            idempotency_key_.clear();
+            summary_->update(add_res.value());
+            show_scan_status(
+                wxString::Format(wxT("Agregado: %s (x1)"), wxString::FromUTF8(prod.name.c_str())),
+                false
+            );
+            focus_search();
+            return;
+        }
+    }
+
+    // Sin coincidencia exacta: búsqueda normal por texto.
+    hide_scan_status();
+    query_ = code;
+    offset_ = 0;
+    reload_page();
+    focus_search();
 }
 
 } // namespace app::frontend

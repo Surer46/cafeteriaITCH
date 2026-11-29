@@ -13,7 +13,8 @@ public:
     TicketPrintDialog(
         wxWindow* parent,
         const contracts::TicketDto& ticket,
-        const contracts::PrinterStationConfig& print_config = contracts::PrinterStationConfig{}
+        const contracts::PrinterStationConfig& print_config = contracts::PrinterStationConfig{},
+        const std::string& drawer_warning = ""
     );
 
     bool was_printed() const { return printed_; }

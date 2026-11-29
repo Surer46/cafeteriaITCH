@@ -382,6 +382,21 @@ void RefundDialog::on_confirm(wxCommandEvent&) {
     }
     refunded_ = true;
     refund_folio_ = res.value().refund_folio;
+
+    // T20: abrir cajón de dinero si el reembolso fue en efectivo y está habilitado en configuración.
+    // Una falla nunca revierte el reembolso: se muestra aviso no modal en TicketPrintDialog y queda en bitácora.
+    std::string drawer_warning;
+    if (detail_.payment_method == contracts::PaymentMethod::Efectivo && services_.print_config_service) {
+        auto drawer_res = services_.print_config_service->open_cash_drawer(
+            contracts::CashDrawerTrigger::Refund,
+            refund_folio_
+        );
+        if (!drawer_res.is_success()) {
+            drawer_warning = "Aviso de cajón de dinero: " + drawer_res.error_message() +
+                             " El reembolso quedó registrado correctamente.";
+        }
+    }
+
     wxMessageBox(
         wxString::Format(wxT("Reembolso %s registrado por %s."), utf8(res.value().refund_folio), money_text(res.value().amount)),
         wxT("Reembolso registrado"), wxOK | wxICON_INFORMATION, this);
@@ -391,7 +406,7 @@ void RefundDialog::on_confirm(wxCommandEvent&) {
         auto cfg_res = services_.print_config_service->get_station_config();
         if (cfg_res.is_success()) print_cfg = cfg_res.value();
     }
-    TicketPrintDialog print_dlg(this, res.value().to_ticket(), print_cfg);
+    TicketPrintDialog print_dlg(this, res.value().to_ticket(), print_cfg, drawer_warning);
     print_dlg.ShowModal();
     EndModal(wxID_OK);
 }

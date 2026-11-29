@@ -521,6 +521,22 @@ def run_test_windowed_pass(exe_path, work_dir, data_dir, profile_cfg, profile_la
                     row["lv_metrics"] = inspect_listviews(c_hwnd, scale)
                 if w_log == 1200 and slug == "productos_y_recetas":
                     row["products_cost_info"] = inspect_products_cost_visible(c_hwnd)
+                if slug == "caja_corte":
+                    cl, ct, cr, cb = get_rect(c_hwnd)
+                    dbtn = next(
+                        (h for (h, cls, txt) in enum_children(c_hwnd)
+                         if cls.lower() == "button" and user32.IsWindowVisible(h) and " ".join(txt.split()) == "Abrir cajón"),
+                        None,
+                    )
+                    if dbtn:
+                        bl, bt, br, bb = get_rect(dbtn)
+                        row["drawer_btn_info"] = {
+                            "visible": True,
+                            "inside": (bl >= cl - 1 and bt >= ct - 1 and br <= cr + 1 and bb <= cb + 1),
+                            "rect": (bl - cl, bt - ct, br - bl, bb - bt),
+                        }
+                    else:
+                        row["drawer_btn_info"] = {"visible": False, "inside": False, "rect": None}
                 if slug == "roles" and w_log == 1200 and profile_label == "Tactil":
                     row["roles_info"] = inspect_roles_scroll_perms(c_hwnd)
                     # Verificar además con lbl_form_feedback_ visible (guardar con nombre vacío):
@@ -751,6 +767,15 @@ def evaluate_checks(fs_rows, win_rows, expected_total_toggles):
             f"[FALLO] pantalla={screen} perfil={profile} tamano={size_label} metrica=texto_cortado "
             f"medida={w['texto_cortado']} umbral=-",
         )
+        if screen == "caja_corte" and "drawer_btn_info" in w:
+            dinfo = w["drawer_btn_info"]
+            check_metric(
+                screen, profile, size_label, "drawer_btn_visible",
+                dinfo["visible"] and dinfo["inside"],
+                f"[FALLO] pantalla={screen} perfil={profile} tamano={size_label} metrica=abrir_cajon "
+                f"medida={dinfo} umbral=visible_y_dentro",
+            )
+            print(f"  [CAJA {size_label} {profile}] boton_abrir_cajon={dinfo['rect']}", flush=True)
 
         # Criterio 4 (T16c/T16e): en 1200x720 las listas llenan >=95% sin WS_HSCROLL y sin CLIP+SOBRA >= 40 log
         if size_label == "1200x720" and screen in WINDOWED_1200_LIST_SCREENS:

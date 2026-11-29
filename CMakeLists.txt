@@ -138,6 +138,8 @@ add_library(app_services STATIC
     src/services/update_http.cpp
     src/services/update_public_keys.cpp
     src/services/sqlite_update_service.cpp
+    src/services/raw_drawer_win32.cpp
+    src/services/raw_drawer_win32.hpp
     src/services/package_self_check.cpp
     include/app/services/data_dir_policy.hpp
     include/app/services/database_startup.hpp
@@ -185,7 +187,7 @@ target_link_libraries(app_services PUBLIC
 )
 # Actualizaciones (B11): WinHTTP (HTTPS), CNG (firmas ECDSA) y ShellExecuteEx (lanzar el instalador con elevación).
 if(WIN32)
-    target_link_libraries(app_services PUBLIC winhttp bcrypt shell32)
+    target_link_libraries(app_services PUBLIC winhttp bcrypt shell32 winspool)
 endif()
 # Los ganchos de prueba de actualizaciones viven en app_services: se activan con -DCAFETERIA_TEST_HOOKS=ON y nunca
 # existen en el paquete (PackageTest lo comprueba).

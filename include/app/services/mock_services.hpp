@@ -322,6 +322,13 @@ public:
         return contracts::OperationResult::ok();
     }
 
+    contracts::OperationResult open_cash_drawer(
+        contracts::CashDrawerTrigger,
+        const std::string& = ""
+    ) override {
+        return contracts::OperationResult::ok();
+    }
+
 private:
     contracts::PrinterStationConfig config_;
 };

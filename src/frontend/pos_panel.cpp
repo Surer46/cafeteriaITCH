@@ -35,15 +35,22 @@ std::string format_line_discount_text(const contracts::CartItemDto& item) {
 PosPanel::PosPanel(
     wxWindow* parent,
     services::ServiceRegistry services
-) : wxPanel(parent, wxID_ANY), services_(std::move(services)) {
+) : wxPanel(parent, wxID_ANY), services_(std::move(services)), scan_status_timer_(this, wxNewId()) {
     setup_ui();
     update_shift_display();
     load_catalog_products();
     refresh_cart();
+    // specs.md:112 — al abrir Venta, enfocar la búsqueda para teclado o lector USB.
+    CallAfter([this]() {
+        if (!destroying_ && !IsBeingDeleted()) {
+            focus_search();
+        }
+    });
 }
 
 PosPanel::~PosPanel() {
     destroying_ = true;
+    scan_status_timer_.Stop();
     Unbind(wxEVT_SIZE, &PosPanel::on_size, this);
     if (list_items_) {
         list_items_->Unbind(wxEVT_LIST_ITEM_ACTIVATED, &PosPanel::on_item_activated, this);
@@ -366,13 +373,30 @@ void PosPanel::setup_ui() {
         btn_cancel_order_ = summary_card_->cancel_button();
     }
 
-    main_sizer->Add(account_card, 0, wxEXPAND);
+    // T20: aviso no modal de escaneo en la columna derecha bajo la cuenta (nunca resta alto a la tabla del carrito).
+    pnl_scan_status_ = new wxPanel(this, wxID_ANY);
+    pnl_scan_status_->SetBackgroundColour(Theme::ColorErrorSoft);
+    auto* scan_status_sizer = new wxBoxSizer(wxVERTICAL);
+    lbl_scan_status_ = new wxStaticText(pnl_scan_status_, wxID_ANY, wxEmptyString);
+    lbl_scan_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+    lbl_scan_status_->SetForegroundColour(Theme::ColorError);
+    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, FromDIP(8));
+    pnl_scan_status_->SetSizer(scan_status_sizer);
+    pnl_scan_status_->Hide();
+
+    auto* right_col = new wxBoxSizer(wxVERTICAL);
+    right_col->Add(account_card, 1, wxEXPAND);
+    right_col->Add(pnl_scan_status_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    main_sizer->Add(right_col, 0, wxEXPAND);
 
     SetSizer(main_sizer);
 
     // Eventos
     btn_search_->Bind(wxEVT_BUTTON, &PosPanel::on_search, this);
-    txt_search_->Bind(wxEVT_TEXT_ENTER, &PosPanel::on_search, this);
+    txt_search_->Bind(wxEVT_TEXT_ENTER, &PosPanel::on_search_enter, this);
+    Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+        if (!destroying_ && !IsBeingDeleted()) hide_scan_status();
+    }, scan_status_timer_.GetId());
     btn_add_->Bind(wxEVT_BUTTON, &PosPanel::on_add_item, this);
     txt_notes_->Bind(wxEVT_TEXT_ENTER, &PosPanel::on_add_item, this);
     if (btn_cart_minus_) btn_cart_minus_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_step_selected_quantity(-1); });
@@ -784,6 +808,120 @@ void PosPanel::on_search(wxCommandEvent&) {
     load_catalog_products(query);
 }
 
+void PosPanel::focus_search() {
+    if (destroying_ || IsBeingDeleted() || !txt_search_) return;
+    if (txt_search_->IsShownOnScreen() && txt_search_->IsEnabled()) {
+        txt_search_->SetFocus();
+    }
+}
+
+void PosPanel::hide_scan_status() {
+    scan_status_timer_.Stop();
+    if (!pnl_scan_status_ || !lbl_scan_status_) return;
+    if (pnl_scan_status_->IsShown()) {
+        lbl_scan_status_->SetLabel(wxEmptyString);
+        pnl_scan_status_->Hide();
+        Layout();
+    }
+}
+
+void PosPanel::show_scan_status(const wxString& message, bool is_error) {
+    if (destroying_ || !pnl_scan_status_ || !lbl_scan_status_) return;
+    pnl_scan_status_->SetBackgroundColour(is_error ? Theme::ColorErrorSoft : Theme::ColorSuccessSoft);
+    lbl_scan_status_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
+
+    int max_w = summary_card_ ? (summary_card_->GetSize().GetWidth() - FromDIP(16)) : FromDIP(280);
+    if (max_w < FromDIP(160)) max_w = FromDIP(280);
+
+    lbl_scan_status_->SetMinSize(wxDefaultSize);
+    lbl_scan_status_->SetLabel(message);
+    lbl_scan_status_->Wrap(max_w);
+    lbl_scan_status_->InvalidateBestSize();
+    wxClientDC dc(lbl_scan_status_);
+    dc.SetFont(lbl_scan_status_->GetFont());
+    const wxSize ext = dc.GetMultiLineTextExtent(lbl_scan_status_->GetLabel());
+    lbl_scan_status_->SetMinSize(wxSize(max_w, ext.GetHeight() + FromDIP(2)));
+
+    pnl_scan_status_->Show();
+    pnl_scan_status_->Layout();
+    Layout();
+    scan_status_timer_.StartOnce(4000);
+}
+
+void PosPanel::on_search_enter(wxCommandEvent&) {
+    if (destroying_ || processing_scan_ || !txt_search_) return;
+    struct ScanGuard {
+        bool& flag;
+        explicit ScanGuard(bool& f) : flag(f) { flag = true; }
+        ~ScanGuard() { flag = false; }
+    } guard(processing_scan_);
+
+    wxString raw = txt_search_->GetValue();
+    raw.Trim(true).Trim(false);
+    const std::string code = std::string(raw.ToUTF8().data());
+    if (code.empty()) {
+        load_catalog_products("");
+        focus_search();
+        return;
+    }
+
+    if (!services_.catalog_service || !services_.cart_service) {
+        load_catalog_products(code);
+        return;
+    }
+
+    auto exact = services_.catalog_service->get_product_by_sku_or_barcode(code);
+    if (!exact.is_success()) {
+        // No coincide exacto con SKU ni código de barras: búsqueda normal por texto.
+        load_catalog_products(code);
+        if (loaded_products_.empty()) {
+            show_scan_status(wxString::Format(wxT("Sin coincidencias para «%s»."), raw), true);
+        } else {
+            hide_scan_status();
+        }
+        focus_search();
+        return;
+    }
+
+    // Coincidencia exacta: limpiar búsqueda de inmediato (síncrono) para no perder el siguiente escaneo.
+    txt_search_->ChangeValue(wxEmptyString);
+    const auto& prod = exact.value();
+
+    // Producto agotado (decisión del servicio vía stock_status y mensaje compartido de contrato).
+    if (prod.is_active && prod.stock_tracked && prod.stock_status == "OUT") {
+        show_scan_status(wxString::FromUTF8(contracts::format_out_of_stock_scan_message(prod).c_str()), true);
+        focus_search();
+        return;
+    }
+
+    long qty = 1;
+    if (txt_qty_) {
+        long parsed = 1;
+        if (txt_qty_->GetValue().ToLong(&parsed) && parsed > 1) {
+            qty = parsed;
+        }
+    }
+    const std::string notes = txt_notes_ ? std::string(txt_notes_->GetValue().ToUTF8().data()) : std::string();
+
+    // Si está inactivo, add_item devuelve el mensaje exacto del servicio y no agrega.
+    auto add_res = services_.cart_service->add_item(prod.id, qty, notes);
+    if (!add_res.is_success()) {
+        show_scan_status(wxString::FromUTF8(add_res.error_message().c_str()), true);
+        focus_search();
+        return;
+    }
+
+    if (txt_notes_) txt_notes_->Clear();
+    if (txt_qty_) txt_qty_->SetValue(wxT("1"));
+    active_idempotency_key_.clear();
+    refresh_cart();
+    show_scan_status(
+        wxString::Format(wxT("Agregado: %s (x%ld)"), wxString::FromUTF8(prod.name.c_str()), qty),
+        false
+    );
+    focus_search();
+}
+
 void PosPanel::on_add_item(wxCommandEvent&) {
     int sel = choice_products_->GetSelection();
     if (sel < 0 || sel >= static_cast<int>(loaded_products_.size())) {
@@ -823,6 +961,7 @@ void PosPanel::on_add_item(wxCommandEvent&) {
     txt_qty_->SetValue(wxT("1"));
     active_idempotency_key_.clear();
     refresh_cart();
+    focus_search();
 }
 
 void PosPanel::refresh_cart() {
@@ -965,6 +1104,7 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
 
     active_idempotency_key_.clear();
     refresh_cart();
+    focus_search();
 }
 
 void PosPanel::on_edit_notes(wxCommandEvent&) {
@@ -998,11 +1138,13 @@ void PosPanel::on_edit_notes(wxCommandEvent&) {
 
     active_idempotency_key_.clear();
     refresh_cart();
+    focus_search();
 }
 
 void PosPanel::on_open_ticket_history(wxCommandEvent&) {
     TicketHistoryDialog dlg(this, services_);
     dlg.ShowModal();
+    focus_search();
 }
 
 void PosPanel::on_item_activated(wxListEvent&) {
@@ -1014,6 +1156,7 @@ void PosPanel::on_cancel_order(wxCommandEvent&) {
     if (run_cancel_order(this, services_, active_idempotency_key_)) {
         refresh_cart();
     }
+    focus_search();
 }
 
 void PosPanel::on_step_selected_quantity(int delta) {
@@ -1057,6 +1200,7 @@ void PosPanel::run_checkout_with_method(std::optional<contracts::PaymentMethod> 
     } else if (outcome == CheckoutOutcome::Sold || outcome == CheckoutOutcome::Conflict) {
         refresh_cart();
     }
+    focus_search();
 }
 
 } // namespace app::frontend

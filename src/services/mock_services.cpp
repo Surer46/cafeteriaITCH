@@ -348,6 +348,7 @@ contracts::Result<std::vector<contracts::PermissionDto>> MockAccountService::lis
         {"inventory.promotions", "Crear y cambiar promociones y combos.", "inventory", "Administrar promociones y combos", "Inventario", 160},
         {"shift.operate", "Abrir turno, registrar entradas y salidas de dinero y hacer el corte.", "shift", "Abrir y cerrar caja", "Caja y Reportes", 210},
         {"shift.close_others", "Cerrar el turno que abrió otro usuario. Queda registrado quién lo cerró y de quién era.", "shift", "Cerrar turno de otro usuario", "Caja y Reportes", 215},
+        {"cash.open_drawer", "Abrir manualmente el cajón de dinero conectado a la impresora térmica desde Caja. Cada apertura queda registrada en la bitácora.", "cash", "Abrir cajón de dinero", "Caja y Reportes", 218},
         {"reports.view", "Consultar los reportes de ventas e inventario.", "reports", "Ver reportes", "Caja y Reportes", 220},
         {"audit.view", "Consultar el historial de lo que cada persona hizo en el sistema.", "audit", "Ver la bitácora", "Caja y Reportes", 230},
         {"users.manage", "Crear cuentas de usuario, cambiarlas o desactivarlas.", "users", "Administrar cuentas", "BackOffice", 310},

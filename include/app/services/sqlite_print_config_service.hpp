@@ -20,6 +20,10 @@ public:
 
     contracts::Result<contracts::PrinterStationConfig> get_station_config() override;
     contracts::OperationResult set_station_config(const contracts::PrinterStationConfig& config) override;
+    contracts::OperationResult open_cash_drawer(
+        contracts::CashDrawerTrigger trigger,
+        const std::string& reference_folio = ""
+    ) override;
 
 private:
     void load_from_disk();

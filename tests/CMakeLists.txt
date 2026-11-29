@@ -123,6 +123,14 @@ add_test(NAME QuantityParseTest COMMAND test_b20 quantity)
 add_test(NAME ImportTest COMMAND test_b20 import)
 set_tests_properties(CsvReaderTest QuantityParseTest ImportTest PROPERTIES TIMEOUT 300)
 
+# Test T20: configuración del cajón de dinero, permiso cash.open_drawer y validación/bitácora en servicio
+add_executable(test_t20_drawer_service test_t20_drawer_service.cpp)
+target_link_libraries(test_t20_drawer_service PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+add_dependencies(test_t20_drawer_service copy_migrations)
+target_compile_definitions(test_t20_drawer_service PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME DrawerServiceTest COMMAND test_t20_drawer_service)
+set_tests_properties(DrawerServiceTest PROPERTIES TIMEOUT 300)
+
 # Ejecutable aislado de integración para reintento real de idempotencia a nivel de servicio
 add_executable(test_idempotency_runner
     test_idempotency_runner.cpp

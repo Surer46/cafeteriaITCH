@@ -163,7 +163,8 @@ CashShiftPanel::CashShiftPanel(
     std::function<void()> on_shift_changed
 ) : wxPanel(parent, wxID_ANY),
     services_(std::move(services)),
-    on_shift_changed_(std::move(on_shift_changed)) {
+    on_shift_changed_(std::move(on_shift_changed)),
+    drawer_status_timer_(this, wxNewId()) {
     setup_ui();
     apply_history_preset(2); // Este mes por omisión al consultar historial
     refresh_status();
@@ -171,6 +172,7 @@ CashShiftPanel::CashShiftPanel(
 
 CashShiftPanel::~CashShiftPanel() {
     destroying_ = true;
+    drawer_status_timer_.Stop();
     Unbind(wxEVT_SIZE, &CashShiftPanel::on_size, this);
     if (txt_final_cash_) {
         txt_final_cash_->Unbind(wxEVT_TEXT, &CashShiftPanel::on_final_cash_changed, this);
@@ -210,7 +212,35 @@ void CashShiftPanel::setup_ui() {
     ensure_btn_fits(btn_tab_history_, 150, btn_h);
     top_bar->Add(btn_tab_history_, 0, wxALIGN_CENTER_VERTICAL);
     top_bar->AddStretchSpacer(1);
+
+    // T20: botón "Abrir cajón" visible solo si el usuario tiene permiso cash.open_drawer.
+    const bool can_open_drawer = services_.account_service &&
+        services_.account_service->has_permission("cash.open_drawer");
+    if (can_open_drawer) {
+        btn_open_drawer_ = new wxButton(this, wxID_ANY, wxT("Abrir cajón"));
+        Theme::style_button_secondary(btn_open_drawer_, btn_h);
+        Theme::setup_button_icon(btn_open_drawer_, "account_balance_wallet", wxSize(18, 18), Theme::ColorTextSecondary);
+        Theme::ensure_button_min_size(btn_open_drawer_, 130, btn_h);
+        btn_open_drawer_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_open_drawer_clicked, this);
+        top_bar->Add(btn_open_drawer_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
+    }
+
     root->Add(top_bar, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+
+    pnl_drawer_status_ = new wxPanel(this, wxID_ANY);
+    pnl_drawer_status_->SetBackgroundColour(Theme::ColorSuccessSoft);
+    auto* ds_sizer = new wxBoxSizer(wxVERTICAL);
+    lbl_drawer_status_ = new wxStaticText(pnl_drawer_status_, wxID_ANY, wxEmptyString);
+    lbl_drawer_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+    lbl_drawer_status_->SetForegroundColour(Theme::ColorSuccess);
+    ds_sizer->Add(lbl_drawer_status_, 0, wxEXPAND | wxALL, FromDIP(8));
+    pnl_drawer_status_->SetSizer(ds_sizer);
+    pnl_drawer_status_->Hide();
+    root->Add(pnl_drawer_status_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+
+    Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
+        if (!destroying_ && !IsBeingDeleted()) hide_drawer_status();
+    }, drawer_status_timer_.GetId());
 
     build_current_view(this);
     build_history_view(this);
@@ -1634,6 +1664,37 @@ void CashShiftPanel::on_size(wxSizeEvent& evt) {
         }
         if (keypad_) keypad_->reposition();
     });
+}
+
+void CashShiftPanel::hide_drawer_status() {
+    drawer_status_timer_.Stop();
+    if (!pnl_drawer_status_ || !lbl_drawer_status_) return;
+    if (pnl_drawer_status_->IsShown()) {
+        lbl_drawer_status_->SetLabel(wxEmptyString);
+        pnl_drawer_status_->Hide();
+        Layout();
+    }
+}
+
+void CashShiftPanel::show_drawer_status(const wxString& message, bool is_error) {
+    if (destroying_ || !pnl_drawer_status_ || !lbl_drawer_status_) return;
+    pnl_drawer_status_->SetBackgroundColour(is_error ? Theme::ColorErrorSoft : Theme::ColorSuccessSoft);
+    lbl_drawer_status_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
+    lbl_drawer_status_->SetLabel(message);
+    pnl_drawer_status_->Show();
+    pnl_drawer_status_->Layout();
+    Layout();
+    drawer_status_timer_.StartOnce(4000);
+}
+
+void CashShiftPanel::on_open_drawer_clicked(wxCommandEvent&) {
+    if (destroying_ || !services_.print_config_service) return;
+    auto res = services_.print_config_service->open_cash_drawer(contracts::CashDrawerTrigger::Manual);
+    if (res.is_success()) {
+        show_drawer_status(wxT("Pulso enviado al cajón de dinero."), false);
+    } else {
+        show_drawer_status(wxString::FromUTF8(res.error_message().c_str()), true);
+    }
 }
 
 } // namespace app::frontend

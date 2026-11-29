@@ -9,6 +9,11 @@
 
 namespace app::contracts {
 
+/// Mensaje compartido de contrato para rechazo de escaneo de producto agotado (T20).
+inline std::string format_out_of_stock_scan_message(const ProductDto& product) {
+    return "Producto agotado: " + product.name + " (disponible: 0). No se agregó al carrito.";
+}
+
 class ICatalogService {
 public:
     virtual ~ICatalogService() = default;

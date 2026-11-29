@@ -86,6 +86,20 @@ CheckoutOutcome run_checkout(
         idempotency_key.clear();
         const auto conf = sale_res.value();
 
+        // T20: abrir cajón de dinero si el pago fue en efectivo y está habilitado en configuración.
+        // Una falla nunca revierte ni bloquea la venta: se informa en aviso no modal y queda en bitácora.
+        std::string drawer_warning;
+        if (dlg.get_payment_method() == contracts::PaymentMethod::Efectivo && services.print_config_service) {
+            auto drawer_res = services.print_config_service->open_cash_drawer(
+                contracts::CashDrawerTrigger::Sale,
+                conf.folio
+            );
+            if (!drawer_res.is_success()) {
+                drawer_warning = "Aviso de cajón de dinero: " + drawer_res.error_message() +
+                                 " La venta quedó registrada correctamente.";
+            }
+        }
+
         // Ticket inmutable de la venta confirmada
         auto ticket_res = services.sale_service->get_ticket(conf.folio);
         if (ticket_res.is_success()) {
@@ -96,14 +110,18 @@ CheckoutOutcome run_checkout(
                     print_cfg = cfg_res.value();
                 }
             }
-            TicketPrintDialog print_dlg(parent, ticket_res.value(), print_cfg);
+            TicketPrintDialog print_dlg(parent, ticket_res.value(), print_cfg, drawer_warning);
             print_dlg.ShowModal();
         } else {
+            wxString msg = wxString::Format(wxT("¡Venta confirmada exitosamente con Folio %s!\nTotal: %s\nCambio: %s"),
+                wxString::FromUTF8(conf.folio.c_str()),
+                wxString::FromUTF8(conf.total.to_string().c_str()),
+                wxString::FromUTF8(conf.change.to_string().c_str()));
+            if (!drawer_warning.empty()) {
+                msg += wxT("\n\n") + wxString::FromUTF8(drawer_warning.c_str());
+            }
             wxMessageBox(
-                wxString::Format(wxT("¡Venta confirmada exitosamente con Folio %s!\nTotal: %s\nCambio: %s"),
-                    wxString::FromUTF8(conf.folio.c_str()),
-                    wxString::FromUTF8(conf.total.to_string().c_str()),
-                    wxString::FromUTF8(conf.change.to_string().c_str())),
+                msg,
                 wxT("Venta Registrada"),
                 wxOK | wxICON_INFORMATION,
                 parent

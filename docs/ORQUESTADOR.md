@@ -169,6 +169,8 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **T20 integrado (2026-11-29).** Lector de código de barras en Venta y Catálogo visual, y cajón de dinero opcional (migración 025, permiso `cash.open_drawer` solo para el Dueño). Aceptado sin correcciones; CTest 30/30 y 26 pruebas GUI en verde. Auditoría en `Auditorias/auditoria-2026-11-28-T20.md`. Siguiente paso: Claude Code Terminal implementa B21 desde este main en `frontend/b21`, con la migración 026.
+
 - **T19b y B20 integrados (2026-11-28, `6e6137a` y `3db5c9f`).**
   - **T19b:** aceptado tras una corrección. En la primera entrega fallaban `test_t4` (el teclado agregaba «31» en lugar de reemplazar) y `test_t7` (medía como un renglón una etiqueta de dos), aunque Neon reportó t4 en verde. Auditoría en `Auditorias/auditoria-2026-11-28-T19b.md`.
   - **B20:** aceptado con la corrección del tipo `PRE_IMPORT` (migración 024). Auditoría en `Auditorias/auditoria-2026-11-28-B20.md`.

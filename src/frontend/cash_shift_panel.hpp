@@ -3,6 +3,7 @@
 
 #include <wx/listctrl.h>
 #include <wx/scrolwin.h>
+#include <wx/timer.h>
 #include <wx/wx.h>
 #include <functional>
 #include <memory>
@@ -57,6 +58,9 @@ private:
 
     void on_tab_current(wxCommandEvent& evt);
     void on_tab_history(wxCommandEvent& evt);
+    void on_open_drawer_clicked(wxCommandEvent& evt);
+    void show_drawer_status(const wxString& message, bool is_error);
+    void hide_drawer_status();
     void on_open_shift_clicked(wxCommandEvent& evt);
     void on_move_kind_inflow(wxCommandEvent& evt);
     void on_move_kind_outflow(wxCommandEvent& evt);
@@ -86,6 +90,10 @@ private:
 
     wxButton* btn_tab_current_{nullptr};
     wxButton* btn_tab_history_{nullptr};
+    wxButton* btn_open_drawer_{nullptr};
+    wxPanel* pnl_drawer_status_{nullptr};
+    wxStaticText* lbl_drawer_status_{nullptr};
+    wxTimer drawer_status_timer_;
 
     // --- Vista Turno actual ---
     wxPanel* pnl_current_{nullptr};

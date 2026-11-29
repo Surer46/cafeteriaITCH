@@ -62,7 +62,8 @@ bool is_printer_installed(const std::string&) { return true; } // skip check on 
 TicketPrintDialog::TicketPrintDialog(
     wxWindow* parent,
     const contracts::TicketDto& ticket,
-    const contracts::PrinterStationConfig& print_config
+    const contracts::PrinterStationConfig& print_config,
+    const std::string& drawer_warning
 ) : wxDialog(parent, wxID_ANY, ticket.dialog_title.empty() ? wxString(wxT("Venta Registrada — Cafetería ITCH II")) : wxString::FromUTF8(ticket.dialog_title.c_str()), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
     ticket_(ticket), config_(print_config) {
     SetBackgroundColour(Theme::ColorBackground);
@@ -81,6 +82,20 @@ TicketPrintDialog::TicketPrintDialog(
 
     banner->SetSizer(banner_sizer);
     main_sizer->Add(banner, 0, wxEXPAND);
+
+    // Aviso no modal si falló la apertura del cajón de dinero (la operación ya quedó confirmada)
+    if (!drawer_warning.empty()) {
+        auto* warn_panel = new wxPanel(this, wxID_ANY);
+        warn_panel->SetBackgroundColour(Theme::ColorErrorSoft);
+        auto* warn_sizer = new wxBoxSizer(wxVERTICAL);
+        auto* lbl_warn = new wxStaticText(warn_panel, wxID_ANY, wxString::FromUTF8(drawer_warning.c_str()));
+        lbl_warn->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+        lbl_warn->SetForegroundColour(Theme::ColorError);
+        lbl_warn->Wrap(FromDIP(460));
+        warn_sizer->Add(lbl_warn, 0, wxEXPAND | wxALL, FromDIP(10));
+        warn_panel->SetSizer(warn_sizer);
+        main_sizer->Add(warn_panel, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    }
 
     // Pregunta explícita según specs.md
     auto* lbl_question = new wxStaticText(this, wxID_ANY, ticket_.dialog_question.empty() ? wxString(wxT("¿Deseas imprimir el ticket?")) : wxString::FromUTF8(ticket_.dialog_question.c_str()));

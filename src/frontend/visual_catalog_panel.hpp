@@ -69,11 +69,16 @@ private:
     void on_line_remove(const contracts::CartItemDto& item);
 
     void on_search_text();
+    void on_search_enter();
     void on_search_timer(wxTimerEvent&);
+    void show_scan_status(const wxString& message, bool is_error);
+    void hide_scan_status();
+    void focus_search();
     void on_panel_size(wxSizeEvent& evt);
 
     services::ServiceRegistry services_;
     bool destroying_{false};
+    bool processing_scan_{false};
     std::string idempotency_key_;
 
     // Filtro
@@ -98,6 +103,8 @@ private:
 
     // Controles
     wxTextCtrl* txt_search_{nullptr};
+    wxPanel* pnl_scan_status_{nullptr};
+    wxStaticText* lbl_scan_status_{nullptr};
     wxPanel* chips_host_{nullptr};
     wxButton* chip_prev_{nullptr};
     wxButton* chip_next_{nullptr};
@@ -111,6 +118,7 @@ private:
     CartSummaryCard* summary_{nullptr};
 
     wxTimer search_timer_;
+    wxTimer scan_status_timer_;
     std::vector<std::size_t> pending_thumbs_;
     bool thumb_pump_active_{false};
     std::unique_ptr<ThumbnailCache> thumbs_;

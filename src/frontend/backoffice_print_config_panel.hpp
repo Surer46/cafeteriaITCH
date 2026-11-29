@@ -25,6 +25,7 @@ private:
     void load_current_config();
     void update_preview();
     void on_profile_selected(wxCommandEvent& evt);
+    void on_drawer_toggled(wxCommandEvent& evt);
     void on_save_clicked(wxCommandEvent& evt);
 
     services::ServiceRegistry services_;
@@ -41,6 +42,8 @@ private:
     wxOwnerDrawnComboBox* choice_profile_{nullptr};
     wxOwnerDrawnComboBox* choice_printer_{nullptr};
     std::vector<std::string> installed_printers_;
+    wxCheckBox* chk_open_drawer_{nullptr};
+    wxTextCtrl* txt_drawer_pulse_{nullptr};
     wxTextCtrl* txt_preview_{nullptr};
     wxButton* btn_save_{nullptr};
     wxStaticText* lbl_status_{nullptr};
