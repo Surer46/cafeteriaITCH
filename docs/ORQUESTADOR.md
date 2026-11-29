@@ -169,6 +169,8 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **B21b integrado (2026-11-29, `10de4fb`).** Espera robusta en `test_b21`; lista del Catálogo a 960x600 con promoción corregida. Auditoría en `Auditorias/auditoria-2026-11-29-B21b.md`. Siguiente: T20b (Neon, `Prompts/prompts-2026-11-29-T20b.md`): `test_t20` escribía `profile=touch` y nunca corrió en Táctil. B22 (Claude Code Terminal) puede empezar en paralelo: archivos distintos.
+
 - **B21 integrado (2026-11-29, `cfb2ff6`).** Descuento manual autorizado (migración 026, permiso `pos.manual_discount` solo para el Dueño). Aceptado; CTest 33/33 y 27 pruebas GUI en verde. `test_b21` falló una vez en Debug Táctil por una espera fija de 1 s y pasó al repetirla. Auditoría en `Auditorias/auditoria-2026-11-29-B21.md`. Siguiente: B21b (Claude Code Terminal, `Prompts/prompts-2026-11-29-B21b.md`): espera robusta en `test_b21` y lista del Catálogo Táctil 960x600 con promoción; después B22.
 - **T20 integrado (2026-11-29).** Lector de código de barras en Venta y Catálogo visual, y cajón de dinero opcional (migración 025, permiso `cash.open_drawer` solo para el Dueño). Aceptado sin correcciones; CTest 30/30 y 26 pruebas GUI en verde. Auditoría en `Auditorias/auditoria-2026-11-28-T20.md`. Siguiente paso: Claude Code Terminal implementa B21 desde este main en `frontend/b21`, con la migración 026.
 
