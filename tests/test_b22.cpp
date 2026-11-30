@@ -182,6 +182,60 @@ void test_domain() {
         TEST_CHECK(has(txt, "\u200E"), "Los renglones de derecha a izquierda llevan la marca");
     }
 
+    // B22b: los unificadores no ocupan columnas y ningún renglón partido empieza con uno
+    const std::string persian = "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", conjunct = "\u0915\u094D\u200D\u0937";
+    TEST_CHECK(code_point_columns(0x200C) == 0 && code_point_columns(0x200D) == 0 && display_columns(persian) == 7 &&
+                   display_columns(conjunct) == 2, "Los unificadores valen 0 columnas");
+    for (std::uint32_t cp : {0x41u, 0xD1u, 0x0645u, 0x06CCu, 0x0915u, 0x094Du, 0x093Cu, 0x4E2Du, 0xAC00u}) {
+        TEST_CHECK(is_unicode_visible_letter_or_mark(cp), "Letra o marca visible: " + std::to_string(cp));
+    }
+    for (std::uint32_t cp : {0x31u, 0x06F1u, 0x0967u, 0x20u, 0x2Du, 0x200Bu, 0x200Cu, 0x200Du, 0x034Fu, 0x115Fu, 0x1160u, 0x17B4u, 0x180Bu,
+                             0x3164u, 0xFE0Fu, 0xFFA0u, 0xE0100u}) {
+        TEST_CHECK(!is_unicode_visible_letter_or_mark(cp), "No sirve de vecino de un unificador: " + std::to_string(cp));
+    }
+    const auto starts_with_joiner = [](std::string line) {
+        line.erase(0, line.find_first_not_of(' ') == std::string::npos ? line.size() : line.find_first_not_of(' '));
+        return line.compare(0, 3, "\u200C") == 0 || line.compare(0, 3, "\u200D") == 0;
+    };
+    std::string long_persian, long_conjunct, long_wide;
+    for (int i = 0; i < 20; ++i) {
+        long_persian += "\u0645\u06CC\u200C";
+        long_conjunct += conjunct + "\u200D";
+        long_wide += "\u4E2D\u200D";
+    }
+    for (const std::string& word : {long_persian, long_conjunct, long_wide}) {
+        for (std::size_t cols = 1; cols <= 42; ++cols) {
+            std::string joined;
+            for (const auto& l : TicketDto::wrap_text_words(word, cols)) {
+                TEST_CHECK(!l.empty() && !starts_with_joiner(l), "Renglón partido a " + std::to_string(cols) + " columnas: " + l);
+                joined += l;
+            }
+            TEST_CHECK(joined == word, "Al partir no se pierde nada, a " + std::to_string(cols) + " columnas");
+        }
+    }
+    {   // un texto sin validar con el unificador al principio de una palabra
+        const auto lines = TicketDto::wrap_text_words("abc \u200Cdef \u200D ghi", 3);
+        TEST_CHECK(lines == std::vector<std::string>({"abc", "def", "ghi"}), "Sin unificadores al inicio de renglón");
+        TicketDto j;
+        j.business_name = long_persian;
+        j.issuer_tax_label = persian;
+        j.issuer_tax_id = long_conjunct;
+        TicketLineItemDto item;
+        item.product_name = long_persian + " \u200C" + long_conjunct;
+        item.notes = long_conjunct + " \u200D" + long_persian;
+        item.quantity = 2;
+        item.unit_price = Money::from_cents(500);
+        item.subtotal = Money::from_cents(1000);
+        j.items.push_back(item);
+        for (std::size_t cols : {std::size_t(20), std::size_t(28), std::size_t(32), std::size_t(42)}) {
+            const std::string txt = j.to_formatted_text(cols);
+            for (const auto& l : split_lines(txt)) {
+                TEST_CHECK(TicketDto::utf8_column_width(l) <= cols && !starts_with_joiner(l), "Renglón a " + std::to_string(cols) + ": " + l);
+            }
+            TEST_CHECK(has(txt, "$10.00") && has(txt, "\u200C") && has(txt, "\u200D"), "Importe y unificadores presentes:\n" + txt);
+        }
+    }
+
     std::cout << "TaxDomainTest correcto." << std::endl;
 }
 
@@ -438,6 +492,63 @@ void test_config() {
         d = sample_fiscal(); d.address = std::string("a") + mark; bad(d, "Dirección con separador invisible");
         d = sample_fiscal(); d.postal_code = std::string("96") + mark; bad(d, "Código postal con separador invisible");
         TEST_CHECK(e.tax->create_tax(std::string("IVA") + mark, 100).error_code() == ErrorCode::InvalidInput, "Impuesto con separador invisible");
+    }
+
+    // B22b: U+200C y U+200D valen solo entre dos letras o marcas
+    {
+        const std::string persian = "\u0645\u06CC\u200C\u062E\u0648\u0627\u0647\u0645", conjunct = "\u0915\u094D\u200D\u0937";
+        for (const std::string& word : {persian, conjunct}) {
+            FiscalDataDto d = sample_fiscal();
+            d.tax_id_label = word;
+            d.tax_id = word + " 123";
+            d.legal_name = word + " " + word + ".";
+            d.tax_regime = word;
+            d.address = word + " 45";
+            d.postal_code = word + " 04";
+            TEST_CHECK(e.tax->set_fiscal_data(d).is_success(), "Unificador aceptado: " + word);
+            const auto saved = e.tax->get_fiscal_data();
+            TEST_CHECK(saved.is_success() && saved.value().tax_id == d.tax_id && saved.value().legal_name == d.legal_name &&
+                           saved.value().tax_id_label == word && saved.value().postal_code == d.postal_code, "Se guarda tal cual: " + word);
+        }
+        TEST_CHECK(e.tax->set_fiscal_data(FiscalDataDto{}).is_success(), "Dejar los datos fiscales vacíos");
+        for (const std::string& zw : {std::string("\u200C"), std::string("\u200D")}) {
+            const std::string a = "\u0645\u06CC", k = "\u0915\u094D";
+            for (const auto& rejected : std::vector<std::pair<const char*, std::string>>{
+                     {"al inicio", zw + a + a}, {"al inicio tras espacios", "  " + zw + a + a}, {"al final", a + a + zw},
+                     {"al final antes de espacios", a + a + zw + "  "}, {"solo con letras a un lado", a + zw}, {"doble", a + zw + zw + a},
+                     {"los dos juntos", a + "\u200C\u200D" + a}, {"antes de un dígito", a + zw + "123"}, {"después de un dígito", "123" + zw + a},
+                     {"antes de un dígito persa", a + zw + "\u06F1\u06F2"}, {"después de un dígito devanagari", "\u0967" + zw + k},
+                     {"junto a un espacio", a + zw + " " + a}, {"junto a un guion", a + "-" + zw + a}, {"junto a un punto", a + zw + "." + a},
+                     {"seguido de U+200B", a + zw + "\u200B" + a}, {"junto a un selector de variación", a + zw + "\uFE0F" + a},
+                     {"junto a U+034F", a + "\u034F" + zw + a}, {"junto a un relleno del Hangul", a + zw + "\u3164" + a}}) {
+                auto d = sample_fiscal(); d.tax_id = rejected.second;
+                bad(d, std::string("Identificador con unificador ") + rejected.first);
+                d = sample_fiscal(); d.legal_name = rejected.second;
+                bad(d, std::string("Razón social con unificador ") + rejected.first);
+            }
+            { auto d = sample_fiscal(); d.tax_id_label = a + zw; bad(d, "Nombre del identificador"); }
+            { auto d = sample_fiscal(); d.tax_regime = zw + a; bad(d, "Régimen"); }
+            { auto d = sample_fiscal(); d.address = a + zw + " 1"; bad(d, "Dirección"); }
+            { auto d = sample_fiscal(); d.postal_code = "96" + zw + "100"; bad(d, "Código postal"); }
+            TEST_CHECK(e.tax->create_tax("IVA" + zw, 100).error_code() == ErrorCode::InvalidInput &&
+                           e.tax->create_tax("IVA" + zw + "2", 100).error_code() == ErrorCode::InvalidInput, "Impuesto con unificador mal puesto");
+        }
+        {   // el unificador cuenta como carácter para el límite: 30 caben y 31 no
+            std::string id;
+            for (int i = 0; i < 14; ++i) id += "\u0645";
+            auto d = sample_fiscal(); d.tax_id = id + "\u200C" + id + "\u0645";
+            TEST_CHECK(e.tax->set_fiscal_data(d).is_success(), "30 caracteres con unificador");
+            TEST_CHECK(e.tax->set_fiscal_data(FiscalDataDto{}).is_success(), "Dejar los datos fiscales vacíos");
+            d.tax_id += "\u0645";
+            bad(d, "31 caracteres con unificador");
+        }
+        Env other;   // aparte, para no alterar los impuestos que se cuentan abajo
+        const std::string cup = other.product("Cafe", 3500, "Bebidas");
+        const std::string joined_tax = other.new_tax(persian, 100);
+        TEST_CHECK(other.tax->set_product_tax(cup, joined_tax, persian, conjunct).is_success(), "Nombre de impuesto y claves con unificador");
+        TEST_CHECK(other.tax->set_product_tax(cup, joined_tax, "12\u200D34", "").error_code() == ErrorCode::InvalidInput &&
+                       other.tax->set_product_tax(cup, joined_tax, "", conjunct + "\u200D").error_code() == ErrorCode::InvalidInput,
+                   "Claves con unificador mal puesto");
     }
 
     // Impuestos

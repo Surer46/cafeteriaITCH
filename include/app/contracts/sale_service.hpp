@@ -182,7 +182,7 @@ struct TicketDto {
             const size_t char_len = next_code_point(word, i, cp);
             const size_t char_w = static_cast<size_t>(code_point_columns(cp));
 
-            if (cur_w + char_w > max_cols && !part.empty()) {
+            if (char_w > 0 && cur_w + char_w > max_cols && !part.empty()) {
                 out_lines.push_back(part);
                 part.clear();
                 cur_w = 0;
@@ -214,6 +214,9 @@ struct TicketDto {
             std::string current_line;
 
             while (iss >> word) {
+                // B22b: ningún renglón empieza con un unificador (ZWNJ o ZWJ).
+                word = without_leading_joiners(word);
+                if (word.empty()) continue;
                 if (current_line.empty()) {
                     if (utf8_column_width(word) <= max_cols) {
                         current_line = word;

@@ -12,6 +12,16 @@ namespace app::contracts {
 // Letra, número o marca combinante de cualquier escritura (categorías Unicode L*, N* y M*).
 bool is_unicode_letter_number_or_mark(std::uint32_t code_point);
 
+// Letra o marca que se ve (categorías L* y M*, sin dígitos ni las letras y marcas invisibles, como los selectores de
+// variación o los rellenos del Hangul).
+bool is_unicode_visible_letter_or_mark(std::uint32_t code_point);
+
+// U+200C (ZWNJ) y U+200D (ZWJ): unificadores invisibles que el persa y las escrituras índicas usan dentro de una palabra.
+bool is_zero_width_joiner(std::uint32_t code_point);
+
+// El texto sin los unificadores que tenga al principio (ahí no unen nada).
+std::string without_leading_joiners(const std::string& utf8);
+
 // Columnas que ocupa un carácter en un ticket de ancho fijo: 0 las marcas que no avanzan y los caracteres de formato;
 // 2 los anchos East Asian «Wide» y «Fullwidth» (chino, japonés, coreano, formas de ancho completo); 1 los demás.
 int code_point_columns(std::uint32_t code_point);

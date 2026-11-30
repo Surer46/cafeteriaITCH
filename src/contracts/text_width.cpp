@@ -31,6 +31,21 @@ bool is_right_to_left(std::uint32_t cp) {
 
 bool is_unicode_letter_number_or_mark(std::uint32_t code_point) { return in_table(kLetterNumberMark, code_point); }
 
+bool is_unicode_visible_letter_or_mark(std::uint32_t code_point) { return in_table(kVisibleLetterMark, code_point); }
+
+bool is_zero_width_joiner(std::uint32_t code_point) { return code_point == 0x200C || code_point == 0x200D; }
+
+std::string without_leading_joiners(const std::string& utf8) {
+    std::size_t start = 0;
+    while (start < utf8.size()) {
+        std::uint32_t cp = 0;
+        const std::size_t used = next_code_point(utf8, start, cp);
+        if (!is_zero_width_joiner(cp)) break;
+        start += used;
+    }
+    return utf8.substr(start);
+}
+
 int code_point_columns(std::uint32_t code_point) {
     if (code_point < 0x0300) return code_point == 0x00AD ? 0 : 1;   // ASCII y Latin-1: una columna
     if (in_table(kZeroWidth, code_point)) return 0;

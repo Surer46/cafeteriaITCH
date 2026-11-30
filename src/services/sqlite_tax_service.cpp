@@ -50,21 +50,36 @@ bool decode_utf8(const std::string& s, std::vector<std::uint32_t>& out) {
 
 bool is_control(std::uint32_t cp) { return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F); }
 
-// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales).
+// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales). El rango
+// U+200B..U+200F incluye los unificadores U+200C y U+200D, que check_text admite únicamente entre dos letras o marcas.
 bool is_invisible_separator(std::uint32_t cp) {
     return (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
 }
 
-// Texto libre: longitud en caracteres (puntos de código) y sin controles ni separadores invisibles. `extra` limita
-// además a letras, números y marcas combinantes de cualquier escritura, más esos signos.
+// Un unificador vale solo entre dos letras o marcas visibles: ni al inicio, ni al final, ni junto a otro invisible, un
+// dígito, un espacio o un signo.
+bool joins_letters(const std::vector<std::uint32_t>& cps, std::size_t i) {
+    return i > 0 && i + 1 < cps.size() && contracts::is_unicode_visible_letter_or_mark(cps[i - 1]) &&
+           contracts::is_unicode_visible_letter_or_mark(cps[i + 1]);
+}
+
+// Texto libre: longitud en caracteres (puntos de código) y sin controles ni separadores invisibles (salvo los
+// unificadores bien colocados). `extra` limita además a letras, números y marcas combinantes de cualquier escritura,
+// más esos signos.
 std::string check_text(const std::string& value, const char* what, std::size_t min, std::size_t max, const char* extra = nullptr) {
     std::vector<std::uint32_t> cps;
     if (!decode_utf8(value, cps)) return std::string(what) + " tiene caracteres no válidos.";
-    for (std::uint32_t cp : cps) {
-        bool ok = !is_control(cp) && !is_invisible_separator(cp);
-        if (ok && extra) {
-            ok = contracts::is_unicode_letter_number_or_mark(cp);
-            for (const char* p = extra; !ok && *p; ++p) ok = cp == static_cast<unsigned char>(*p);
+    for (std::size_t i = 0; i < cps.size(); ++i) {
+        const std::uint32_t cp = cps[i];
+        bool ok = false;
+        if (contracts::is_zero_width_joiner(cp)) {
+            ok = joins_letters(cps, i);
+        } else {
+            ok = !is_control(cp) && !is_invisible_separator(cp);
+            if (ok && extra) {
+                ok = contracts::is_unicode_letter_number_or_mark(cp);
+                for (const char* p = extra; !ok && *p; ++p) ok = cp == static_cast<unsigned char>(*p);
+            }
         }
         if (!ok) return std::string(what) + " tiene caracteres no permitidos.";
     }
