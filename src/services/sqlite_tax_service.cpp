@@ -50,22 +50,33 @@ bool decode_utf8(const std::string& s, std::vector<std::uint32_t>& out) {
 
 bool is_control(std::uint32_t cp) { return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F); }
 
-// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales). El rango
-// U+200B..U+200F incluye los unificadores U+200C y U+200D, que check_text admite únicamente entre dos letras o marcas.
+// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales). Casi todos
+// son además Default_Ignorable_Code_Point; U+2028 no lo es. El rango U+200B..U+200F incluye los unificadores U+200C y
+// U+200D, que check_text admite únicamente donde dice joins_letters.
 bool is_invisible_separator(std::uint32_t cp) {
     return (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
 }
 
-// Un unificador vale solo entre dos letras o marcas visibles: ni al inicio, ni al final, ni junto a otro invisible, un
-// dígito, un espacio o un signo.
+// Un unificador vale solo entre dos letras o marcas visibles de la misma escritura, y solo en las escrituras que lo usan
+// (contracts::joiner_script): ni al inicio, ni al final, ni junto a otro invisible, un dígito, un espacio o un signo.
+// Una marca heredada antes del unificador (por ejemplo la hamza árabe U+0654) toma la escritura de su letra.
 bool joins_letters(const std::vector<std::uint32_t>& cps, std::size_t i) {
-    return i > 0 && i + 1 < cps.size() && contracts::is_unicode_visible_letter_or_mark(cps[i - 1]) &&
-           contracts::is_unicode_visible_letter_or_mark(cps[i + 1]);
+    if (i == 0 || i + 1 >= cps.size() || !contracts::is_unicode_visible_letter_or_mark(cps[i - 1]) ||
+        !contracts::is_unicode_visible_letter_or_mark(cps[i + 1])) {
+        return false;
+    }
+    std::size_t left = i - 1;
+    while (left > 0 && contracts::joiner_script(cps[left]) == contracts::kInheritedScript &&
+           contracts::is_unicode_visible_letter_or_mark(cps[left - 1])) {
+        --left;
+    }
+    const int script = contracts::joiner_script(cps[left]);
+    return script > 0 && script == contracts::joiner_script(cps[i + 1]);
 }
 
-// Texto libre: longitud en caracteres (puntos de código) y sin controles ni separadores invisibles (salvo los
-// unificadores bien colocados). `extra` limita además a letras, números y marcas combinantes de cualquier escritura,
-// más esos signos.
+// Texto libre: longitud en caracteres (puntos de código), sin controles, separadores ni caracteres que no se ven
+// (Default_Ignorable_Code_Point), salvo los unificadores bien colocados. `extra` limita además a letras, números y
+// marcas combinantes de cualquier escritura, más esos signos.
 std::string check_text(const std::string& value, const char* what, std::size_t min, std::size_t max, const char* extra = nullptr) {
     std::vector<std::uint32_t> cps;
     if (!decode_utf8(value, cps)) return std::string(what) + " tiene caracteres no válidos.";
@@ -75,7 +86,7 @@ std::string check_text(const std::string& value, const char* what, std::size_t m
         if (contracts::is_zero_width_joiner(cp)) {
             ok = joins_letters(cps, i);
         } else {
-            ok = !is_control(cp) && !is_invisible_separator(cp);
+            ok = !is_control(cp) && !is_invisible_separator(cp) && !contracts::is_default_ignorable(cp);
             if (ok && extra) {
                 ok = contracts::is_unicode_letter_number_or_mark(cp);
                 for (const char* p = extra; !ok && *p; ++p) ok = cp == static_cast<unsigned char>(*p);

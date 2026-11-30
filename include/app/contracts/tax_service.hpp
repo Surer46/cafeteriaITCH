@@ -15,7 +15,8 @@ namespace app::contracts {
 // propia instantánea; cambiar algo aquí solo afecta a ventas futuras.
 // ---------------------------------------------------------------------------------------------------------------
 
-// Los textos fiscales no admiten controles ni separadores invisibles; U+200C y U+200D, solo entre dos letras o marcas.
+// Los textos fiscales no admiten controles ni caracteres que no se ven; U+200C y U+200D, solo entre dos letras o marcas
+// de la misma escritura, en las escrituras que los usan.
 struct FiscalDataDto {
     std::string tax_id_label;   // nombre del identificador, por ejemplo «RFC» o «NIF» (2 a 20)
     std::string tax_id;         // su valor (3 a 30: letras, números y marcas de cualquier escritura, espacio, - . / &)

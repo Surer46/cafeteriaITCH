@@ -12,9 +12,22 @@ namespace app::contracts {
 // Letra, número o marca combinante de cualquier escritura (categorías Unicode L*, N* y M*).
 bool is_unicode_letter_number_or_mark(std::uint32_t code_point);
 
-// Letra o marca que se ve (categorías L* y M*, sin dígitos ni las letras y marcas invisibles, como los selectores de
-// variación o los rellenos del Hangul).
+// Letra o marca que se ve: categorías L* y M* sin Default_Ignorable_Code_Point (sin dígitos).
 bool is_unicode_visible_letter_or_mark(std::uint32_t code_point);
+
+// Default_Ignorable_Code_Point de Unicode: caracteres que no se ven (U+00AD, U+034F, rellenos del Hangul, selectores de
+// variación, U+2060..U+206F, U+200B..U+200F...).
+bool is_default_ignorable(std::uint32_t code_point);
+
+// Escritura (propiedad Script) de un carácter, solo para decidir dónde valen U+200C y U+200D. Devuelve un número
+// positivo distinto por escritura admitida; kInheritedScript si la marca hereda la del carácter anterior, y
+// kNoJoinerScript en cualquier otro caso. Lista admitida (tools/gen_unicode_tables.py):
+//   pedidas: Arabic, Syriac, Nko, Mongolian, Devanagari, Bengali, Gurmukhi, Gujarati, Oriya, Tamil, Telugu, Kannada,
+//   Malayalam y Sinhala; de letra enlazada: Adlam, Chorasmian, Hanifi_Rohingya, Mandaic, Manichaean, Old_Uyghur,
+//   Phags_Pa, Psalter_Pahlavi y Sogdian; y toda escritura con virama (la lista completa queda en unicode_tables.inc).
+constexpr int kNoJoinerScript = 0;
+constexpr int kInheritedScript = -1;
+int joiner_script(std::uint32_t code_point);
 
 // U+200C (ZWNJ) y U+200D (ZWJ): unificadores invisibles que el persa y las escrituras índicas usan dentro de una palabra.
 bool is_zero_width_joiner(std::uint32_t code_point);

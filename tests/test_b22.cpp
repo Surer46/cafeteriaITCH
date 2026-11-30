@@ -193,6 +193,21 @@ void test_domain() {
                              0x3164u, 0xFE0Fu, 0xFFA0u, 0xE0100u}) {
         TEST_CHECK(!is_unicode_visible_letter_or_mark(cp), "No sirve de vecino de un unificador: " + std::to_string(cp));
     }
+    for (std::uint32_t cp : {0x00ADu, 0x034Fu, 0x061Cu, 0x115Fu, 0x1160u, 0x180Bu, 0x180Fu, 0x200Bu, 0x200Cu, 0x200Du, 0x2060u, 0x206Fu,
+                             0x3164u, 0xFE00u, 0xFE0Fu, 0xFEFFu, 0xFFA0u, 0xE0100u, 0xE01EFu}) {
+        TEST_CHECK(is_default_ignorable(cp), "No se ve: " + std::to_string(cp));
+    }
+    for (std::uint32_t cp : {0x20u, 0x41u, 0x0301u, 0x0654u, 0x093Fu, 0x200Au, 0x2010u, 0x2028u, 0x3165u, 0xFE10u}) {
+        TEST_CHECK(!is_default_ignorable(cp), "Sí se ve o no es ignorable: " + std::to_string(cp));
+    }
+    TEST_CHECK(joiner_script(0x0645) > 0 && joiner_script(0x0645) == joiner_script(0x06CC) && joiner_script(0x0915) == joiner_script(0x094D) &&
+                   joiner_script(0x0915) != joiner_script(0x0645) && joiner_script(0x0915) != joiner_script(0x0995), "Una escritura, un número");
+    TEST_CHECK(joiner_script(0x0654) == kInheritedScript && joiner_script(0x064E) == kInheritedScript &&
+                   joiner_script(0x0301) == kInheritedScript && joiner_script(0x200C) == kInheritedScript, "Marcas y unificadores heredados");
+    for (std::uint32_t cp : {0x41u, 0x31u, 0xD1u, 0x0391u, 0x0410u, 0x05D0u, 0x0531u, 0x10A0u, 0x1200u, 0x30ABu, 0x3042u, 0x4E2Du, 0xAC00u,
+                             0x0640u, 0x0964u}) {
+        TEST_CHECK(joiner_script(cp) == kNoJoinerScript, "Sin unificadores: " + std::to_string(cp));
+    }
     const auto starts_with_joiner = [](std::string line) {
         line.erase(0, line.find_first_not_of(' ') == std::string::npos ? line.size() : line.find_first_not_of(' '));
         return line.compare(0, 3, "\u200C") == 0 || line.compare(0, 3, "\u200D") == 0;
@@ -549,6 +564,64 @@ void test_config() {
         TEST_CHECK(other.tax->set_product_tax(cup, joined_tax, "12\u200D34", "").error_code() == ErrorCode::InvalidInput &&
                        other.tax->set_product_tax(cup, joined_tax, "", conjunct + "\u200D").error_code() == ErrorCode::InvalidInput,
                    "Claves con unificador mal puesto");
+    }
+
+    // B22b: los unificadores valen solo en las escrituras que los usan, y los caracteres que no se ven se rechazan
+    {
+        const auto accepted = [&](const std::string& text, const std::string& what) {
+            auto d = sample_fiscal();
+            d.legal_name = text;
+            d.tax_id = text;
+            TEST_CHECK(e.tax->set_fiscal_data(d).is_success(), "Aceptado: " + what);
+            TEST_CHECK(e.tax->get_fiscal_data().value().tax_id == text, "Guardado tal cual: " + what);
+            TEST_CHECK(e.tax->set_fiscal_data(FiscalDataDto{}).is_success(), "Dejar los datos fiscales vacíos");
+        };
+        const auto rejected = [&](const std::string& text, const std::string& what) {
+            auto d = sample_fiscal(); d.tax_id = text; bad(d, "Identificador con " + what);
+            d = sample_fiscal(); d.legal_name = text; bad(d, "Razón social con " + what);
+        };
+        const std::string zwnj = "\u200C", zwj = "\u200D";
+        // una letra de cada escritura pedida (y una cursiva y una con virama de las demás), dos veces
+        for (const auto& s : std::vector<std::pair<const char*, std::string>>{
+                 {"árabe", "\u0645"}, {"siríaco", "\u0712"}, {"nko", "\u07CA"}, {"mongol", "\u1820"}, {"devanagari", "\u0915"},
+                 {"bengalí", "\u0995"}, {"gurmukhi", "\u0A15"}, {"gujarati", "\u0A95"}, {"oriya", "\u0B15"}, {"tamil", "\u0B95"},
+                 {"telugu", "\u0C15"}, {"canarés", "\u0C95"}, {"malayalam", "\u0D15"}, {"cingalés", "\u0D9A"},
+                 {"adlam", "\U0001E900"}, {"birmano", "\u1000"}}) {
+            for (const std::string& zw : {zwnj, zwj}) accepted(s.second + zw + s.second + s.second, std::string("unificador en ") + s.first);
+        }
+        accepted("\u062E\u0627\u0646\u0647\u0654\u200C\u0647\u0627", "persa con hamza (marca heredada) antes del unificador");
+        accepted("\u0645\u064E\u0651\u200C\u0645", "árabe con dos marcas heredadas antes del unificador");
+        accepted("\u0915\u094D\u200D\u0937 \u0645\u06CC\u200C\u062E", "dos escrituras en palabras separadas");
+        for (const std::string& zw : {zwnj, zwj}) {
+            for (const auto& r : std::vector<std::pair<const char*, std::string>>{
+                     {"ABC", "AB" + zw + "C"}, {"latín acentuado", "\u00D1" + zw + "a\u00D1"}, {"latín con marca heredada", "e\u0301" + zw + "e"},
+                     {"griego", "\u0391" + zw + "\u0392\u0393"}, {"cirílico", "\u0410" + zw + "\u0411\u0412"},
+                     {"hebreo", "\u05D0" + zw + "\u05D1\u05D2"}, {"chino", "\u4E2D" + zw + "\u6587\u5B57"},
+                     {"japonés", "\u30AB" + zw + "\u30AD\u30AF"}, {"coreano", "\uD55C" + zw + "\uAE00\uAE00"},
+                     {"árabe y devanagari", "\u0645" + zw + "\u0915\u0915"}, {"devanagari y bengalí", "\u0915" + zw + "\u0995\u0995"},
+                     {"árabe y latín", "\u0645" + zw + "AB"}, {"latín y árabe", "AB" + zw + "\u0645"},
+                     {"marca heredada sobre latín antes de árabe", "a\u0654" + zw + "\u0645"},
+                     {"marca heredada sin letra", "\u0654" + zw + "\u0645\u0645"},
+                     {"marca heredada después del unificador", "\u0645" + zw + "\u0654\u0645"},
+                     {"alargamiento árabe", "\u0645\u0640" + zw + "\u0645"}}) {
+                rejected(r.second, std::string("unificador en ") + r.first);
+            }
+        }
+        rejected("\u0D28\u0D4D\u200D", "chillu antiguo del malayalam al final");
+        accepted("\u0D05\u0D35\u0D7B", "chillu propio del malayalam");
+        for (const char* hidden : {"\u00AD", "\u034F", "\u061C", "\u115F", "\u1160", "\u17B4", "\u180B", "\u180E", "\u180F", "\u2060",
+                                   "\u2065", "\u206F", "\u3164", "\uFE00", "\uFE0F", "\uFFA0", "\U0001D173", "\U000E0001",
+                                   "\U000E0100", "\U000E01EF"}) {
+            const std::string h = hidden, what = "carácter invisible " + std::to_string(static_cast<unsigned char>(h[0])) + "/" + h;
+            rejected("ABC" + h, what);
+            rejected(h + "ABC", what);
+            rejected("\u0645" + h + "\u0645\u0645", what);
+            auto d = sample_fiscal(); d.tax_id_label = "RF" + h; bad(d, what);
+            d = sample_fiscal(); d.tax_regime = "a" + h; bad(d, what);
+            d = sample_fiscal(); d.address = "a" + h; bad(d, what);
+            d = sample_fiscal(); d.postal_code = "96" + h; bad(d, what);
+            TEST_CHECK(e.tax->create_tax("IVA" + h, 100).error_code() == ErrorCode::InvalidInput, "Impuesto con " + what);
+        }
     }
 
     // Impuestos

@@ -12,14 +12,26 @@ struct CodeRange {
     std::uint32_t last;
 };
 
+struct ScriptRange {
+    std::uint32_t first;
+    std::uint32_t last;
+    int script;
+};
+
 #include "unicode_tables.inc"
+
+// El rango que contiene cp, o nullptr.
+template <class Range, std::size_t N>
+const Range* find_range(const Range (&table)[N], std::uint32_t cp) {
+    // Primer rango que empieza después de cp; el candidato es el anterior.
+    const Range* after = std::upper_bound(std::begin(table), std::end(table), cp,
+                                          [](std::uint32_t value, const Range& r) { return value < r.first; });
+    return after != std::begin(table) && cp <= (after - 1)->last ? after - 1 : nullptr;
+}
 
 template <std::size_t N>
 bool in_table(const CodeRange (&table)[N], std::uint32_t cp) {
-    // Primer rango que empieza después de cp; el candidato es el anterior.
-    const CodeRange* after = std::upper_bound(std::begin(table), std::end(table), cp,
-                                              [](std::uint32_t value, const CodeRange& r) { return value < r.first; });
-    return after != std::begin(table) && cp <= (after - 1)->last;
+    return find_range(table, cp) != nullptr;
 }
 
 bool is_right_to_left(std::uint32_t cp) {
@@ -32,6 +44,13 @@ bool is_right_to_left(std::uint32_t cp) {
 bool is_unicode_letter_number_or_mark(std::uint32_t code_point) { return in_table(kLetterNumberMark, code_point); }
 
 bool is_unicode_visible_letter_or_mark(std::uint32_t code_point) { return in_table(kVisibleLetterMark, code_point); }
+
+bool is_default_ignorable(std::uint32_t code_point) { return in_table(kDefaultIgnorable, code_point); }
+
+int joiner_script(std::uint32_t code_point) {
+    const ScriptRange* range = find_range(kJoinerScripts, code_point);
+    return range ? range->script : kNoJoinerScript;
+}
 
 bool is_zero_width_joiner(std::uint32_t code_point) { return code_point == 0x200C || code_point == 0x200D; }
 
