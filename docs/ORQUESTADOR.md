@@ -169,6 +169,13 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **T20b y B22 integrados (2026-11-29, `0300119` y `c1a7a64`).**
+  - **T20b:** `test_t20` ya corre en Táctil y mide las 3 filas: fila 51 px, área 189 px.
+  - **B22:** impuestos incluidos en el precio, emisor por venta y exportación JSON/CSV para facturar (migración 027).
+  - **Resultado:** ambos aceptados. CTest 38/38 en Release y Debug, y 28 pruebas GUI en verde.
+  - **Auditoría:** `Auditorias/auditoria-2026-11-29-B22.md`.
+  - **Siguiente:** B22b (Claude Code Terminal, `Prompts/prompts-2026-11-29-B22b.md`): identificador fiscal con cualquier alfabeto de Unicode, reporte «Impuestos» medido en t16 y diálogo «Impuesto y claves» desde Combos. Neon está libre y la cola, después de B22b, vacía: hay que elegir el bloque siguiente con el usuario.
+
 - **B21b integrado (2026-11-29, `10de4fb`).** Espera robusta en `test_b21`; lista del Catálogo a 960x600 con promoción corregida. Auditoría en `Auditorias/auditoria-2026-11-29-B21b.md`. Siguiente: T20b (Neon, `Prompts/prompts-2026-11-29-T20b.md`): `test_t20` escribía `profile=touch` y nunca corrió en Táctil. B22 (Claude Code Terminal) puede empezar en paralelo: archivos distintos.
 
 - **B21 integrado (2026-11-29, `cfb2ff6`).** Descuento manual autorizado (migración 026, permiso `pos.manual_discount` solo para el Dueño). Aceptado; CTest 33/33 y 27 pruebas GUI en verde. `test_b21` falló una vez en Debug Táctil por una espera fija de 1 s y pasó al repetirla. Auditoría en `Auditorias/auditoria-2026-11-29-B21.md`. Siguiente: B21b (Claude Code Terminal, `Prompts/prompts-2026-11-29-B21b.md`): espera robusta en `test_b21` y lista del Catálogo Táctil 960x600 con promoción; después B22.
