@@ -169,6 +169,12 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **B22b integrado (2026-11-30, `e4c756e`).**
+  - **Qué cambia:** los textos fiscales aceptan cualquier escritura y rechazan los caracteres que no se ven; U+200C y U+200D se admiten solo en las escrituras que los usan. Datos de Unicode 15.1.0 en `tools/unicode/`.
+  - **Resultado:** aceptado, con CTest 38/38 en Release y Debug, y `b22` y `t16` en verde.
+  - **Auditoría:** `Auditorias/auditoria-2026-11-30-B22b.md`.
+  - **Siguiente:** la cola está vacía; hay que elegir el próximo bloque con el usuario. Neon y Claude Code Terminal están libres.
+
 - **T20b y B22 integrados (2026-11-29, `0300119` y `c1a7a64`).**
   - **T20b:** `test_t20` ya corre en Táctil y mide las 3 filas: fila 51 px, área 189 px.
   - **B22:** impuestos incluidos en el precio, emisor por venta y exportación JSON/CSV para facturar (migración 027).
