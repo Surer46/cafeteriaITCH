@@ -34,6 +34,7 @@ from gui_dpi import (
     enable_per_monitor_dpi,
     ensure_no_app_running,
     ensure_supported_system_dpi,
+    get_list_item_rect,
     get_window_scale,
     min_px,
 )
@@ -373,30 +374,38 @@ def confirm_checkout_flow(proc, hwnd_main, pay_method="Efectivo", expect_drawer_
     time.sleep(0.35)
 
 
-def measure_cart_visible_rows(hwnd_list):
-    """Mide cuántas filas completas caben en el área cliente del ListView del carrito."""
+def measure_cart_rows_geometry(hwnd_list):
+    """Mide geometría real de filas del ListView con LVM_GETITEMRECT, encabezado y área cliente."""
     count = user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0)
-    if count <= 0:
-        return 0
-    l, t, r, b = get_rect(hwnd_list)
+    assert count >= 3, f"Se requieren al menos 3 líneas en el carrito para medir filas 0..2 (actual={count})"
+    crc = wintypes.RECT()
+    user32.GetClientRect(hwnd_list, ctypes.byref(crc))
+    client_h = crc.bottom - crc.top
     hdr = user32.SendMessageW(hwnd_list, LVM_GETHEADER, 0, 0)
     hdr_h = 0
     if hdr:
         _, ht, _, hb = get_rect(hdr)
         hdr_h = max(0, hb - ht)
-    client_h = (b - t) - hdr_h - 4
-    # Estimar altura de fila mediante altura promedio visible o 50px en Táctil 125%
-    rc = wintypes.RECT()
-    # LVM_GETITEMRECT en proceso externo requiere memoria remota; usamos altura medida del header y ratio de filas
-    # Mejor: comprobar altura útil >= 3 * row_h (40 log en Táctil = 50 px a 125%)
-    return client_h
+    _l0, t0, _r0, b0 = get_list_item_rect(hwnd_list, 0)
+    _l2, t2, _r2, b2 = get_list_item_rect(hwnd_list, 2)
+    row_h = b0 - t0
+    assert row_h > 0, f"Alto real de fila inválido (row_h={row_h})"
+    return {
+        "count": count,
+        "client_h": client_h,
+        "hdr_h": hdr_h,
+        "row_h": row_h,
+        "r2_top": t2,
+        "r2_bottom": b2,
+        "rows_fit": (client_h - hdr_h) // row_h,
+    }
 
 
 def run_profile_suite(temp_dir, db_path, profile_name, owner_user, owner_pass, drawer_out_path):
     """Ejecuta escaneo (Venta + Catálogo) y verificación de foco en el perfil indicado."""
     cfg_profile = os.path.join(temp_dir, "station_profile.cfg")
     with open(cfg_profile, "w", encoding="utf-8") as f:
-        f.write(f"profile={'touch' if profile_name == 'Táctil' else 'standard'}\n")
+        f.write(f"{'touch' if profile_name == 'Táctil' else 'standard'}\n")
 
     clear_cart_db(db_path)
     if os.path.exists(drawer_out_path):
@@ -409,6 +418,24 @@ def run_profile_suite(temp_dir, db_path, profile_name, owner_user, owner_pass, d
         time.sleep(0.35)
 
         content_hwnd, _ = find_content_container(hwnd_main)
+
+        # Verificar que el perfil activo en la ventana coincide con el solicitado
+        scale = get_window_scale(hwnd_main)
+        btn_add = find_visible_button(content_hwnd, "Agregar al Carrito")
+        assert btn_add is not None, f"[{profile_name}] No se encontró botón 'Agregar al Carrito' en Venta"
+        _, bt, _, bb = get_rect(btn_add)
+        btn_add_h = bb - bt
+        touch_min_h = min_px(48, scale)
+        if profile_name == "Táctil":
+            assert btn_add_h >= touch_min_h, (
+                f"[Táctil] Perfil no está en Táctil: alto 'Agregar al Carrito'={btn_add_h}px < {touch_min_h}px"
+            )
+        else:
+            assert btn_add_h < touch_min_h, (
+                f"[Estándar] Perfil no está en Estándar: alto 'Agregar al Carrito'={btn_add_h}px >= {touch_min_h}px"
+            )
+        print(f"  [PERFIL {profile_name}] 'Agregar al Carrito' alto={btn_add_h}px (umbral táctil={touch_min_h}px)", flush=True)
+
         edits = find_visible_edits(content_hwnd)
         assert len(edits) >= 2, f"[{profile_name}] Faltan campos en Venta"
         txt_search, txt_qty = edits[0], edits[1]
@@ -469,11 +496,21 @@ def run_profile_suite(temp_dir, db_path, profile_name, owner_user, owner_pass, d
             )
             lv = find_visible_list(content_hwnd)
             assert lv is not None, "ListView del carrito no encontrada en 960x600 Táctil"
-            scale = get_window_scale(hwnd_main)
-            avail_h = measure_cart_visible_rows(lv)
-            min_3_rows_px = min_px(120, scale)  # 3 filas x 40 log
-            assert avail_h >= min_3_rows_px, (
-                f"[Táctil 960x600 con aviso visible] Área de filas {avail_h}px < 3 filas ({min_3_rows_px}px)"
+            g = measure_cart_rows_geometry(lv)
+            print(
+                f"  [MEDIDA Táctil 960x600 con aviso visible] count={g['count']} row_h={g['row_h']}px "
+                f"hdr_h={g['hdr_h']}px client_h={g['client_h']}px fila2=({g['r2_top']}..{g['r2_bottom']})px "
+                f"filas_completas={g['rows_fit']}",
+                flush=True,
+            )
+            assert g["r2_top"] >= g["hdr_h"], (
+                f"[Táctil 960x600 con aviso visible] Fila 2 solapa encabezado: top={g['r2_top']}px < hdr_h={g['hdr_h']}px"
+            )
+            assert g["r2_bottom"] <= g["client_h"], (
+                f"[Táctil 960x600 con aviso visible] Fila 2 recortada abajo: bottom={g['r2_bottom']}px > client_h={g['client_h']}px"
+            )
+            assert (g["client_h"] - g["hdr_h"]) >= 3 * g["row_h"], (
+                f"[Táctil 960x600 con aviso visible] Área útil {g['client_h'] - g['hdr_h']}px < 3 * row_h ({3 * g['row_h']}px)"
             )
             resize_main_window(hwnd_main, 1200, 720)
             time.sleep(0.35)
@@ -541,7 +578,7 @@ def run_drawer_e2e_suite(temp_dir, db_path, owner_user, owner_pass, cashier_user
     """Verifica cajón encendido (efectivo vs tarjeta), fallo simulado y botón manual (Dueño vs Cajero)."""
     cfg_profile = os.path.join(temp_dir, "station_profile.cfg")
     with open(cfg_profile, "w", encoding="utf-8") as f:
-        f.write("profile=standard\n")
+        f.write("standard\n")
 
     clear_cart_db(db_path)
     if os.path.exists(drawer_out_path):
