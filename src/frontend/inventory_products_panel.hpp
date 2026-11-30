@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 #include "app/contracts/account_service.hpp"
+#include "app/contracts/tax_service.hpp"
 #include "app/contracts/catalog_service.hpp"
 #include "app/contracts/inventory_service.hpp"
 #include "src/frontend/numeric_keypad.hpp"
@@ -24,7 +25,8 @@ public:
         wxWindow* parent,
         std::shared_ptr<contracts::ICatalogService> catalog_service,
         std::shared_ptr<contracts::IInventoryService> inventory_service,
-        std::shared_ptr<contracts::IAccountService> account_service
+        std::shared_ptr<contracts::IAccountService> account_service,
+        std::shared_ptr<contracts::ITaxService> tax_service = nullptr
     );
     ~InventoryProductsPanel() override;
 
@@ -77,6 +79,7 @@ private:
     void on_type_direct(wxCommandEvent& event);
     void on_enable_direct_stock(wxCommandEvent& event);
     void on_pick_image(wxCommandEvent& event);
+    void on_product_tax();   // B22
     void on_remove_image(wxCommandEvent& event);
     void on_save_product(wxCommandEvent& event);
     void on_toggle_active_product(wxCommandEvent& event);
@@ -96,6 +99,8 @@ private:
     std::shared_ptr<contracts::ICatalogService> catalog_service_;
     std::shared_ptr<contracts::IInventoryService> inventory_service_;
     std::shared_ptr<contracts::IAccountService> account_service_;
+    std::shared_ptr<contracts::ITaxService> tax_service_;   // B22
+    wxButton* btn_product_tax_{nullptr};
 
     std::vector<contracts::ProductDto> products_;
     std::vector<std::string> categories_;

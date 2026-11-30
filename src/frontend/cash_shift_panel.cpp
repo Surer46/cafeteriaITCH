@@ -50,6 +50,25 @@ std::string movement_time_plain(const std::string& created_at) {
     return created_at;
 }
 
+// B22: impuestos de las ventas del turno y, aparte, los reembolsados en el turno. Vacío si no hay desglose.
+std::string format_shift_taxes(const contracts::ShiftCloseoutDto& dto) {
+    std::string sold, refunded;
+    for (const auto& t : dto.taxes) {
+        const std::string label = contracts::tax_label(t.name, t.rate_bp) + " ";
+        if (t.base.cents() > 0 || t.tax.cents() > 0) {
+            sold += (sold.empty() ? "Impuestos: " : " · ") + label + t.tax.to_string() + " (base " + t.base.to_string() + ")";
+        }
+        if (t.refunded_base.cents() > 0 || t.refunded_tax.cents() > 0) {
+            refunded += (refunded.empty() ? "Impuestos reembolsados: " : " · ") + label + t.refunded_tax.to_string() +
+                        " (base " + t.refunded_base.to_string() + ")";
+        }
+    }
+    if (!sold.empty() && dto.untaxed_sales.cents() > 0) sold += " · Sin desglose " + dto.untaxed_sales.to_string();
+    if (!refunded.empty() && dto.untaxed_refunds.cents() > 0) refunded += " · Sin desglose " + dto.untaxed_refunds.to_string();
+    if (!sold.empty() && !refunded.empty()) return sold + "\n" + refunded;
+    return sold + refunded;
+}
+
 std::string format_closeout_summary_text(const contracts::ShiftCloseoutDto& dto, bool include_header_ids) {
     std::string out;
     if (include_header_ids) {
@@ -72,6 +91,8 @@ std::string format_closeout_summary_text(const contracts::ShiftCloseoutDto& dto,
     out += "Métodos: Efectivo " + dto.cash_sales.to_string() +
            " · Tarjeta " + dto.card_sales.to_string() +
            " · Transferencia " + dto.transfer_sales.to_string() + "\n";
+    const std::string tax_lines = format_shift_taxes(dto);
+    if (!tax_lines.empty()) out += tax_lines + "\n";
     out += "Entradas de efectivo: " + dto.cash_inflows.to_string() +
            " · Salidas de efectivo: " + dto.cash_outflows.to_string() + "\n";
     out += "Efectivo esperado: " + dto.expected_cash.to_string();
@@ -1175,7 +1196,8 @@ void CashShiftPanel::refresh_open_preview() {
         " · Bruto: " + open_preview_.gross_sales.to_string() +
         " · Descuento: " + open_preview_.discount_total.to_string() +
         (open_preview_.manual_discount_total.cents() > 0 ? " (autorizado " + open_preview_.manual_discount_total.to_string() + ")" : std::string()) +
-        " · Neto: " + open_preview_.net_sales.to_string();
+        " · Neto: " + open_preview_.net_sales.to_string() +
+        (format_shift_taxes(open_preview_).empty() ? std::string() : "\n" + format_shift_taxes(open_preview_));
     const std::string methods_txt =
         "Por método: Efectivo " + open_preview_.cash_sales.to_string() +
         " · Tarjeta " + open_preview_.card_sales.to_string() +

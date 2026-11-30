@@ -5,9 +5,10 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <algorithm>
 #include <vector>
 #include "app/domain/stock_valuation.hpp"
-#include "app/services/identifiers.hpp"
+#include "app/services/export_writer.hpp"
 #include "app/services/local_date.hpp"
 #include "app/services/stock_ledger.hpp"
 
@@ -161,26 +162,9 @@ std::string query_rows(storage::SqliteDatabase& db, const std::string& sql, cons
     return "";
 }
 
-// Importe en centavos -> "1234.50" (punto, dos decimales, signo si es negativo). Solo enteros.
-std::string cents_text(std::int64_t cents) {
-    const bool neg = cents < 0;
-    // |INT64_MIN| no cabe: se opera en unsigned.
-    std::uint64_t mag = neg ? static_cast<std::uint64_t>(-(cents + 1)) + 1u : static_cast<std::uint64_t>(cents);
-    std::string s = std::to_string(mag / 100) + "." + (mag % 100 < 10 ? "0" : "") + std::to_string(mag % 100);
-    return neg ? "-" + s : s;
-}
+using exporting::cents_text;
+using exporting::csv_text;
 
-// Celda de texto: RFC 4180 y neutralización de fórmulas (=, +, -, @, tabulador, retorno al inicio).
-std::string csv_text(const std::string& v) {
-    std::string s = v;
-    if (!s.empty() && (s[0] == '=' || s[0] == '+' || s[0] == '-' || s[0] == '@' || s[0] == '\t' || s[0] == '\r')) s.insert(s.begin(), '\'');
-    bool quote = false;
-    for (char c : s) if (c == ',' || c == '"' || c == '\r' || c == '\n') quote = true;
-    if (!quote) return s;
-    std::string out = "\"";
-    for (char c : s) { if (c == '"') out += '"'; out += c; }
-    return out + "\"";
-}
 std::string csv_int(std::int64_t v) { return std::to_string(v); }
 std::string csv_money(std::int64_t cents) { return cents_text(cents); }
 
@@ -208,6 +192,7 @@ const char* kind_name(contracts::ReportKind k) {
         case contracts::ReportKind::InventoryLosses: return "Mermas y ajustes de inventario";
         case contracts::ReportKind::InventoryMovements: return "Movimientos de inventario";
         case contracts::ReportKind::PurchasesSummary: return "Resumen de compras";
+        case contracts::ReportKind::Taxes: return "Impuestos";
     }
     return "Reporte";
 }
@@ -322,8 +307,40 @@ contracts::Result<contracts::SalesByDayReportDto> SqliteReportService::sales_by_
         }
     });
     if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    // B22: base, impuesto y neto sin desglose de los productos; aparte, los del cargo por tarjeta.
+    err = query_rows(db_, "SELECT substr(s.created_at, 1, 10), COALESCE(SUM(si.tax_base_cents), 0), COALESCE(SUM(si.tax_cents), 0), "
+                          "COALESCE(SUM(CASE WHEN si.tax_rate_bp IS NULL THEN si.subtotal_cents - si.discount_cents ELSE 0 END), 0) "
+                          "FROM sale_items si JOIN sales s ON s.id = si.sale_id WHERE s.created_at >= ? AND s.created_at < ? GROUP BY 1;",
+                     {start, end}, [&](storage::SqliteStatement& st) {
+        const std::string d = st.get_text(0);
+        for (auto& r : out.rows) {
+            if (r.date != d) continue;
+            r.tax_base = Money::from_cents(st.get_int64(1));
+            r.tax_amount = Money::from_cents(st.get_int64(2));
+            r.untaxed_net = Money::from_cents(st.get_int64(3));
+        }
+    });
+    if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    err = query_rows(db_, "SELECT substr(created_at, 1, 10), COALESCE(SUM(surcharge_tax_base_cents), 0), COALESCE(SUM(surcharge_tax_cents), 0) "
+                          "FROM sales WHERE created_at >= ? AND created_at < ? GROUP BY 1;",
+                     {start, end}, [&](storage::SqliteStatement& st) {
+        const std::string d = st.get_text(0);
+        for (auto& r : out.rows) {
+            if (r.date != d) continue;
+            r.surcharge_tax_base = Money::from_cents(st.get_int64(1));
+            r.surcharge_tax_amount = Money::from_cents(st.get_int64(2));
+        }
+    });
+    if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
     err = header_totals(start, end, out.totals);
     if (err.empty()) {
+        for (const auto& r : out.rows) {
+            out.totals.tax_base = out.totals.tax_base + r.tax_base;
+            out.totals.tax_amount = out.totals.tax_amount + r.tax_amount;
+            out.totals.untaxed_net = out.totals.untaxed_net + r.untaxed_net;
+            out.totals.surcharge_tax_base = out.totals.surcharge_tax_base + r.surcharge_tax_base;
+            out.totals.surcharge_tax_amount = out.totals.surcharge_tax_amount + r.surcharge_tax_amount;
+        }
         std::int64_t c = 0, k = 0, tr = 0;
         for (const auto& r : out.rows) {
             if (!checked_add(c, r.cash.cents(), c) || !checked_add(k, r.card.cents(), k) || !checked_add(tr, r.transfer.cents(), tr))
@@ -332,6 +349,65 @@ contracts::Result<contracts::SalesByDayReportDto> SqliteReportService::sales_by_
         if (err.empty()) err = set_payments(c, k, tr, out.totals);
     }
     if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    return RT::ok(std::move(out));
+}
+
+contracts::Result<contracts::TaxReportDto> SqliteReportService::taxes_summary(const std::string& from_date, const std::string& to_date) {
+    using RT = contracts::Result<contracts::TaxReportDto>;
+    REPORT_PRELUDE(RT)
+    contracts::TaxReportDto out;
+    out.from_date = from_date; out.to_date = to_date;
+    auto row_for = [&out](const std::string& name, std::int64_t rate_bp) -> contracts::TaxReportRowDto& {
+        for (auto& r : out.rows) if (r.name == name && r.rate_bp == rate_bp) return r;
+        contracts::TaxReportRowDto row;
+        row.name = name;
+        row.rate_bp = rate_bp;
+        out.rows.push_back(row);
+        return out.rows.back();
+    };
+    auto add_sold = [&](storage::SqliteStatement& st) {   // nombre, tasa, base, impuesto, importe sin desglose
+        if (st.is_null(1)) {
+            out.untaxed_amount = out.untaxed_amount + Money::from_cents(st.get_int64(4));
+            return;
+        }
+        auto& r = row_for(st.get_text(0), st.get_int64(1));
+        r.base = r.base + Money::from_cents(st.get_int64(2));
+        r.tax = r.tax + Money::from_cents(st.get_int64(3));
+        r.amount = r.base + r.tax;
+    };
+    std::string err = query_rows(db_, "SELECT si.tax_name, si.tax_rate_bp, COALESCE(SUM(si.tax_base_cents), 0), COALESCE(SUM(si.tax_cents), 0), "
+                                      "COALESCE(SUM(si.subtotal_cents - si.discount_cents), 0) FROM sale_items si JOIN sales s ON s.id = si.sale_id "
+                                      "WHERE s.created_at >= ? AND s.created_at < ? GROUP BY si.tax_name, si.tax_rate_bp;", {start, end}, add_sold);
+    if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    err = query_rows(db_, "SELECT surcharge_tax_name, surcharge_tax_rate_bp, COALESCE(SUM(surcharge_tax_base_cents), 0), "
+                          "COALESCE(SUM(surcharge_tax_cents), 0), COALESCE(SUM(card_surcharge_cents), 0) FROM sales "
+                          "WHERE created_at >= ? AND created_at < ? AND card_surcharge_cents > 0 "
+                          "GROUP BY surcharge_tax_name, surcharge_tax_rate_bp;", {start, end}, add_sold);
+    if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    err = query_rows(db_, "SELECT si.tax_name, si.tax_rate_bp, COALESCE(SUM(ri.tax_base_cents), 0), COALESCE(SUM(ri.tax_cents), 0), "
+                          "COALESCE(SUM(ri.amount_cents), 0), CASE WHEN ri.tax_base_cents IS NULL THEN 1 ELSE 0 END AS untaxed "
+                          "FROM refund_items ri JOIN refunds r ON r.id = ri.refund_id JOIN sales s ON s.id = r.sale_id "
+                          "JOIN sale_items si ON si.id = ri.sale_item_id WHERE s.created_at >= ? AND s.created_at < ? "
+                          "GROUP BY si.tax_name, si.tax_rate_bp, untaxed;", {start, end}, [&](storage::SqliteStatement& st) {
+        if (st.get_int64(5) != 0) {
+            out.untaxed_refunds = out.untaxed_refunds + Money::from_cents(st.get_int64(4));
+            return;
+        }
+        auto& r = row_for(st.get_text(0), st.get_int64(1));
+        r.refunded_base = r.refunded_base + Money::from_cents(st.get_int64(2));
+        r.refunded_tax = r.refunded_tax + Money::from_cents(st.get_int64(3));
+    });
+    if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
+    std::sort(out.rows.begin(), out.rows.end(), [](const contracts::TaxReportRowDto& a, const contracts::TaxReportRowDto& b) {
+        return a.rate_bp != b.rate_bp ? a.rate_bp > b.rate_bp : a.name < b.name;
+    });
+    for (const auto& r : out.rows) {
+        out.totals.amount = out.totals.amount + r.amount;
+        out.totals.base = out.totals.base + r.base;
+        out.totals.tax = out.totals.tax + r.tax;
+        out.totals.refunded_base = out.totals.refunded_base + r.refunded_base;
+        out.totals.refunded_tax = out.totals.refunded_tax + r.refunded_tax;
+    }
     return RT::ok(std::move(out));
 }
 
@@ -585,17 +661,20 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
             auto r = sales_by_day(from_date, to_date);
             if (!r.is_success()) return fail_inner(r);
             header = {"Fecha", "Ventas", "Importe bruto", "Descuento", "Importe neto", "Efectivo", "Tarjeta", "Transferencia",
-                      "Cargo por tarjeta", "Reembolsos", "Neto después de reembolsos", "Descuento autorizado"};
+                      "Cargo por tarjeta", "Reembolsos", "Neto después de reembolsos", "Descuento autorizado",
+                      "Base sin impuesto", "Impuesto incluido", "Neto sin desglose", "Base del cargo por tarjeta", "Impuesto del cargo por tarjeta"};
             for (const auto& x : r.value().rows)
                 rows.push_back({csv_text(x.date), csv_int(x.sales_count), csv_money(x.gross.cents()), csv_money(x.discount.cents()),
                                 csv_money(x.net.cents()), csv_money(x.cash.cents()), csv_money(x.card.cents()), csv_money(x.transfer.cents()),
                                 csv_money(x.card_surcharges.cents()), csv_money(x.refunds.cents()), csv_money(x.net_after_refunds.cents()),
-                                csv_money(x.manual_discount.cents())});
+                                csv_money(x.manual_discount.cents()), csv_money(x.tax_base.cents()), csv_money(x.tax_amount.cents()),
+                                csv_money(x.untaxed_net.cents()), csv_money(x.surcharge_tax_base.cents()), csv_money(x.surcharge_tax_amount.cents())});
             const auto& t = r.value().totals;
             rows.push_back({"Total", csv_int(t.sales_count), csv_money(t.gross.cents()), csv_money(t.discount.cents()), csv_money(t.net.cents()),
                             csv_money(t.cash.cents()), csv_money(t.card.cents()), csv_money(t.transfer.cents()),
                             csv_money(t.card_surcharges.cents()), csv_money(t.refunds.cents()), csv_money(t.net_after_refunds.cents()),
-                            csv_money(t.manual_discount.cents())});
+                            csv_money(t.manual_discount.cents()), csv_money(t.tax_base.cents()), csv_money(t.tax_amount.cents()),
+                            csv_money(t.untaxed_net.cents()), csv_money(t.surcharge_tax_base.cents()), csv_money(t.surcharge_tax_amount.cents())});
             break;
         }
         case contracts::ReportKind::SalesByProduct: {
@@ -664,6 +743,29 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
                                 csv_text(x.base_unit), csv_text(x.reason), csv_text(x.actor_name)});
             break;
         }
+        case contracts::ReportKind::Taxes: {
+            auto r = taxes_summary(from_date, to_date);
+            if (!r.is_success()) return fail_inner(r);
+            header = {"Impuesto", "Tasa (%)", "Importe con impuesto", "Base", "Impuesto incluido", "Base reembolsada", "Impuesto reembolsado"};
+            auto line = [](const std::string& name, const std::string& rate, const contracts::TaxReportRowDto& x) {
+                return std::vector<std::string>{name, rate, csv_money(x.amount.cents()), csv_money(x.base.cents()), csv_money(x.tax.cents()),
+                                                csv_money(x.refunded_base.cents()), csv_money(x.refunded_tax.cents())};
+            };
+            const auto& dto = r.value();
+            for (const auto& x : dto.rows) {
+                std::string rate = contracts::format_tax_rate(x.rate_bp);
+                rate.resize(rate.size() - 2);   // la columna ya dice «(%)»
+                rows.push_back(line(csv_text(x.name), rate, x));
+            }
+            if (dto.untaxed_amount.cents() != 0)
+                rows.push_back({"Sin desglose", "", csv_money(dto.untaxed_amount.cents()), "", "", "", ""});
+            if (dto.untaxed_refunds.cents() != 0)
+                rows.push_back({"Sin desglose reembolsado", "", csv_money(dto.untaxed_refunds.cents()), "", "", "", ""});
+            contracts::TaxReportRowDto total = dto.totals;
+            total.amount = total.amount + dto.untaxed_amount;
+            rows.push_back(line("Total", "", total));
+            break;
+        }
         case contracts::ReportKind::PurchasesSummary: {
             auto r = purchases_summary(from_date, to_date);
             if (!r.is_success()) return fail_inner(r);
@@ -675,43 +777,9 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
         }
     }
 
-    namespace fs = std::filesystem;
-    const fs::path target = fs::u8path(file_path);
-    const std::string file_name = target.filename().u8string();
-    if (file_name.empty() || file_name == "." || file_name == "..")
-        return RT::fail(ErrorCode::InvalidInput, "Elige un nombre de archivo");
-    std::error_code ec;
-    const fs::path dir = target.has_parent_path() ? target.parent_path() : fs::path(".");
-    if (!fs::is_directory(dir, ec))
-        return RT::fail(ErrorCode::InvalidInput, "No se encontró la carpeta o la USB. Revisa que esté conectada y elige otra ubicación.");
-    if (fs::is_directory(target, ec))
-        return RT::fail(ErrorCode::InvalidInput, "Elige un nombre de archivo, no una carpeta");
-    if (fs::exists(target, ec) && !overwrite)
-        return RT::fail(ErrorCode::Conflict, "Ya existe un archivo con ese nombre. Elige otro nombre o confirma que quieres reemplazarlo.");
-
-    std::string content = "\xEF\xBB\xBF";
-    auto put_line = [&](const std::vector<std::string>& cells) {
-        for (std::size_t i = 0; i < cells.size(); ++i) { if (i) content += ','; content += cells[i]; }
-        content += "\r\n";
-    };
-    put_line(header);
-    for (const auto& r : rows) put_line(r);
-
-    const char* kWriteError = "No se pudo guardar el archivo. Revisa que la carpeta o la USB tenga espacio y permiso para escribir.";
-    const fs::path tmp = dir / fs::u8path(file_name + ".parcial-" + generate_id("csv").substr(0, 12));
-    {
-        std::ofstream out(tmp, std::ios::binary | std::ios::trunc);
-        if (!out) return RT::fail(ErrorCode::StorageFailure, kWriteError);
-        out.write(content.data(), static_cast<std::streamsize>(content.size()));
-        out.flush();
-        if (!out) { out.close(); fs::remove(tmp, ec); return RT::fail(ErrorCode::StorageFailure, kWriteError); }
-    }
-    fs::rename(tmp, target, ec);
-    if (ec) {
-        std::error_code ec2;
-        fs::remove(tmp, ec2);
-        return RT::fail(ErrorCode::StorageFailure, kWriteError);
-    }
+    std::string file_name;
+    const auto written = exporting::write_export_file(file_path, exporting::csv_document(header, rows), overwrite, file_name);
+    if (!written.is_success()) return RT::fail(written.error_code(), written.error_message());
 
     auto audit = account_service_->record_audit_event(
         "REPORT_EXPORTED",

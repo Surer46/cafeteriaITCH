@@ -9,6 +9,7 @@
 #include "app/contracts/result.hpp"
 #include "app/contracts/money.hpp"
 #include "app/contracts/dto.hpp"
+#include "app/contracts/tax_rate.hpp"
 
 namespace app::contracts {
 
@@ -65,6 +66,13 @@ struct TicketRefundDto {
     Money amount{Money::zero()};
     std::string reason;
     std::vector<TicketRefundLineDto> lines;
+};
+
+// B22: impuesto incluido en la venta, sumado por (nombre, tasa).
+struct TicketTaxLineDto {
+    std::string name;
+    std::int64_t rate_bp{0};
+    Money tax{Money::zero()};
 };
 
 struct TicketLineItemDto {
@@ -135,6 +143,12 @@ struct TicketDto {
     std::string dialog_question;   // «¿Deseas imprimir el ticket?»
     std::string dialog_hint;       // aclaración bajo la pregunta (vacío = la de una venta)
     std::string outcome_note;      // frase de los avisos de impresión que sustituye a las que hablan de la venta
+    // B22: identificador fiscal guardado en la venta. Vacío = la venta no guardó emisor y el ticket sale como siempre
+    // (sin identificador, sin líneas de impuesto ni «Sin desglose»).
+    std::string issuer_tax_label;
+    std::string issuer_tax_id;
+    std::vector<TicketTaxLineDto> tax_lines;   // de la tasa mayor a la menor
+    Money untaxed_total{Money::zero()};        // importe de los conceptos sin impuesto
 
     static size_t utf8_column_width(const std::string& str) {
         size_t width = 0;
@@ -261,6 +275,13 @@ struct TicketDto {
                 size_t pad_left = pad_total / 2;
                 size_t pad_right = pad_total - pad_left;
                 ss << std::string(pad_left, ' ') << bline << std::string(pad_right, ' ') << "\n";
+            }
+        }
+        if (!issuer_tax_id.empty()) {   // B22
+            for (const auto& iline : wrap_text_words(issuer_tax_label + ": " + issuer_tax_id, max_cols)) {
+                const size_t w = utf8_column_width(iline);
+                const size_t pad_total = (w < max_cols) ? (max_cols - w) : 0;
+                ss << std::string(pad_total / 2, ' ') << iline << std::string(pad_total - pad_total / 2, ' ') << "\n";
             }
         }
         ss << sep_double << "\n";
@@ -509,6 +530,12 @@ struct TicketDto {
         }
         if (card_surcharge.cents() > 0) {
             ss << format_kv_line("Cargo por pago con tarjeta:", card_surcharge.to_string());
+        }
+        if (!issuer_tax_id.empty()) {   // B22: impuestos incluidos, antes del total
+            for (const auto& tl : tax_lines) {
+                ss << format_kv_line(tl.name + " incluido " + format_tax_rate(tl.rate_bp) + ":", tl.tax.to_string());
+            }
+            if (untaxed_total.cents() > 0) ss << format_kv_line("Sin desglose:", untaxed_total.to_string());
         }
         ss << format_kv_line(total_label, total.to_string());
         for (const auto& rf : refunds) {

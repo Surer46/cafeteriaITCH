@@ -22,6 +22,7 @@ private:
     void on_search(wxCommandEvent& evt);
     void on_view_reprint(wxCommandEvent& evt);
     void on_refund(wxCommandEvent& evt);
+    void on_invoice_data();
     void update_buttons();
     void on_item_activated(wxListEvent& evt);
 
@@ -33,6 +34,7 @@ private:
     wxListCtrl* list_tickets_{nullptr};
     wxButton* btn_reprint_{nullptr};
     wxButton* btn_refund_{nullptr};
+    wxButton* btn_invoice_{nullptr};   // B22: datos para facturar
     wxButton* btn_close_{nullptr};
 };
 

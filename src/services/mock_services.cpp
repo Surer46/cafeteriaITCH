@@ -12,6 +12,8 @@
 #include "app/services/sqlite_promotion_service.hpp"
 #include "app/services/sqlite_refund_service.hpp"
 #include "app/services/sqlite_import_service.hpp"
+#include "app/services/sqlite_tax_service.hpp"
+#include "app/services/sqlite_invoice_data_service.hpp"
 #include "app/domain/manual_discount.hpp"
 #include "app/services/import_parsing.hpp"
 #include "app/services/sqlite_payment_settings_service.hpp"
@@ -1374,6 +1376,61 @@ contracts::Result<contracts::PurchasesSummaryReportDto> MockReportService::purch
     r.rows.push_back(row); r.total_cost = row.total_cost;
     return contracts::Result<contracts::PurchasesSummaryReportDto>::ok(r);
 }
+contracts::Result<contracts::TaxReportDto> MockReportService::taxes_summary(const std::string& f, const std::string& t) {
+    contracts::TaxReportDto r; r.from_date = f; r.to_date = t;
+    return contracts::Result<contracts::TaxReportDto>::ok(r);
+}
+
+// ---------------------------------------------------------------------------------------------- B22 (simulados)
+namespace {
+const char* const kDemoOnly = "No está disponible en el modo de demostración";
+contracts::OperationResult demo_write() { return contracts::OperationResult::fail(contracts::ErrorCode::InvalidState, kDemoOnly); }
+template <typename T> contracts::Result<T> demo_fail() { return contracts::Result<T>::fail(contracts::ErrorCode::InvalidState, kDemoOnly); }
+} // namespace
+
+contracts::Result<contracts::FiscalDataDto> MockTaxService::get_fiscal_data() { return contracts::Result<contracts::FiscalDataDto>::ok({}); }
+contracts::OperationResult MockTaxService::set_fiscal_data(const contracts::FiscalDataDto&) { return demo_write(); }
+contracts::Result<std::vector<contracts::TaxDto>> MockTaxService::list_taxes(bool) {
+    return contracts::Result<std::vector<contracts::TaxDto>>::ok({});
+}
+contracts::Result<contracts::TaxDto> MockTaxService::create_tax(const std::string&, std::int64_t) { return demo_fail<contracts::TaxDto>(); }
+contracts::OperationResult MockTaxService::update_tax(const std::string&, const std::string&, std::int64_t) { return demo_write(); }
+contracts::OperationResult MockTaxService::set_tax_active(const std::string&, bool) { return demo_write(); }
+contracts::Result<contracts::TaxUsageDto> MockTaxService::get_tax_usage(const std::string&) {
+    return contracts::Result<contracts::TaxUsageDto>::ok({});
+}
+contracts::Result<std::vector<contracts::CategoryTaxDto>> MockTaxService::list_category_taxes() {
+    return contracts::Result<std::vector<contracts::CategoryTaxDto>>::ok({});
+}
+contracts::OperationResult MockTaxService::set_category_tax(const std::string&, const std::string&) { return demo_write(); }
+contracts::Result<contracts::ProductTaxDto> MockTaxService::get_product_tax(const std::string& product_id) {
+    contracts::ProductTaxDto dto; dto.product_id = product_id;
+    return contracts::Result<contracts::ProductTaxDto>::ok(dto);
+}
+contracts::OperationResult MockTaxService::set_product_tax(const std::string&, const std::string&, const std::string&, const std::string&) {
+    return demo_write();
+}
+contracts::Result<contracts::SurchargeTaxDto> MockTaxService::get_surcharge_tax() {
+    return contracts::Result<contracts::SurchargeTaxDto>::ok({});
+}
+contracts::OperationResult MockTaxService::set_surcharge_tax(const contracts::SurchargeTaxDto&) { return demo_write(); }
+
+contracts::Result<contracts::InvoiceDataDto> MockInvoiceDataService::get_sale_invoice_data(const std::string&) {
+    return demo_fail<contracts::InvoiceDataDto>();
+}
+contracts::Result<contracts::InvoiceDataDto> MockInvoiceDataService::get_range_invoice_data(const std::string&, const std::string&) {
+    return demo_fail<contracts::InvoiceDataDto>();
+}
+contracts::Result<contracts::InvoiceExportResultDto> MockInvoiceDataService::export_sale_invoice_data(
+    const std::string&, contracts::InvoiceFormat, const std::string&, bool) { return demo_fail<contracts::InvoiceExportResultDto>(); }
+contracts::Result<contracts::InvoiceExportResultDto> MockInvoiceDataService::export_range_invoice_data(
+    const std::string&, const std::string&, contracts::InvoiceFormat, const std::string&, bool) {
+    return demo_fail<contracts::InvoiceExportResultDto>();
+}
+contracts::Result<contracts::TicketDto> MockInvoiceDataService::get_sale_invoice_document(const std::string&) {
+    return demo_fail<contracts::TicketDto>();
+}
+
 contracts::Result<contracts::ReportExportResultDto> MockReportService::export_report_csv(
     contracts::ReportKind, const std::string&, const std::string&, const std::string&, bool) {
     // El simulado no escribe archivos: solo sirve para desarrollar la interfaz.
@@ -1475,6 +1532,8 @@ ServiceRegistry ServiceRegistry::create_mock_registry() {
     reg.refund_service = std::make_shared<MockRefundService>();
     reg.payment_settings_service = std::make_shared<MockPaymentSettingsService>();
     reg.import_service = std::make_shared<MockImportService>();
+    reg.tax_service = std::make_shared<MockTaxService>();
+    reg.invoice_data_service = std::make_shared<MockInvoiceDataService>();
     return reg;
 }
 
@@ -1614,6 +1673,8 @@ ServiceRegistry ServiceRegistry::create_sqlite_registry(storage::SqliteDatabase&
     reg.sale_service = sale_svc;
     reg.refund_service = std::make_shared<SqliteRefundService>(db, account_svc);
     reg.payment_settings_service = std::make_shared<SqlitePaymentSettingsService>(db, account_svc);
+    reg.tax_service = std::make_shared<SqliteTaxService>(db, account_svc);
+    reg.invoice_data_service = std::make_shared<SqliteInvoiceDataService>(db, account_svc);
     // Tras restaurar, el estado en memoria derivado de la base se invalida.
     std::weak_ptr<SqliteSaleService> weak_sale = sale_svc;
     auto backup_svc = std::make_shared<SqliteBackupService>(

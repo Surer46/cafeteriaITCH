@@ -131,6 +131,16 @@ add_test(NAME ManualDiscountAuthTest COMMAND test_b21 auth)
 add_test(NAME ManualDiscountSaleTest COMMAND test_b21 sale)
 set_tests_properties(ManualDiscountDomainTest ManualDiscountAuthTest ManualDiscountSaleTest PROPERTIES TIMEOUT 300)
 
+add_executable(test_b22 test_b22.cpp)
+target_link_libraries(test_b22 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+target_compile_definitions(test_b22 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME TaxDomainTest COMMAND test_b22 domain)
+add_test(NAME TaxConfigTest COMMAND test_b22 config)
+add_test(NAME TaxSaleTest COMMAND test_b22 sale)
+add_test(NAME InvoiceExportTest COMMAND test_b22 export)
+add_test(NAME TaxMigrationTest COMMAND test_b22 migration)
+set_tests_properties(TaxDomainTest TaxConfigTest TaxSaleTest InvoiceExportTest TaxMigrationTest PROPERTIES TIMEOUT 300)
+
 # Test T20: configuración del cajón de dinero, permiso cash.open_drawer y validación/bitácora en servicio
 add_executable(test_t20_drawer_service test_t20_drawer_service.cpp)
 target_link_libraries(test_t20_drawer_service PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)

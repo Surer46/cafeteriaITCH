@@ -2,6 +2,7 @@
 
 #include "app/contracts/account_service.hpp"
 #include "app/contracts/report_service.hpp"
+#include "app/contracts/invoice_data_service.hpp"
 
 #include <wx/listctrl.h>
 #include <wx/wx.h>
@@ -22,7 +23,8 @@ public:
     ReportsPanel(
         wxWindow* parent,
         std::shared_ptr<contracts::IReportService> report_service,
-        std::shared_ptr<contracts::IAccountService> account_service
+        std::shared_ptr<contracts::IAccountService> account_service,
+        std::shared_ptr<contracts::IInvoiceDataService> invoice_data_service = nullptr
     );
     ~ReportsPanel() override;
 
@@ -78,6 +80,8 @@ private:
     wxTextCtrl* txt_to_{nullptr};
     wxButton* btn_query_{nullptr};
     wxButton* btn_export_{nullptr};
+    wxButton* btn_invoice_{nullptr};   // B22: datos para facturar del rango
+    std::shared_ptr<contracts::IInvoiceDataService> invoice_data_service_;
 
     wxPanel* pnl_error_{nullptr};
     wxStaticText* lbl_error_{nullptr};

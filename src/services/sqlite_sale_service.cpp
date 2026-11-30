@@ -7,6 +7,7 @@
 #include "app/services/operating_context.hpp"
 #include "app/domain/clock.hpp"
 #include "app/services/promotion_engine.hpp"
+#include "app/services/sale_taxes.hpp"
 #include <chrono>
 #include <iomanip>
 #include <sstream>
@@ -765,14 +766,27 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     const auto ts = domain::now();
     const std::string& now = ts.local;
 
+    // B22: instantánea del emisor y del desglose del cargo por tarjeta (cambiar la configuración después no altera la venta).
+    const contracts::FiscalDataDto issuer = read_fiscal_data(db_);
+    TaxSnapshot surcharge_tax;
+    if (surcharge_cents > 0) {
+        const std::string tax_error = snapshot_surcharge_tax(db_, surcharge_cents, surcharge_tax);
+        if (!tax_error.empty()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::StorageFailure, tax_error);
+        }
+    }
+
     // 10.1 Inserción de venta
     {
         auto prep_sale = db_.prepare(
             "INSERT INTO sales (id, folio, shift_id, user_id, total_cents, idempotency_key, created_at, cashier_name, created_at_utc, discount_cents, "
             "card_surcharge_cents, card_surcharge_bp, card_surcharge_fixed_cents, manual_discount_cents, manual_discount_kind, "
             "manual_discount_value, manual_discount_reason, manual_discount_applied_by, manual_discount_authorized_by, "
-            "manual_discount_authorized_name) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "manual_discount_authorized_name, issuer_tax_id_label, issuer_tax_id, issuer_legal_name, issuer_tax_regime, issuer_address, "
+            "issuer_postal_code, surcharge_tax_name, surcharge_tax_rate_bp, surcharge_tax_base_cents, surcharge_tax_cents, "
+            "surcharge_product_key, surcharge_unit_key) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_sale.is_success()) {
             db_.execute("ROLLBACK;");
@@ -803,6 +817,24 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         stmt_s.bind_text(18, manual.cents > 0 ? manual.applied_by : std::string());
         stmt_s.bind_text(19, manual.cents > 0 ? manual.authorized_by : std::string());
         stmt_s.bind_text(20, manual.cents > 0 ? manual.authorized_name : std::string());
+        stmt_s.bind_text(21, issuer.tax_id_label);
+        stmt_s.bind_text(22, issuer.tax_id);
+        stmt_s.bind_text(23, issuer.legal_name);
+        stmt_s.bind_text(24, issuer.tax_regime);
+        stmt_s.bind_text(25, issuer.address);
+        stmt_s.bind_text(26, issuer.postal_code);
+        stmt_s.bind_text(27, surcharge_tax.name);
+        if (surcharge_tax.has_tax) {
+            stmt_s.bind_int64(28, surcharge_tax.rate_bp);
+            stmt_s.bind_int64(29, surcharge_tax.base);
+            stmt_s.bind_int64(30, surcharge_tax.tax);
+        } else {
+            stmt_s.bind_null(28);
+            stmt_s.bind_null(29);
+            stmt_s.bind_null(30);
+        }
+        stmt_s.bind_text(31, surcharge_tax.product_key);
+        stmt_s.bind_text(32, surcharge_tax.unit_key);
 
         auto step = stmt_s.step();
         if (!step.is_success()) {
@@ -814,10 +846,20 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     // 10.2 Inserción de líneas de venta (instantánea inmutable)
     for (const auto& it : items) {
         std::string item_id = generate_id("sitem");
+        // B22: desglose del neto pagado de la línea (con promoción y descuento autorizado ya repartidos).
+        TaxSnapshot line_tax;
+        {
+            const std::string tax_error = snapshot_product_tax(db_, it.product_id, it.subtotal_cents - it.discount_cents, line_tax);
+            if (!tax_error.empty()) {
+                db_.execute("ROLLBACK;");
+                return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::StorageFailure, tax_error);
+            }
+        }
         auto prep_item = db_.prepare(
             "INSERT INTO sale_items (id, sale_id, product_id, product_name, quantity, unit_price_cents, subtotal_cents, notes, "
-            "discount_cents, promotion_id, promotion_name, promotion_kind, promotion_params, manual_discount_cents) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "discount_cents, promotion_id, promotion_name, promotion_kind, promotion_params, manual_discount_cents, "
+            "tax_name, tax_rate_bp, tax_base_cents, tax_cents, tax_product_key, tax_unit_key) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_item.is_success()) {
             db_.execute("ROLLBACK;");
@@ -838,6 +880,18 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         stmt_it.bind_text(12, it.promotion_kind);
         stmt_it.bind_text(13, it.promotion_params);
         stmt_it.bind_int64(14, it.manual_cents);
+        stmt_it.bind_text(15, line_tax.name);
+        if (line_tax.has_tax) {
+            stmt_it.bind_int64(16, line_tax.rate_bp);
+            stmt_it.bind_int64(17, line_tax.base);
+            stmt_it.bind_int64(18, line_tax.tax);
+        } else {
+            stmt_it.bind_null(16);
+            stmt_it.bind_null(17);
+            stmt_it.bind_null(18);
+        }
+        stmt_it.bind_text(19, line_tax.product_key);
+        stmt_it.bind_text(20, line_tax.unit_key);
 
         auto step = stmt_it.step();
         if (!step.is_success()) {
@@ -1130,7 +1184,8 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         "    WHEN s.cashier_name IS NOT NULL AND LENGTH(s.cashier_name) > 0 THEN s.cashier_name "
         "    WHEN s.user_id IS NOT NULL AND LENGTH(s.user_id) > 0 THEN ('Nombre histórico no disponible (' || s.user_id || ')') "
         "    ELSE 'Nombre histórico no disponible' "
-        "END, s.discount_cents, s.card_surcharge_cents, s.manual_discount_cents, s.manual_discount_reason "
+        "END, s.discount_cents, s.card_surcharge_cents, s.manual_discount_cents, s.manual_discount_reason, "
+        "s.issuer_tax_id_label, s.issuer_tax_id, s.surcharge_tax_name, s.surcharge_tax_rate_bp, s.surcharge_tax_cents "
         "FROM sales s "
         "LEFT JOIN payment_records p ON s.id = p.sale_id "
         "WHERE s.folio = ? LIMIT 1;";
@@ -1173,13 +1228,31 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
     ticket.subtotal = ticket.products_total + ticket.discount;
     ticket.manual_discount = contracts::Money(stmt_s.get_int64(10));
     ticket.manual_discount_reason = stmt_s.get_text(11);
+    // B22: emisor guardado en la venta e impuestos por (nombre, tasa).
+    ticket.issuer_tax_label = stmt_s.get_text(12);
+    ticket.issuer_tax_id = stmt_s.get_text(13);
+    std::int64_t untaxed_cents = 0;
+    auto add_tax = [&ticket](const std::string& name, std::int64_t rate_bp, std::int64_t cents) {
+        for (auto& line : ticket.tax_lines) {
+            if (line.name == name && line.rate_bp == rate_bp) {
+                line.tax = line.tax + contracts::Money::from_cents(cents);
+                return;
+            }
+        }
+        ticket.tax_lines.push_back(contracts::TicketTaxLineDto{name, rate_bp, contracts::Money::from_cents(cents)});
+    };
+    const std::int64_t ticket_surcharge = ticket.card_surcharge.cents();
+    const bool surcharge_taxed = !stmt_s.is_null(15);
+    const std::string surcharge_tax_name = stmt_s.get_text(14);
+    const std::int64_t surcharge_rate = surcharge_taxed ? stmt_s.get_int64(15) : 0;
+    const std::int64_t surcharge_tax_cents = surcharge_taxed ? stmt_s.get_int64(16) : 0;
     ticket.cash_received = stmt_s.is_null(5) ? ticket.total : contracts::Money(stmt_s.get_int64(5));
     ticket.change = stmt_s.is_null(6) ? contracts::Money::zero() : contracts::Money(stmt_s.get_int64(6));
 
     // Consultar líneas inmutables de la venta
     const char* sql_items =
-        "SELECT product_name, quantity, unit_price_cents, subtotal_cents, notes, discount_cents, promotion_name, manual_discount_cents "
-        "FROM sale_items WHERE sale_id = ? ORDER BY rowid ASC;";
+        "SELECT product_name, quantity, unit_price_cents, subtotal_cents, notes, discount_cents, promotion_name, manual_discount_cents, "
+        "tax_name, tax_rate_bp, tax_cents FROM sale_items WHERE sale_id = ? ORDER BY rowid ASC;";
 
     auto prep_it = db_.prepare(sql_items);
     if (!prep_it.is_success()) {
@@ -1204,8 +1277,22 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         // En el ticket, el descuento de la línea es solo el de promoción; el autorizado va aparte.
         it.discount = contracts::Money(stmt_it.get_int64(5) - stmt_it.get_int64(7));
         it.promotion_name = stmt_it.get_text(6);
+        if (stmt_it.is_null(9)) {
+            untaxed_cents += stmt_it.get_int64(3) - stmt_it.get_int64(5);
+        } else {
+            add_tax(stmt_it.get_text(8), stmt_it.get_int64(9), stmt_it.get_int64(10));
+        }
         ticket.items.push_back(std::move(it));
     }
+    if (ticket_surcharge > 0) {
+        if (surcharge_taxed) add_tax(surcharge_tax_name, surcharge_rate, surcharge_tax_cents);
+        else untaxed_cents += ticket_surcharge;
+    }
+    ticket.untaxed_total = contracts::Money::from_cents(untaxed_cents);
+    std::sort(ticket.tax_lines.begin(), ticket.tax_lines.end(),
+              [](const contracts::TicketTaxLineDto& a, const contracts::TicketTaxLineDto& b) {
+                  return a.rate_bp != b.rate_bp ? a.rate_bp > b.rate_bp : a.name < b.name;
+              });
 
     // B18: reembolsos de la venta (los importes devueltos y el motivo)
     {

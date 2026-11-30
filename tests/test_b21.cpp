@@ -496,7 +496,10 @@ void test_sale() {
         std::string header;
         std::getline(in, header);
         while (!header.empty() && (header.back() == '\r' || header.back() == '\n')) header.pop_back();
-        const std::string tail = "Descuento autorizado";
+        // B22: en el CSV por día, las columnas de impuestos van después; en los demás sigue siendo la última.
+        const std::string tail = kind == ReportKind::SalesByDay
+            ? "Descuento autorizado,Base sin impuesto,Impuesto incluido,Neto sin desglose,Base del cargo por tarjeta,Impuesto del cargo por tarjeta"
+            : "Descuento autorizado";
         TEST_CHECK(header.size() >= tail.size() && header.find(tail) != std::string::npos && header.find(tail) + tail.size() >= header.size() - 1,
                    "La columna nueva va al final: " + header);
     }

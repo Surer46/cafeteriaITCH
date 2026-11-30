@@ -17,6 +17,8 @@
 #include "app/contracts/refund_service.hpp"
 #include "app/contracts/payment_settings_service.hpp"
 #include "app/contracts/import_service.hpp"
+#include "app/contracts/tax_service.hpp"
+#include "app/contracts/invoice_data_service.hpp"
 #include "app/contracts/print_config_service.hpp"
 
 namespace app::storage {
@@ -245,6 +247,37 @@ public:
     contracts::Result<contracts::ImportResultDto> import_batch(const contracts::ImportBatchDto& batch) override;
 };
 
+// B22: simulados de impuestos y datos para facturar (solo para desarrollar la interfaz): no guardan nada.
+class MockTaxService : public contracts::ITaxService {
+public:
+    contracts::Result<contracts::FiscalDataDto> get_fiscal_data() override;
+    contracts::OperationResult set_fiscal_data(const contracts::FiscalDataDto& data) override;
+    contracts::Result<std::vector<contracts::TaxDto>> list_taxes(bool include_inactive = false) override;
+    contracts::Result<contracts::TaxDto> create_tax(const std::string& name, std::int64_t rate_bp) override;
+    contracts::OperationResult update_tax(const std::string& tax_id, const std::string& name, std::int64_t rate_bp) override;
+    contracts::OperationResult set_tax_active(const std::string& tax_id, bool active) override;
+    contracts::Result<contracts::TaxUsageDto> get_tax_usage(const std::string& tax_id) override;
+    contracts::Result<std::vector<contracts::CategoryTaxDto>> list_category_taxes() override;
+    contracts::OperationResult set_category_tax(const std::string& category, const std::string& tax_id) override;
+    contracts::Result<contracts::ProductTaxDto> get_product_tax(const std::string& product_id) override;
+    contracts::OperationResult set_product_tax(const std::string& product_id, const std::string& tax_id,
+                                               const std::string& product_key, const std::string& unit_key) override;
+    contracts::Result<contracts::SurchargeTaxDto> get_surcharge_tax() override;
+    contracts::OperationResult set_surcharge_tax(const contracts::SurchargeTaxDto& data) override;
+};
+
+class MockInvoiceDataService : public contracts::IInvoiceDataService {
+public:
+    contracts::Result<contracts::InvoiceDataDto> get_sale_invoice_data(const std::string& folio) override;
+    contracts::Result<contracts::InvoiceDataDto> get_range_invoice_data(const std::string& from_date, const std::string& to_date) override;
+    contracts::Result<contracts::InvoiceExportResultDto> export_sale_invoice_data(
+        const std::string& folio, contracts::InvoiceFormat format, const std::string& file_path, bool overwrite = false) override;
+    contracts::Result<contracts::InvoiceExportResultDto> export_range_invoice_data(
+        const std::string& from_date, const std::string& to_date, contracts::InvoiceFormat format, const std::string& file_path,
+        bool overwrite = false) override;
+    contracts::Result<contracts::TicketDto> get_sale_invoice_document(const std::string& folio) override;
+};
+
 class MockPaymentSettingsService : public contracts::IPaymentSettingsService {
 public:
     contracts::Result<contracts::CardSurchargeConfigDto> get_card_surcharge_config() override;
@@ -283,6 +316,7 @@ public:
     contracts::Result<contracts::InventoryLossReportDto> inventory_losses(const std::string& from_date, const std::string& to_date) override;
     contracts::Result<contracts::InventoryMovementsReportDto> inventory_movements(const std::string& from_date, const std::string& to_date, int limit = 1000) override;
     contracts::Result<contracts::PurchasesSummaryReportDto> purchases_summary(const std::string& from_date, const std::string& to_date) override;
+    contracts::Result<contracts::TaxReportDto> taxes_summary(const std::string& from_date, const std::string& to_date) override;
     contracts::Result<contracts::ReportExportResultDto> export_report_csv(contracts::ReportKind kind, const std::string& from_date,
         const std::string& to_date, const std::string& file_path, bool overwrite = false) override;
 };
@@ -387,6 +421,8 @@ struct ServiceRegistry {
     std::shared_ptr<contracts::IRefundService> refund_service;  // B18: reembolsos de ventas
     std::shared_ptr<contracts::IPaymentSettingsService> payment_settings_service;  // B18: cargo por pago con tarjeta
     std::shared_ptr<contracts::IImportService> import_service;  // B20: importación CSV
+    std::shared_ptr<contracts::ITaxService> tax_service;  // B22: datos fiscales e impuestos
+    std::shared_ptr<contracts::IInvoiceDataService> invoice_data_service;  // B22: datos para facturar
 
     static ServiceRegistry create_mock_registry();
     // app_version: versión del programa en ejecución (project(VERSION)); is_portable: copia con portable.flag.

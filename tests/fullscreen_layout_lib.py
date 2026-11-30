@@ -981,6 +981,27 @@ def seed_rich_data(db_path):
         (f"{today} 10:30:00",),
     )
 
+    # B22: datos fiscales e impuestos, con desglose en las ventas, para medir Reportes con «Base» e «Impuesto», el corte
+    # con sus impuestos y los datos del negocio. El capuchino queda sin desglose.
+    cur.execute(
+        """
+        UPDATE business_fiscal SET tax_id_label = 'RFC', tax_id = 'ÑAÑ&010101AB1', legal_name = 'Cafetería Tecnológica, S.A.',
+            tax_regime = '601 General', address = 'Av. Tecnológico 1', postal_code = '96536' WHERE id = 1;
+        """
+    )
+    cur.execute(
+        """
+        INSERT OR IGNORE INTO taxes (id, name, rate_bp, is_active, created_at, updated_at)
+        VALUES ('tax-fs-16', 'IVA', 1600, 1, ?, ?), ('tax-fs-825', 'Impuesto turístico', 825, 1, ?, ?);
+        """,
+        (f"{today} 07:00:00",) * 4,
+    )
+    cur.execute("INSERT OR IGNORE INTO category_tax_defaults (category, tax_id) SELECT category, 'tax-fs-16' FROM products WHERE id = 'prod-01'")
+    for item_id, name, rate, base, tax in (("si-01", "IVA", 1600, 5603, 897), ("si-02", "Impuesto turístico", 825, 3233, 267),
+                                           ("si-04", "IVA", 1600, 2586, 414)):
+        cur.execute("UPDATE sale_items SET tax_name = ?, tax_rate_bp = ?, tax_base_cents = ?, tax_cents = ? WHERE id = ?",
+                    (name, rate, base, tax, item_id))
+
     # Stock movements y compras para Existencias / Barra / Reabastecimiento
     cur.execute(
         """

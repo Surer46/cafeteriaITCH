@@ -28,6 +28,7 @@ public:
     contracts::Result<contracts::InventoryLossReportDto> inventory_losses(const std::string& from_date, const std::string& to_date) override;
     contracts::Result<contracts::InventoryMovementsReportDto> inventory_movements(const std::string& from_date, const std::string& to_date, int limit = 1000) override;
     contracts::Result<contracts::PurchasesSummaryReportDto> purchases_summary(const std::string& from_date, const std::string& to_date) override;
+    contracts::Result<contracts::TaxReportDto> taxes_summary(const std::string& from_date, const std::string& to_date) override;   // B22
     contracts::Result<contracts::ReportExportResultDto> export_report_csv(contracts::ReportKind kind, const std::string& from_date,
         const std::string& to_date, const std::string& file_path, bool overwrite = false) override;
 

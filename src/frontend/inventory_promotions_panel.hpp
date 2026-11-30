@@ -1,6 +1,7 @@
 #pragma once
 
 #include "app/contracts/account_service.hpp"
+#include "app/contracts/tax_service.hpp"
 #include "app/contracts/catalog_service.hpp"
 #include "app/contracts/promotion_service.hpp"
 #include "src/frontend/numeric_keypad.hpp"
@@ -28,7 +29,8 @@ public:
         wxWindow* parent,
         std::shared_ptr<contracts::IPromotionService> promotion_service,
         std::shared_ptr<contracts::ICatalogService> catalog_service,
-        std::shared_ptr<contracts::IAccountService> account_service);
+        std::shared_ptr<contracts::IAccountService> account_service,
+        std::shared_ptr<contracts::ITaxService> tax_service = nullptr);
     ~InventoryPromotionsPanel() override;
 
     void refresh_all();
@@ -306,6 +308,8 @@ private:
 
     wxButton* btn_combo_save_{nullptr};
     wxButton* btn_combo_toggle_active_{nullptr};
+    wxButton* btn_combo_tax_{nullptr};   // B22
+    std::shared_ptr<contracts::ITaxService> tax_service_;
     wxStaticText* lbl_combo_feedback_{nullptr};
 
     wxPanel* pnl_combo_costing_{nullptr};

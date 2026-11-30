@@ -505,7 +505,8 @@ void test_other_day_and_reports(Env& e) {
     std::string content;
     { std::ifstream in(f, std::ios::binary); std::ostringstream ss; ss << in.rdbuf(); content = ss.str(); }
     const std::string header = "Fecha,Ventas,Importe bruto,Descuento,Importe neto,Efectivo,Tarjeta,Transferencia";
-    TEST_CHECK(content.find(header + ",Cargo por tarjeta,Reembolsos,Neto después de reembolsos,Descuento autorizado\r\n") != std::string::npos, "Las columnas anteriores conservan su orden y las nuevas van al final");
+    TEST_CHECK(content.find(header + ",Cargo por tarjeta,Reembolsos,Neto después de reembolsos,Descuento autorizado,Base sin impuesto,Impuesto incluido,"
+                                "Neto sin desglose,Base del cargo por tarjeta,Impuesto del cargo por tarjeta\r\n") != std::string::npos, "Las columnas anteriores conservan su orden y las nuevas van al final");
 }
 
 // ============================================================================================= CARGO POR TARJETA

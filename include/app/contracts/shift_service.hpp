@@ -20,6 +20,16 @@ struct CashMovementDto {
     std::string created_at;        // hora local
 };
 
+// B22: impuesto del turno por (nombre, tasa): lo de las ventas del turno y, aparte, lo devuelto durante el turno.
+struct ShiftTaxRowDto {
+    std::string name;
+    std::int64_t rate_bp{0};
+    Money base{Money::zero()};
+    Money tax{Money::zero()};
+    Money refunded_base{Money::zero()};
+    Money refunded_tax{Money::zero()};
+};
+
 // B15: conciliación de un turno. La misma estructura sirve para la vista previa (turno abierto: is_closed = false,
 // counted_cash/difference sin significado) y para la instantánea guardada al cerrar (is_closed = true).
 // expected_cash = initial_cash + cash_sales + cash_inflows - cash_outflows - cash_refunds (B18).
@@ -59,6 +69,10 @@ struct ShiftCloseoutDto {
     std::string difference_reason;
     std::int64_t payments_mismatch_cents{0};  // net_sales - pagos; 0 = cuadra
     std::vector<CashMovementDto> movements;   // entradas y salidas, de la más antigua a la más reciente
+    // B22: vacío si ninguna venta del turno tiene desglose. untaxed_*: importe de conceptos sin desglose.
+    std::vector<ShiftTaxRowDto> taxes;        // de la tasa mayor a la menor
+    Money untaxed_sales{Money::zero()};
+    Money untaxed_refunds{Money::zero()};
 };
 
 struct ClosedShiftListDto {

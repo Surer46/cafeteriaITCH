@@ -1,4 +1,5 @@
 #include "src/frontend/inventory_products_panel.hpp"
+#include "src/frontend/product_tax_dialog.hpp"
 
 #include "src/frontend/inventory_ingredients_panel.hpp"
 #include "src/frontend/inventory_restock_panel.hpp"
@@ -234,11 +235,13 @@ InventoryProductsPanel::InventoryProductsPanel(
     wxWindow* parent,
     std::shared_ptr<contracts::ICatalogService> catalog_service,
     std::shared_ptr<contracts::IInventoryService> inventory_service,
-    std::shared_ptr<contracts::IAccountService> account_service)
+    std::shared_ptr<contracts::IAccountService> account_service,
+    std::shared_ptr<contracts::ITaxService> tax_service)
     : wxPanel(parent, wxID_ANY),
       catalog_service_(std::move(catalog_service)),
       inventory_service_(std::move(inventory_service)),
-      account_service_(std::move(account_service)) {
+      account_service_(std::move(account_service)),
+      tax_service_(std::move(tax_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     build_ui();
     start_new_product();
@@ -587,6 +590,20 @@ void InventoryProductsPanel::build_ui() {
     ensure_btn_width_fits(btn_toggle_active_, 120, btn_h_logical);
     btn_toggle_active_->Bind(wxEVT_BUTTON, &InventoryProductsPanel::on_toggle_active_product, this);
     action_row->Add(btn_toggle_active_, 1);
+    // B22: impuesto y claves fiscales del producto ya guardado (solo con inventory.manage_products). Va en la fila de
+    // acciones para no quitar altura al costo, en dos renglones para que los tres botones quepan a 960 de ancho.
+    if (tax_service_ && account_service_ && account_service_->has_permission("inventory.manage_products")) {
+        const wxString first = wxT("Impuesto"), second = wxT("y claves...");
+        btn_product_tax_ = new wxButton(detail_scroll_, wxID_ANY, first + wxT("\n") + second);
+        btn_product_tax_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+        Theme::style_button_secondary(btn_product_tax_, btn_h_logical);
+        int w1 = 0, w2 = 0, th = 0;
+        btn_product_tax_->GetTextExtent(second, &w1, &th);
+        btn_product_tax_->GetTextExtent(first, &w2, &th);
+        btn_product_tax_->SetMinSize(wxSize(std::max(w1, w2) + FromDIP(18), std::max(FromDIP(btn_h_logical), 2 * th + FromDIP(2))));
+        btn_product_tax_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_product_tax(); });
+        action_row->Add(btn_product_tax_, 0, wxLEFT, FromDIP(6));
+    }
     detail_sizer_->Add(action_row, 0, wxEXPAND | wxTOP, FromDIP(touch ? 8 : 10));
 
     lbl_feedback_ = new wxStaticText(detail_scroll_, wxID_ANY, wxEmptyString);
@@ -1424,6 +1441,18 @@ void InventoryProductsPanel::update_detail_scroll_layout() {
     }
 }
 
+void InventoryProductsPanel::on_product_tax() {
+    if (!tax_service_ || !catalog_service_ || editing_product_id_.empty()) return;
+    auto product = catalog_service_->get_product_by_id(editing_product_id_);
+    if (!product.is_success()) {
+        set_feedback(product.error_message(), true);
+        return;
+    }
+    if (keypad_) keypad_->hide_keypad(false);
+    ProductTaxDialog dlg(this, tax_service_, editing_product_id_, product.value().name);
+    if (dlg.ShowModal() == wxID_OK) set_feedback("Impuesto y claves guardados.", false);
+}
+
 void InventoryProductsPanel::start_new_product() {
     if (keypad_) keypad_->hide_keypad(false);
     editing_product_id_.clear();
@@ -1455,6 +1484,7 @@ void InventoryProductsPanel::start_new_product() {
     sync_category_input_visibility(false);
     is_prepared_selected_ = false;
     btn_toggle_active_->Hide();
+    if (btn_product_tax_) btn_product_tax_->Disable();   // primero hay que guardar el producto
     clear_image_preview(wxT("Sin imagen"));
 
     recipe_rows_.clear();
@@ -1480,6 +1510,7 @@ void InventoryProductsPanel::load_product_into_form(const std::string& product_i
     editing_stock_units_ = p.stock_units;
     pending_image_bytes_.clear();
     pending_image_mime_.clear();
+    if (btn_product_tax_) btn_product_tax_->Enable();
 
     lbl_detail_title_->SetLabel(wxT("Detalle del producto"));
     txt_name_->ChangeValue(wxString::FromUTF8(p.name));
