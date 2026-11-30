@@ -337,6 +337,100 @@ void test_physical_boundary_limits() {
     }
 }
 
+// Los primeros `count` caracteres (puntos de código) de un texto UTF-8.
+std::string first_characters(const std::string& text, int count) {
+    std::size_t i = 0;
+    for (int n = 0; n < count && i < text.size(); ++n) {
+        std::uint32_t cp = 0;
+        i += next_code_point(text, i, cp);
+    }
+    return text.substr(0, i);
+}
+
+// B22b: con escrituras que la fuente dibuja con otro ancho, ninguna línea se sale del área imprimible (el importe no se
+// corta) y los tickets latinos conservan su tamaño de letra.
+void test_wide_scripts_fit() {
+    std::cout << "[TEST 7] Chino, coreano, devanagari, tailandés y árabe: ninguna línea se corta al imprimir..." << std::endl;
+    const std::string names[] = {
+        "\u73CD\u73E0\u5976\u8336\u5927\u676F\u73CD\u73E0\u5976\u8336\u5927\u676F\u73CD\u73E0\u5976\u8336\u5927\u676F",
+        "\uC11C\uC6B8\uCEE4\uD53C\uC11C\uC6B8\uCEE4\uD53C\uC11C\uC6B8\uCEE4\uD53C\uC11C\uC6B8\uCEE4\uD53C",
+        "\u0938\u092E\u094B\u0938\u093E \u091A\u093E\u092F \u0935\u093F\u0936\u0947\u0937 \u0925\u093E\u0932\u0940 \u0938\u092E\u094B\u0938\u093E",
+        "\u0E01\u0E32\u0E41\u0E1F\u0E40\u0E22\u0E47\u0E19\u0E01\u0E32\u0E41\u0E1F\u0E40\u0E22\u0E47\u0E19\u0E01\u0E32\u0E41\u0E1F\u0E40\u0E22\u0E47\u0E19",
+        "\u0642\u0647\u0648\u0629 \u0639\u0631\u0628\u064A\u0629 \u0643\u0628\u064A\u0631\u0629 \u0642\u0647\u0648\u0629 \u0639\u0631\u0628\u064A\u0629"};
+    TicketDto t = create_short_ticket();
+    t.items.clear();
+    t.issuer_tax_label = first_characters(names[0], 4);
+    t.issuer_tax_id = names[2];
+    for (const auto& name : names) {
+        TicketLineItemDto item;
+        item.product_name = name;
+        item.quantity = 3;
+        item.unit_price = Money::from_cents(411522630);
+        item.subtotal = Money::from_cents(1234567890);
+        t.items.push_back(item);
+        t.tax_lines.push_back(TicketTaxLineDto{first_characters(name, 20), 825, Money::from_cents(123456789)});
+    }
+    struct Case { ThermalPaperProfile profile; int width; };
+    for (const Case c : {Case{ThermalPaperProfile::Profile55mm, 300}, Case{ThermalPaperProfile::Profile80mm, 450},
+                         Case{ThermalPaperProfile::Profile80mm, 240}}) {
+        wxBitmap bmp(c.width, 4000);
+        wxMemoryDC dc(bmp);
+        TicketPrintLayout layout(t, c.profile);
+        layout.calculate_layout(dc, wxRect(0, 0, c.width, 4000), 8, 8);
+        TEST_CHECK(layout.is_valid(), "Diseño válido con " + std::to_string(c.width) + " px");
+        int reduced = 0, overflow_at_base = 0, smallest = 10;
+        for (std::size_t i = 0; i < layout.get_lines().size(); ++i) {
+            const wxString line = wxString::FromUTF8(layout.get_lines()[i].c_str());
+            TEST_CHECK(layout.get_lines()[i].empty() || !line.empty(), "Línea en UTF-8 válido");
+            const wxFont base(10, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL);
+            dc.SetFont(base);
+            if (dc.GetTextExtent(line).GetWidth() > layout.get_content_rect().width) ++overflow_at_base;
+            const wxFont font = layout.font_for_line(dc, i);
+            dc.SetFont(font);
+            const int width = dc.GetTextExtent(line).GetWidth();
+            TEST_CHECK(width <= layout.get_content_rect().width,
+                       "La línea " + std::to_string(i) + " mide " + std::to_string(width) + " px y caben " +
+                           std::to_string(layout.get_content_rect().width));
+            if (font.GetPointSize() < 10) ++reduced;
+            if (font.GetPointSize() < smallest) smallest = font.GetPointSize();
+        }
+        TEST_CHECK(reduced == overflow_at_base, "Solo se reduce la letra de las líneas que no caben");
+        TEST_CHECK(smallest >= 5, "La letra reducida sigue siendo legible: " + std::to_string(smallest) + " pt");
+        TEST_CHECK(layout.draw_page(dc, 1), "Se dibuja");
+        std::cout << "  -> " << c.width << " px, " << layout.get_columns() << " columnas: " << overflow_at_base
+                  << " líneas no cabían a 10 pt; menor tamaño usado " << smallest << " pt." << std::endl;
+    }
+    {   // Una letra birmana (U+102A) cuenta como una columna y se dibuja a más de dos: se reduce la letra de su línea.
+        TicketDto wide = create_short_ticket();
+        std::string wide_letters;
+        for (int i = 0; i < 28; ++i) wide_letters += "ဪ";
+        wide.items[0].product_name = wide_letters;
+        wxBitmap bmp(450, 2000);
+        wxMemoryDC dc(bmp);
+        TicketPrintLayout layout(wide);
+        layout.calculate_layout(dc, wxRect(0, 0, 450, 2000), 8, 8);
+        int reduced = 0, smallest = 10;
+        for (std::size_t i = 0; i < layout.get_lines().size(); ++i) {
+            const wxFont font = layout.font_for_line(dc, i);
+            dc.SetFont(font);
+            TEST_CHECK(dc.GetTextExtent(wxString::FromUTF8(layout.get_lines()[i].c_str())).GetWidth() <= layout.get_content_rect().width,
+                       "La línea " + std::to_string(i) + " cabe tras reducir la letra");
+            if (font.GetPointSize() < 10) ++reduced;
+            if (font.GetPointSize() < smallest) smallest = font.GetPointSize();
+        }
+        TEST_CHECK(reduced >= 1, "La línea ancha se dibuja con letra menor");
+        std::cout << "  -> Letra birmana U+102A: " << reduced << " líneas reducidas, menor tamaño " << smallest << " pt." << std::endl;
+    }
+
+    wxBitmap bmp(450, 600);
+    wxMemoryDC dc(bmp);
+    TicketPrintLayout latin(create_short_ticket());
+    latin.calculate_layout(dc, wxRect(0, 0, 450, 600), 8, 8);
+    for (std::size_t i = 0; i < latin.get_lines().size(); ++i) {
+        TEST_CHECK(latin.font_for_line(dc, i).GetPointSize() == 10, "Un ticket latino conserva su letra");
+    }
+}
+
 void test_thermal_paper_profiles() {
     std::cout << "[TEST 6] Perfiles térmicos nominales 55 mm y 80 mm (distinción nominal vs DC)..." << std::endl;
 
@@ -490,6 +584,7 @@ int main(int argc, char** argv) {
     test_ticket_printout_lifecycle();
     test_physical_boundary_limits();
     test_thermal_paper_profiles();
+    test_wide_scripts_fit();
     test_discount_lines_fit_profiles();
     std::cout << "\n>>> TODAS LAS PRUEBAS DE IMPRESIÓN Y RENDERIZADO PASARON CON ÉXITO! <<<\n" << std::endl;
 

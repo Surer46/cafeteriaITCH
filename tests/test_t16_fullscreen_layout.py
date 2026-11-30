@@ -108,6 +108,7 @@ WINDOWED_1200_LIST_SCREENS = T16C_SCREENS | {
     "caja_historial",
     "bitacora",
     "reportes",
+    "reportes_impuestos",
 }
 
 
@@ -124,7 +125,7 @@ def count_visible_permissions_from_db(db_path):
 
 
 # ---------------------------------------------------------------------------
-# Tabla de estado por pantalla (19 subsecciones)
+# Tabla de estado por pantalla (20 pantallas)
 # Estados permitidos: "terminada", "excepcion", "pendiente T16b", "pendiente T16c"
 # ---------------------------------------------------------------------------
 SCREEN_STATES = {
@@ -172,6 +173,8 @@ SCREEN_STATES = {
     "caja_historial": {"estado": "terminada", "bloque": "T16e"},
     "bitacora": {"estado": "terminada", "bloque": "T16e"},
     "reportes": {"estado": "terminada", "bloque": "T16e"},
+    # Terminada en B22b (reporte «Impuestos», con impuestos sembrados)
+    "reportes_impuestos": {"estado": "terminada", "bloque": "B22b"},
 }
 
 
@@ -350,6 +353,27 @@ def measure_fiscal_dialog(pid, content_hwnd, profile_label):
     time.sleep(0.5)
 
 
+def assert_tax_report(content_hwnd, scale, context):
+    """B22b: «Impuestos» muestra sus seis columnas completas: sin barra horizontal y sin celdas ni encabezados cortados."""
+    lists = [h for (h, cls, _t) in enum_children(content_hwnd) if cls.lower() == "syslistview32" and user32.IsWindowVisible(h)]
+    assert len(lists) == 1, f"[{context}] Impuestos: se esperaba una lista, hay {len(lists)}"
+    res = read_listview_texts(lists[0])
+    assert len(res) == 6, f"[{context}] Impuestos: no se pudo leer la lista"
+    headers, widths, rows = res[0], res[1], res[2]
+    assert headers == ["Impuesto", "Con impuesto", "Base", "Incluido", "Base reemb.", "Imp. reemb."], f"[{context}] Columnas: {headers}"
+    names = [r[0] for r in rows]
+    assert any(n.startswith("IVA 16 %") for n in names) and any("8.25 %" in n for n in names) and "Total" in names, f"[{context}] Filas: {names}"
+    metrics = inspect_listviews(content_hwnd, scale)
+    assert len(metrics) == 1 and not metrics[0]["has_hscroll"], f"[{context}] Impuestos: barra horizontal en la lista"
+    assert not metrics[0]["clipped_cols"], f"[{context}] Impuestos: columnas cortadas {metrics[0]['clipped_cols']}"
+    rc = wintypes.RECT()
+    user32.GetClientRect(lists[0], ctypes.byref(rc))
+    assert sum(widths) <= rc.right - rc.left, f"[{context}] Impuestos: columnas {sum(widths)}px en {rc.right - rc.left}px"
+    clipped = detect_clipped_static_texts(content_hwnd)
+    assert clipped in (None, "", "-", []), f"[{context}] Impuestos: texto cortado {clipped}"
+    print(f"  [OK B22b] {context}: Impuestos con columnas {widths} en {rc.right - rc.left}px, sin recortes", flush=True)
+
+
 def inspect_products_cost_visible(content_hwnd):
     """Comprueba que la etiqueta de costo/margen en Productos y recetas sea visible sin desplazarse."""
     cost_hwnds = []
@@ -522,6 +546,8 @@ def run_test_fullscreen_pass(exe_path, work_dir, data_dir, profile_cfg, profile_
             if slug == "reportes":
                 assert_reports_manual_column(c_hwnd, f"{profile_label} pantalla completa")
                 assert_reports_tax_columns(c_hwnd, f"{profile_label} pantalla completa")
+            if slug == "reportes_impuestos":
+                assert_tax_report(c_hwnd, scale, f"{profile_label} pantalla completa")
             if slug == "caja_corte":
                 assert_closeout_taxes(c_hwnd, f"{profile_label} pantalla completa")
             if slug == "configuracion":
@@ -600,6 +626,8 @@ def run_test_windowed_pass(exe_path, work_dir, data_dir, profile_cfg, profile_la
                         assert_reports_tax_columns(c_hwnd, f"{profile_label} ventana")
                 if slug == "caja_corte":
                     assert_closeout_taxes(c_hwnd, f"{profile_label} {w_log}x{h_log}")
+                if slug == "reportes_impuestos":
+                    assert_tax_report(c_hwnd, scale, f"{profile_label} {w_log}x{h_log}")
                 if w_log == 1200 and slug == "productos_y_recetas":
                     row["products_cost_info"] = inspect_products_cost_visible(c_hwnd)
                 if slug == "caja_corte":
@@ -942,7 +970,7 @@ def evaluate_checks(fs_rows, win_rows, expected_total_toggles):
                 f"medida={fb_rows_vis} umbral>={ROLES_MIN_TOUCH_1200_ROWS}",
             )
 
-    # Verificar que se cubrieron las 19 pantallas en todos los modos
+    # Verificar que se cubrieron las 20 pantallas en todos los modos
     expected_screens = set(SCREEN_STATES.keys())
     for prof in ("Estandar", "Tactil"):
         missing_fs = expected_screens - {s for (s, p) in seen_fs if p == prof}

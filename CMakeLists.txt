@@ -55,6 +55,8 @@ target_include_directories(app_crypto PUBLIC
 # 3. Biblioteca de Contratos compartidos (include/app/contracts/)
 add_library(app_contracts STATIC
     src/contracts/money.cpp
+    src/contracts/text_width.cpp
+    include/app/contracts/text_width.hpp
     include/app/contracts/money.hpp
     include/app/contracts/result.hpp
     include/app/contracts/dto.hpp

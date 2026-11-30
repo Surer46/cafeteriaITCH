@@ -1043,6 +1043,49 @@ def click_button_text(hwnd_main, text_match, exact=False, timeout=5.0):
     raise RuntimeError(f"Botón '{text_match}' no encontrado en {timeout}s")
 
 
+def select_report_kind(hwnd_main, index, count):
+    """Elige el tipo de reporte `index` de `count`: la lista nativa (Estándar) con mensajes de Windows; la de Táctil
+    abriéndola con un clic y tocando el renglón (todos visibles)."""
+    content, _ = find_content_container(hwnd_main)
+    combos = [h for (h, c, t) in enum_children(content) if user32.IsWindowVisible(h) and ("combobox" in c.lower() or t == "comboBox")]
+    assert combos, "reportes: no hay lista de tipos de reporte"
+    combo = combos[0]
+    if get_class(combo).lower() == "combobox":
+        assert user32.SendMessageW(combo, 0x0146, 0, 0) == count, "reportes: la lista no tiene los tipos esperados"
+        user32.SendMessageW(combo, 0x014E, index, 0)   # CB_SETCURSEL
+        assert user32.SendMessageW(combo, 0x0147, 0, 0) == index
+        time.sleep(0.3)
+        return
+    pid = get_window_pid(hwnd_main)
+    known = {w for (w, _t) in find_windows_by_pid(pid, "")}
+    rc = get_rect(combo)
+    point = (((rc[3] - rc[1]) // 2) << 16) | (max(4, (rc[2] - rc[0]) - 12) & 0xFFFF)
+    user32.PostMessageW(combo, 0x0201, 1, point)
+    time.sleep(0.05)
+    user32.PostMessageW(combo, 0x0202, 0, point)
+    popup = None
+    for _ in range(40):
+        popup = next((w for (w, _t) in find_windows_by_pid(pid, "") if w not in known), None)
+        if popup is not None:
+            break
+        time.sleep(0.05)
+    assert popup is not None, "reportes: la lista de tipos no abrió"
+    time.sleep(0.2)
+    target = next((h for (h, _c, _t) in enum_children(popup) if user32.IsWindowVisible(h)), popup)
+    client = wintypes.RECT()
+    user32.GetClientRect(target, ctypes.byref(client))
+    width, height = max(10, client.right - client.left), max(30, client.bottom - client.top)
+    point = (int((index + 0.5) * height / count) << 16) | ((width // 2) & 0xFFFF)
+    for message, wparam in ((0x0200, 0), (0x0201, 1), (0x0202, 0)):
+        user32.PostMessageW(target, message, wparam, point)
+        time.sleep(0.05)
+    for _ in range(30):
+        if not user32.IsWindowVisible(popup):
+            break
+        time.sleep(0.05)
+    time.sleep(0.4)
+
+
 def wait_content_list(hwnd_main, timeout=4.0):
     c_hwnd, _ = find_content_container(hwnd_main)
     deadline = time.time() + timeout
@@ -1167,6 +1210,13 @@ def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
     click_button_text(hwnd_main, "Hoy", exact=True)
     click_button_text(hwnd_main, "Consultar", exact=True)
     on_screen("reportes")
+
+    # B22b: el reporte «Impuestos» (octavo tipo), con los impuestos sembrados
+    select_report_kind(hwnd_main, 7, 8)
+    click_button_text(hwnd_main, "Consultar", exact=True)
+    lvs = wait_content_list(hwnd_main)
+    assert lvs and user32.SendMessageW(lvs[0], LVM_GETITEMCOUNT, 0, 0) >= 3, "reportes_impuestos: el reporte quedó vacío"
+    on_screen("reportes_impuestos")
 
     # 13-17. BackOffice
     click_button_text(hwnd_main, "BackOffice")

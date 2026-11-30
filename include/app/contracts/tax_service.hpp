@@ -17,11 +17,11 @@ namespace app::contracts {
 
 struct FiscalDataDto {
     std::string tax_id_label;   // nombre del identificador, por ejemplo «RFC» o «NIF» (2 a 20)
-    std::string tax_id;         // su valor (3 a 30: letras, dígitos, espacio, - . / &)
+    std::string tax_id;         // su valor (3 a 30: letras, números y marcas de cualquier escritura, espacio, - . / &)
     std::string legal_name;     // razón social (1 a 150)
     std::string tax_regime;     // régimen o categoría fiscal (hasta 100)
     std::string address;        // hasta 200
-    std::string postal_code;    // hasta 12 (letras, dígitos, espacio, -)
+    std::string postal_code;    // hasta 12 (letras, números y marcas, espacio, -)
     std::string updated_at;     // solo al leer; hora local
 
     bool empty() const {

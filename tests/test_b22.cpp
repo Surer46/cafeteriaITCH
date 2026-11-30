@@ -11,6 +11,7 @@
 #include <sstream>
 #include <string>
 #include <vector>
+#include "app/contracts/text_width.hpp"
 #include "app/domain/tax_breakdown.hpp"
 #include "app/storage/migration_runner.hpp"
 #include "app/storage/sqlite_database.hpp"
@@ -125,6 +126,62 @@ void test_domain() {
     for (const char* bad : {"", "%", "100.01", "101", "-1", "1.234", "abc", "1.2.3", "5.", ".5", "1000"}) {
         TEST_CHECK(!parse_tax_rate(bad, bp), std::string("Tasa inválida: ") + bad);
     }
+    // B22b: columnas del ticket en cualquier escritura y qué es letra, número o marca
+    for (const auto& w : std::vector<std::pair<std::string, std::size_t>>{
+             {"ab", 2}, {"Ñ", 1}, {"e\u0301", 1}, {"\u4E2D\u6587", 4}, {"\uD55C\uAE00", 4}, {"\u1112\u1161\u11AB", 2}, {"\uFF21", 2},
+             {"\uFF71", 1}, {"\u0939\u093F", 2}, {"\u0E01\u0E34", 1}, {"\u0645\u0636\u0631", 3}, {"\U0002000B", 2}, {"a\u200Eb", 2},
+             {"\u3000", 2}}) {
+        TEST_CHECK(display_columns(w.first) == w.second, "Columnas de " + w.first + ": " + std::to_string(display_columns(w.first)));
+    }
+    for (std::uint32_t cp : {0x41u, 0x31u, 0xD1u, 0x0645u, 0x0661u, 0x05D7u, 0x4E2Du, 0x0939u, 0x093Fu, 0x094Du, 0xAC00u, 0x0E34u, 0x30ABu, 0xFF11u,
+                             0x2000Bu, 0x10A0u, 0x1200u, 0x0531u}) {
+        TEST_CHECK(is_unicode_letter_number_or_mark(cp), "Letra, número o marca: " + std::to_string(cp));
+    }
+    for (std::uint32_t cp : {0x20u, 0x2Cu, 0xA9u, 0xD7u, 0x07u, 0x200Bu, 0x200Du, 0x200Eu, 0x202Eu, 0x2066u, 0xFEFFu, 0x3000u, 0xFF0Cu, 0x1F600u,
+                             0xE000u, 0x0378u, 0x10FFFFu}) {
+        TEST_CHECK(!is_unicode_letter_number_or_mark(cp), "No es letra, número ni marca: " + std::to_string(cp));
+    }
+    TEST_CHECK(keep_left_to_right("IVA") == "IVA" && keep_left_to_right("\u4E2D") == "\u4E2D" &&
+                   keep_left_to_right("\u0645") == "\u0645\u200E" && keep_left_to_right("\u05D7") == "\u05D7\u200E", "Marca de dirección");
+    TEST_CHECK(tax_label("IVA", 1600) == "IVA 16 %", "La etiqueta latina no cambia");
+
+    // Ticket a 32 y 42 columnas con nombres anchos, de derecha a izquierda y con marcas: nada se pasa ni se corta
+    TicketDto t;
+    t.folio = "V-C1-00001";
+    t.created_at = "2026-05-10 09:00:00";
+    t.issuer_tax_label = "\u7D71\u4E00\u7DE8\u865F";
+    t.issuer_tax_id = "\u7D71\u4E00\u7DE8\u865F\u7D71\u4E00\u7DE8\u865F\u7D71\u4E00\u7DE8\u865F12345678901234";
+    const std::string cjk = "\u73CD\u73E0\u5976\u8336\u73CD\u73E0\u5976\u8336\u73CD\u73E0\u5976\u8336\u73CD\u73E0\u5976\u8336\u73CD\u73E0\u5976\u8336";
+    const std::string arabic = "\u0636\u0631\u064A\u0628\u0629 \u0627\u0644\u0642\u064A\u0645\u0629";
+    const std::string hindi = "\u0938\u092E\u094B\u0938\u093E \u091A\u093E\u092F \u0935\u093F\u0936\u0947\u0937 \u0925\u093E\u0932\u0940";
+    for (const std::string& name : {cjk, arabic, hindi}) {
+        TicketLineItemDto item;
+        item.product_name = name;
+        item.quantity = 2;
+        item.unit_price = Money::from_cents(617283945);
+        item.subtotal = Money::from_cents(1234567890);
+        item.discount = Money::from_cents(100);
+        item.promotion_name = name;
+        item.notes = name;
+        t.items.push_back(item);
+    }
+    t.subtotal = Money::from_cents(3703703670);
+    t.discount = Money::from_cents(300);
+    t.total = Money::from_cents(3703703370);
+    t.tax_lines = {TicketTaxLineDto{cjk.substr(0, 60), 825, Money::from_cents(123456789)},   // 20 caracteres anchos
+                   TicketTaxLineDto{arabic, 1600, Money::from_cents(98765432)}};
+    for (std::size_t cols : {std::size_t(28), std::size_t(32), std::size_t(42)}) {
+        const std::string txt = t.to_formatted_text(cols);
+        for (const auto& l : split_lines(txt)) TEST_CHECK(TicketDto::utf8_column_width(l) <= cols, "Ancho " + std::to_string(cols) + ": " + l);
+        for (const std::int64_t cents : {INT64_C(1234567890), INT64_C(123456789), INT64_C(98765432), INT64_C(3703703370)}) {
+            TEST_CHECK(has(txt, Money::from_cents(cents).to_string()), "Importe entero a " + std::to_string(cols) + ":\n" + txt);
+        }
+        const std::string flat = replace_all(txt, "\n", " ");   // la tasa puede pasar al renglón siguiente
+        TEST_CHECK(has(flat, "8.25 %:") && has(flat, "16 %:") && has(replace_all(flat, " ", ""), "12345678901234"),
+                   "Tasas e identificador completos:\n" + txt);
+        TEST_CHECK(has(txt, "\u200E"), "Los renglones de derecha a izquierda llevan la marca");
+    }
+
     std::cout << "TaxDomainTest correcto." << std::endl;
 }
 
@@ -335,6 +392,53 @@ void test_config() {
     TEST_CHECK(has(audit, "antes [RFC: ΑΒΓ123456") && has(audit, "ahora [RFC: ÑAÑ&010101AB1") && has(audit, "La Peña"), "Antes y ahora: " + audit);
     TEST_CHECK(e.tax->set_fiscal_data(FiscalDataDto{}).is_success() && e.tax->get_fiscal_data().value().empty() &&
                    has(e.last_audit("FISCAL_DATA_UPDATED"), "ahora [sin datos]"), "Borrar todo");
+
+    // B22b: identificadores de cualquier escritura, con sus dígitos y marcas combinantes
+    const std::vector<std::pair<const char*, std::string>> scripts = {
+        {"árabe", "\u0627\u0644\u0631\u0642\u0645 \u0661\u0662\u0663\u0664\u0665 12345"},
+        {"hebreo", "\u05D7.\u05E4. 514123456"},
+        {"chino", "\u7EDF\u4E00\u4EE3\u780191310000MA1FL"},
+        {"japonés", "\u6CD5\u4EBA\u756A\u53F7 \uFF15\uFF18\uFF13 5835"},
+        {"coreano", "\uC0AC\uC5C5\uC790 123-45-67890"},
+        {"devanagari", "\u091C\u0940\u090F\u0938\u091F\u0940 \u0968\u096D 27AAPFU0939F1ZV"},
+        {"tailandés", "\u0E40\u0E25\u0E02\u0E17\u0E35\u0E48 0105558096348"},
+        {"30 caracteres chinos", std::string() + "\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D" +
+             "\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D" + "\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D\u4E2D"},
+        {"30 caracteres de 4 bytes", std::string() + "\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B" +
+             "\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B" +
+             "\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B\U0002000B"},
+    };
+    for (const auto& script : scripts) {
+        auto d = sample_fiscal();
+        d.tax_id = script.second;
+        d.tax_id_label = "税号";
+        d.legal_name = script.second + " " + script.second;
+        d.postal_code = "\u0661\u0662\u0663 \uFF14\uFF15";
+        auto r = e.tax->set_fiscal_data(d);
+        TEST_CHECK(r.is_success(), std::string("Identificador en ") + script.first + ": " + r.error_message());
+        auto read = e.tax->get_fiscal_data();
+        TEST_CHECK(read.value().tax_id == script.second && read.value().legal_name == d.legal_name, std::string("Se guarda intacto: ") + script.first);
+    }
+    TEST_CHECK(e.tax->set_fiscal_data(FiscalDataDto{}).is_success(), "Vaciar");
+    { auto d = sample_fiscal(); d.tax_id = scripts[7].second + "\u4E2D"; bad(d, "31 caracteres chinos"); }
+    { auto d = sample_fiscal(); d.tax_id = scripts[8].second + "\U0002000B"; bad(d, "31 caracteres de 4 bytes"); }
+    for (const auto& rejected : std::vector<std::pair<const char*, std::string>>{
+             {"control", "\u4E2D\u6587\a123"}, {"control C1", "\u4E2D\u6587\u0085123"}, {"U+200B", "\u4E2D\u6587\u200B123"},
+             {"U+200D", "ABC\u200D123"}, {"U+200F", "ABC\u200F123"}, {"U+202E", "\u0627\u0644\u202E123"}, {"U+2028", "ABC\u2028123"},
+             {"U+2066", "ABC\u2066123"}, {"U+FEFF", "\uFEFFABC123"}, {"espacio ideográfico", "ABC\u3000123"}, {"coma ancha", "ABC\uFF0C123"},
+             {"emoji", "ABC\U0001F600123"}, {"símbolo", "ABC\u00A9123"}, {"uso privado", "ABC\uE000123"}}) {
+        auto d = sample_fiscal();
+        d.tax_id = rejected.second;
+        bad(d, std::string("Identificador con ") + rejected.first);
+    }
+    for (const char* mark : {"\u200B", "\u202E", "\uFEFF", "\u2066"}) {   // tampoco en los demás textos fiscales
+        auto d = sample_fiscal(); d.legal_name = std::string("Raz") + mark + "on"; bad(d, "Razón social con separador invisible");
+        d = sample_fiscal(); d.tax_id_label = std::string("RF") + mark; bad(d, "Nombre del identificador con separador invisible");
+        d = sample_fiscal(); d.tax_regime = std::string("a") + mark; bad(d, "Régimen con separador invisible");
+        d = sample_fiscal(); d.address = std::string("a") + mark; bad(d, "Dirección con separador invisible");
+        d = sample_fiscal(); d.postal_code = std::string("96") + mark; bad(d, "Código postal con separador invisible");
+        TEST_CHECK(e.tax->create_tax(std::string("IVA") + mark, 100).error_code() == ErrorCode::InvalidInput, "Impuesto con separador invisible");
+    }
 
     // Impuestos
     TEST_CHECK(e.tax->list_taxes(true).value().empty(), "Sin impuestos al empezar");
@@ -767,6 +871,43 @@ void test_export() {
     TEST_CHECK(e.invoice->get_sale_invoice_data(first).error_code() == ErrorCode::Forbidden &&
                    e.invoice->get_sale_invoice_document(first).error_code() == ErrorCode::Forbidden &&
                    e.invoice->export_sale_invoice_data(first, InvoiceFormat::Csv, (e.root / "q.csv").u8string()).error_code() == ErrorCode::Forbidden, "Sin permiso");
+    // B22b: textos de otras escrituras llegan intactos a la base, el ticket, la vista previa, el JSON y el CSV
+    Env w;
+    FiscalDataDto zh;
+    zh.tax_id_label = "\u7EDF\u4E00\u4EE3\u7801";
+    zh.tax_id = "\u7EDF91310000MA1FL";
+    zh.legal_name = "\u4E0A\u6D77\u73CD\u73E0\u5976\u8336\u6709\u9650\u516C\u53F8";
+    zh.address = "\u0634\u0627\u0631\u0639 \u0661\u0662";
+    zh.tax_regime = "\u091C\u0940\u090F\u0938\u091F\u0940";
+    zh.postal_code = "\uC11C\uC6B8 04524";
+    const std::string drink = "\u73CD\u73E0\u5976\u8336\u5927\u676F\u73CD\u73E0\u5976\u8336\u5927\u676F\u73CD\u73E0\u5976\u8336";
+    const std::string vat = "\u0636\u0631\u064A\u0628\u0629";
+    const std::string cup = w.product(drink, 3500, "Bebidas");
+    const std::string vat_id = w.new_tax(vat, 1600);
+    TEST_CHECK(w.tax->set_product_tax(cup, vat_id, "\u54C1\u7801-1", "\u676F").is_success(), "Claves en otra escritura");
+    TEST_CHECK(w.tax->set_fiscal_data(zh).is_success(), "Datos fiscales en otras escrituras");
+    TEST_CHECK(w.shift->open_shift("reg-01", Money::from_cents(0)).is_success(), "Turno");
+    w.add(cup, 2);
+    const std::string folio = w.sell(PaymentMethod::Efectivo, "b22b-1");
+    const fs::path wj = w.root / "z.json", wc = w.root / "z.csv";
+    TEST_CHECK(w.invoice->export_sale_invoice_data(folio, InvoiceFormat::Json, wj.u8string()).is_success() &&
+                   w.invoice->export_sale_invoice_data(folio, InvoiceFormat::Csv, wc.u8string()).is_success(), "Exportar");
+    const std::string json = read_file(wj), csv = read_file(wc);
+    for (const std::string& value : {zh.tax_id_label, zh.tax_id, zh.legal_name, zh.address, zh.tax_regime, zh.postal_code, drink, vat,
+                                     std::string("\u54C1\u7801-1"), std::string("\u676F")}) {
+        TEST_CHECK(has(json, "\"" + value + "\""), "JSON intacto: " + value);
+        TEST_CHECK(has(csv, "," + value + ","), "CSV intacto: " + value);
+    }
+    TEST_CHECK(!has(json, "\u200E") && !has(csv, "\u200E"), "Los archivos no llevan marcas de dirección");
+    const auto ticket = w.sale->get_ticket(folio);
+    const auto document = w.invoice->get_sale_invoice_document(folio);
+    TEST_CHECK(ticket.is_success() && document.is_success(), "Ticket y comprobante");
+    for (std::size_t cols : {std::size_t(32), std::size_t(42)}) {
+        for (const std::string& text : {ticket.value().to_formatted_text(cols), document.value().to_formatted_text(cols)}) {
+            for (const auto& l : split_lines(text)) TEST_CHECK(TicketDto::utf8_column_width(l) <= cols, "Ancho " + std::to_string(cols) + ": " + l);
+            TEST_CHECK(has(text, "$70.00") && has(text, "$9.66") && has(text, zh.tax_id) && has(text, "16 %"), "Importes enteros:\n" + text);
+        }
+    }
     std::cout << "InvoiceExportTest correcto." << std::endl;
 }
 

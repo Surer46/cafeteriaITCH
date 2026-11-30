@@ -10,6 +10,7 @@
 #include "app/contracts/money.hpp"
 #include "app/contracts/dto.hpp"
 #include "app/contracts/tax_rate.hpp"
+#include "app/contracts/text_width.hpp"
 
 namespace app::contracts {
 
@@ -150,15 +151,9 @@ struct TicketDto {
     std::vector<TicketTaxLineDto> tax_lines;   // de la tasa mayor a la menor
     Money untaxed_total{Money::zero()};        // importe de los conceptos sin impuesto
 
-    static size_t utf8_column_width(const std::string& str) {
-        size_t width = 0;
-        for (size_t i = 0; i < str.length(); ++i) {
-            if ((static_cast<unsigned char>(str[i]) & 0xC0) != 0x80) {
-                width++;
-            }
-        }
-        return width;
-    }
+    // Columnas que ocupa el texto en el ticket (B22b): los caracteres anchos (chino, japonés, coreano) valen 2 y las
+    // marcas combinantes que no avanzan, 0.
+    static size_t utf8_column_width(const std::string& str) { return display_columns(str); }
 
     static std::string pad_right_utf8(const std::string& str, size_t target_cols) {
         size_t w = utf8_column_width(str);
@@ -171,7 +166,8 @@ struct TicketDto {
     // Divide una palabra larga en fragmentos de hasta max_cols columnas.
     // El corte se realiza estrictamente en límites de puntos de código UTF-8 (code points),
     // preservando caracteres multibyte completos y evitando fragmentos inválidos.
-    // Nota: la segmentación opera a nivel de puntos de código UTF-8, no de cúmulos de grafemas extendidos.
+    // Nota: la segmentación opera a nivel de puntos de código UTF-8, no de cúmulos de grafemas extendidos; una marca
+    // que no avanza se queda con el carácter anterior.
     static void split_long_word_utf8(const std::string& word, size_t max_cols,
                                      std::vector<std::string>& out_lines, std::string& remainder) {
         remainder.clear();
@@ -182,34 +178,22 @@ struct TicketDto {
         std::string part;
 
         while (i < word.length()) {
-            unsigned char c = static_cast<unsigned char>(word[i]);
-            size_t char_len = 1;
-            if ((c & 0x80) == 0x00) {
-                char_len = 1;
-            } else if ((c & 0xE0) == 0xC0) {
-                char_len = 2;
-            } else if ((c & 0xF0) == 0xE0) {
-                char_len = 3;
-            } else if ((c & 0xF8) == 0xF0) {
-                char_len = 4;
-            } else {
-                // Byte de continuación huérfano o lead byte fuera de rango
-                char_len = 1;
-            }
+            std::uint32_t cp = 0;
+            const size_t char_len = next_code_point(word, i, cp);
+            const size_t char_w = static_cast<size_t>(code_point_columns(cp));
 
-            if (i + char_len > word.length()) {
-                char_len = word.length() - i;
-            }
-
-            part.append(word, i, char_len);
-            i += char_len;
-            cur_w++;
-
-            if (cur_w == max_cols) {
+            if (cur_w + char_w > max_cols && !part.empty()) {
                 out_lines.push_back(part);
                 part.clear();
                 cur_w = 0;
             }
+            part.append(word, i, char_len);
+            i += char_len;
+            cur_w += char_w;
+        }
+        if (cur_w >= max_cols) {
+            out_lines.push_back(part);
+            part.clear();
         }
         remainder = part;
     }
@@ -278,7 +262,7 @@ struct TicketDto {
             }
         }
         if (!issuer_tax_id.empty()) {   // B22
-            for (const auto& iline : wrap_text_words(issuer_tax_label + ": " + issuer_tax_id, max_cols)) {
+            for (const auto& iline : wrap_text_words(keep_left_to_right(issuer_tax_label) + ": " + issuer_tax_id, max_cols)) {
                 const size_t w = utf8_column_width(iline);
                 const size_t pad_total = (w < max_cols) ? (max_cols - w) : 0;
                 ss << std::string(pad_total / 2, ' ') << iline << std::string(pad_total - pad_total / 2, ' ') << "\n";
@@ -332,7 +316,7 @@ struct TicketDto {
                         for (const auto& tl : wrap_text_words(dl.text, max_cols)) ss << tl << "\n";
                         break;
                     case TicketDocumentLine::Kind::Item: {
-                        const std::string joined = dl.detail.empty() ? dl.text : dl.text + " - " + dl.detail;
+                        const std::string joined = dl.detail.empty() ? dl.text : keep_left_to_right(dl.text) + " - " + dl.detail;
                         if (utf8_column_width(joined) <= max_cols) {
                             ss << joined << "\n";
                         } else {
@@ -400,7 +384,7 @@ struct TicketDto {
                 if (name_lines.empty()) {
                     name_lines.push_back("");
                 }
-                std::string padded_name = pad_right_utf8(name_lines[0], name_avail_w + 1);
+                std::string padded_name = pad_right_utf8(keep_left_to_right(name_lines[0]), name_avail_w + 1);
                 ss << qty_str << padded_name << sub_str << "\n";
                 for (size_t i = 1; i < name_lines.size(); ++i) {
                     ss << std::string(qty_w, ' ') << name_lines[i] << "\n";
@@ -442,17 +426,18 @@ struct TicketDto {
                     if (utf8_column_width(pname) > name_room) {
                         std::string cut;
                         size_t cols = 0, i = 0;
-                        while (i < pname.size() && cols + 1 < name_room) {
-                            unsigned char c = static_cast<unsigned char>(pname[i]);
-                            size_t len = (c < 0x80) ? 1 : ((c & 0xE0) == 0xC0) ? 2 : ((c & 0xF0) == 0xE0) ? 3 : ((c & 0xF8) == 0xF0) ? 4 : 1;
-                            if (i + len > pname.size()) len = pname.size() - i;
+                        while (i < pname.size()) {
+                            std::uint32_t cp = 0;
+                            const size_t len = next_code_point(pname, i, cp);
+                            const size_t w = static_cast<size_t>(code_point_columns(cp));
+                            if (cols + w >= name_room) break;
                             cut.append(pname, i, len);
                             i += len;
-                            ++cols;
+                            cols += w;
                         }
                         pname = cut + (name_room >= 2 ? "." : "");
                     }
-                    ss << prefix << pad_right_utf8(pname, name_room + 1) << amount << "\n";
+                    ss << prefix << pad_right_utf8(keep_left_to_right(pname), name_room + 1) << amount << "\n";
                 } else {
                     ss << pad_right_utf8("", max_cols > amount_w ? max_cols - amount_w : 0) << amount << "\n";
                 }
@@ -490,7 +475,8 @@ struct TicketDto {
         }
         ss << sep_single << "\n";
 
-        auto format_kv_line = [&](const std::string& label, const std::string& val_str) -> std::string {
+        auto format_kv_line = [&](const std::string& plain_label, const std::string& val_str) -> std::string {
+            const std::string label = keep_left_to_right(plain_label);
             size_t label_w = utf8_column_width(label);
             size_t val_w = utf8_column_width(val_str);
             if (max_cols >= label_w + val_w) {
@@ -533,7 +519,7 @@ struct TicketDto {
         }
         if (!issuer_tax_id.empty()) {   // B22: impuestos incluidos, antes del total
             for (const auto& tl : tax_lines) {
-                ss << format_kv_line(tl.name + " incluido " + format_tax_rate(tl.rate_bp) + ":", tl.tax.to_string());
+                ss << format_kv_line(keep_left_to_right(tl.name) + " incluido " + format_tax_rate(tl.rate_bp) + ":", tl.tax.to_string());
             }
             if (untaxed_total.cents() > 0) ss << format_kv_line("Sin desglose:", untaxed_total.to_string());
         }

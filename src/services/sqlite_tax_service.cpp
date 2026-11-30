@@ -1,4 +1,5 @@
 #include "app/services/sqlite_tax_service.hpp"
+#include "app/contracts/text_width.hpp"
 
 #include <vector>
 #include "app/domain/clock.hpp"
@@ -49,22 +50,20 @@ bool decode_utf8(const std::string& s, std::vector<std::uint32_t>& out) {
 
 bool is_control(std::uint32_t cp) { return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F); }
 
-// Letras de cualquier país con alfabeto latino (con acentos, Ñ, Ü), griego o cirílico, y dígitos.
-bool is_letter_or_digit(std::uint32_t cp) {
-    if ((cp >= '0' && cp <= '9') || (cp >= 'A' && cp <= 'Z') || (cp >= 'a' && cp <= 'z')) return true;
-    if (cp >= 0x00C0 && cp <= 0x024F) return cp != 0x00D7 && cp != 0x00F7;
-    if (cp >= 0x0370 && cp <= 0x03FF) return cp != 0x037E && cp != 0x0387;
-    return cp >= 0x0400 && cp <= 0x04FF;
+// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales).
+bool is_invisible_separator(std::uint32_t cp) {
+    return (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
 }
 
-// Texto libre: longitud en caracteres y sin caracteres de control. `extra` limita además a letras, dígitos y esos signos.
+// Texto libre: longitud en caracteres (puntos de código) y sin controles ni separadores invisibles. `extra` limita
+// además a letras, números y marcas combinantes de cualquier escritura, más esos signos.
 std::string check_text(const std::string& value, const char* what, std::size_t min, std::size_t max, const char* extra = nullptr) {
     std::vector<std::uint32_t> cps;
     if (!decode_utf8(value, cps)) return std::string(what) + " tiene caracteres no válidos.";
     for (std::uint32_t cp : cps) {
-        bool ok = !is_control(cp);
+        bool ok = !is_control(cp) && !is_invisible_separator(cp);
         if (ok && extra) {
-            ok = is_letter_or_digit(cp);
+            ok = contracts::is_unicode_letter_number_or_mark(cp);
             for (const char* p = extra; !ok && *p; ++p) ok = cp == static_cast<unsigned char>(*p);
         }
         if (!ok) return std::string(what) + " tiene caracteres no permitidos.";

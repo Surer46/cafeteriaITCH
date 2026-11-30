@@ -29,8 +29,9 @@ ProductTaxDialog::ProductTaxDialog(wxWindow* parent, std::shared_ptr<contracts::
     col->Add(ui::make_text_field(this, txt_product_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(10));
     col->Add(ui::dialog_caption(this, wxString::FromUTF8("Clave de unidad (opcional)")), 0, wxBOTTOM, FromDIP(4));
     col->Add(ui::make_text_field(this, txt_unit_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(10));
-    txt_product_key_->SetMaxLength(20);
-    txt_unit_key_->SetMaxLength(20);
+    // El límite es de 20 caracteres (lo aplica el servicio); el campo cuenta unidades UTF-16, hasta dos por carácter.
+    txt_product_key_->SetMaxLength(40);
+    txt_unit_key_->SetMaxLength(40);
 
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
