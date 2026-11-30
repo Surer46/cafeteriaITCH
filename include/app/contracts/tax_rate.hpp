@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include "app/contracts/text_width.hpp"
 
 namespace app::contracts {
 
@@ -57,7 +58,10 @@ inline bool parse_tax_rate(const std::string& text, std::int64_t& out_bp) {
 }
 
 // «IVA 16 %»
-inline std::string tax_label(const std::string& name, std::int64_t rate_bp) { return name + " " + format_tax_rate(rate_bp); }
+// Con un nombre de derecha a izquierda, la tasa se queda a su derecha.
+inline std::string tax_label(const std::string& name, std::int64_t rate_bp) {
+    return keep_left_to_right(name) + " " + format_tax_rate(rate_bp);
+}
 
 } // namespace app::contracts
 

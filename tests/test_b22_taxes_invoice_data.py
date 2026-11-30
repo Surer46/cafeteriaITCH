@@ -7,7 +7,8 @@ Estándar y Táctil (cada combinación con sus propios datos). Verifica:
  1. Sin datos fiscales, el ticket de una venta sale como siempre (sin identificador ni líneas de impuesto).
  2. «Datos fiscales e impuestos» (Configuración): capturar el negocio, crear impuestos, el del cargo por tarjeta y el
     de una categoría; un impuesto en uso no se desactiva; cambiar su tasa se advierte y se puede cancelar.
- 3. Asignar impuesto y claves a un producto; vender y ver los impuestos y «Sin desglose» en el ticket.
+ 3. Asignar impuesto y claves a un producto y, desde Combos, a un combo (diálogo medido a 960x600); vender y ver
+    los impuestos y «Sin desglose» en el ticket.
  4. «Datos para facturar» desde el historial: vista previa, guardar CSV y JSON, imprimir (impresora ausente: aviso).
  5. Reportes: «Impuestos», columnas «Base» e «Impuesto» por día y los datos para facturar de un rango.
 Los diálogos se miden a 960x600. Las capturas quedan en qa_visual/b22/ (o en B22_QA_DIR). No se imprime nada real.
@@ -47,6 +48,8 @@ from gui_dpi import (
     get_text,
     measure_text_extent,
     get_class,
+    get_window_scale,
+    min_px,
 )
 from fullscreen_layout_lib import select_list_row, read_listview_texts
 from test_t18_visual_catalog import (
@@ -196,11 +199,12 @@ def save_with_native_dialog(pid, hwnd_dialog, button, target):
     time.sleep(0.4)
     ok = next(h for (h, c, t) in enum_children(save) if c.lower() == "button" and t.replace("&", "") == "Guardar" and user32.IsWindowVisible(h))
     post_click_button(ok)
+    notice = "Guardado: " + os.path.basename(target)   # el aviso de ESTE archivo; el del guardado anterior sigue visible un instante
     t0 = time.time()
-    while time.time() - t0 < 8.0 and not (os.path.exists(target) and "Guardado:" in all_text(hwnd_dialog)):
+    while time.time() - t0 < 8.0 and not (os.path.exists(target) and notice in all_text(hwnd_dialog)):
         time.sleep(0.1)
     assert os.path.exists(target), f"No se guardó {target}"
-    assert "Guardado: " + os.path.basename(target) in all_text(hwnd_dialog), f"Aviso de guardado: {all_text(hwnd_dialog)}"
+    assert notice in all_text(hwnd_dialog), f"Aviso de guardado: {all_text(hwnd_dialog)}"
 
 
 def seed(db_path, now_str):
@@ -211,6 +215,10 @@ def seed(db_path, now_str):
                                            ("p-reg", "B22-RE", "Regalo B22", "Varios", 1000)):
             cur.execute("INSERT INTO products (id, sku, barcode, name, category, price_cents, is_prepared, is_active, is_combo, created_at) "
                         "VALUES (?, ?, NULL, ?, ?, ?, 0, 1, 0, ?)", (pid, sku, name, cat, price, now_str))
+        cur.execute("INSERT INTO products (id, sku, barcode, name, category, price_cents, is_prepared, is_active, is_combo, created_at) "
+                    "VALUES ('p-combo', 'B22-CO', NULL, 'Combo B22', 'Varios', 5000, 0, 1, 1, ?)", (now_str,))
+        cur.executemany("INSERT INTO combo_items (combo_product_id, component_product_id, quantity) VALUES ('p-combo', ?, 1)",
+                        [("p-cafe",), ("p-pan",)])
         cur.execute("UPDATE payment_settings SET card_surcharge_bp = 406, card_surcharge_fixed_cents = 400 WHERE id = 1")
         con.commit()
     finally:
@@ -363,6 +371,42 @@ def assign_product(pid, hwnd, db_path, touch, tag):
     assert "Impuesto y claves guardados." in all_text(hwnd), all_text(hwnd)
 
 
+def assign_combo(pid, hwnd, db_path, touch, tag):
+    """«Impuesto y claves» desde Inventario > Promociones y combos > Combos, con la ventana a 960x600."""
+    prof = "Táctil" if touch else "Estándar"
+    set_client_logical_size(hwnd, 960, 600, x_log=16, y_log=16)
+    time.sleep(0.5)
+    goto(hwnd, "Inventario", "Promociones y combos")
+    click_button(find_button(hwnd, "Combos"))
+    time.sleep(0.8)
+    combos = lists_of(hwnd)[0]
+    _headers, rows = list_data(combos)
+    index = next(i for i, r in enumerate(rows) if r[0] == "Combo B22")
+    select_list_row(combos, index, settle=0.8)
+    button = find_button(hwnd, "Impuesto y claves...")
+    r, form = get_rect(button), get_rect(user32.GetParent(button))   # el formulario se desplaza en vertical
+    needed = measure_text_extent(button, "Impuesto y claves...")[0]
+    assert r[0] >= form[0] and r[2] <= form[2] and r[2] - r[0] >= needed, \
+        f"Combos {prof} 960x600: botón {r} en {form}, texto {needed}px"
+    assert r[3] - r[1] >= min_px(48 if touch else 34, get_window_scale(hwnd)), f"Combos {prof}: botón de {r[3] - r[1]}px de alto"
+    print(f"  [MEDIDA] Combos {prof} 960x600: botón {r[2] - r[0]}x{r[3] - r[1]}px (texto {needed}px)", flush=True)
+    post_click_button(button)
+    dlg = dialog(pid, "Impuesto y claves")
+    assert "Combo B22" in all_text(dlg), f"El diálogo debe ser del combo: {all_text(dlg)}"
+    b21.assert_dialog_ok(dlg, f"Impuesto y claves de un combo {prof}", f"{tag}_combo.png")
+    choose_item(pid, combos_of(dlg)[0], 2, 3)   # Según su categoría, Exento 0 %, IVA 16 %
+    fields = edits_in_order(dlg)
+    set_edit_text(fields[0], "90101700")
+    set_edit_text(fields[1], "KT")
+    click_button(find_button(dlg, "Guardar"))
+    closed(pid, "Impuesto y claves")
+    saved = db_rows(db_path, "SELECT t.name, p.tax_product_key, p.tax_unit_key FROM products p JOIN taxes t ON t.id = p.tax_id WHERE p.id = 'p-combo'")
+    assert saved == [("IVA", "90101700", "KT")], f"Combo: {saved}"
+    assert "Impuesto y claves guardados." in all_text(hwnd), all_text(hwnd)
+    set_client_logical_size(hwnd, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.4)
+
+
 def invoice_data(pid, hwnd, db_path, data_dir, touch, tag):
     prof = "Táctil" if touch else "Estándar"
     goto(hwnd, "Punto de Venta", "Venta")
@@ -510,6 +554,7 @@ def run_profile(label, exe_path, touch):
 
             configure_taxes(p2.pid, hwnd, db_path, touch, tag)
             assign_product(p2.pid, hwnd, db_path, touch, tag)
+            assign_combo(p2.pid, hwnd, db_path, touch, tag)
 
             # 3. Venta con tarjeta: impuestos y «Sin desglose» en el ticket
             ticket = sell(p2.pid, hwnd, ["Café B22", "Pan B22", "Regalo B22"], "Tarjeta")

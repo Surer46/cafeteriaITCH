@@ -15,13 +15,15 @@ namespace app::contracts {
 // propia instantánea; cambiar algo aquí solo afecta a ventas futuras.
 // ---------------------------------------------------------------------------------------------------------------
 
+// Los textos fiscales no admiten controles ni caracteres que no se ven; U+200C y U+200D, solo entre dos letras o marcas
+// de la misma escritura, en las escrituras que los usan.
 struct FiscalDataDto {
     std::string tax_id_label;   // nombre del identificador, por ejemplo «RFC» o «NIF» (2 a 20)
-    std::string tax_id;         // su valor (3 a 30: letras, dígitos, espacio, - . / &)
+    std::string tax_id;         // su valor (3 a 30: letras, números y marcas de cualquier escritura, espacio, - . / &)
     std::string legal_name;     // razón social (1 a 150)
     std::string tax_regime;     // régimen o categoría fiscal (hasta 100)
     std::string address;        // hasta 200
-    std::string postal_code;    // hasta 12 (letras, dígitos, espacio, -)
+    std::string postal_code;    // hasta 12 (letras, números y marcas, espacio, -)
     std::string updated_at;     // solo al leer; hora local
 
     bool empty() const {

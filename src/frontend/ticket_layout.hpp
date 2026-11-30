@@ -45,6 +45,10 @@ public:
     // Render a single page (1-indexed: 1 .. total_pages_)
     bool draw_page(wxDC& dc, int page_num) const;
 
+    // B22b: fuente con la que se dibuja una línea. Es la del ticket; si una escritura se dibuja más ancha que sus
+    // columnas y la línea no cabe, una menor con la que sí cabe (así nunca se corta el importe).
+    wxFont font_for_line(wxDC& dc, std::size_t line_index) const;
+
     // Metrics for testing and verification
     bool is_valid() const { return is_valid_; }
     const std::string& get_error_message() const { return error_message_; }

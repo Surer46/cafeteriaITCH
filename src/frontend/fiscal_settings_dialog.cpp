@@ -18,7 +18,8 @@ wxSizer* labeled(wxWindow* page, const wxString& label, wxTextCtrl*& out, int ma
     auto* box = new wxBoxSizer(wxVERTICAL);
     box->Add(ui::dialog_caption(page, label), 0, wxBOTTOM, page->FromDIP(4));
     box->Add(ui::make_text_field(page, out, field_height(), -1, Theme::get_font_body()), 0, wxEXPAND);
-    out->SetMaxLength(static_cast<unsigned long>(max_length));
+    // El campo cuenta en unidades UTF-16 y un carácter puede ocupar dos: el límite en caracteres lo aplica el servicio.
+    out->SetMaxLength(static_cast<unsigned long>(2 * max_length));
     return box;
 }
 

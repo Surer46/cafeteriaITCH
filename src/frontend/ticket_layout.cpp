@@ -157,6 +157,20 @@ void TicketPrintLayout::calculate_layout(wxDC& dc, const wxRect& printable_rect,
     is_valid_ = true;
 }
 
+wxFont TicketPrintLayout::font_for_line(wxDC& dc, std::size_t line_index) const {
+    wxFont font(10, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL);
+    if (line_index >= lines_.size() || content_rect_.width <= 0) return font;
+    const wxString text = wxString::FromUTF8(lines_[line_index].c_str());
+    const wxFont previous = dc.GetFont();
+    for (int size = 10; size > 3; --size) {
+        font.SetPointSize(size);
+        dc.SetFont(font);
+        if (dc.GetTextExtent(text).GetWidth() <= content_rect_.width) break;
+    }
+    dc.SetFont(previous);
+    return font;
+}
+
 bool TicketPrintLayout::draw_page(wxDC& dc, int page_num) const {
     if (!is_valid_ || page_num < 1 || page_num > total_pages_) return false;
 
@@ -172,9 +186,11 @@ bool TicketPrintLayout::draw_page(wxDC& dc, int page_num) const {
     int y = content_rect_.y;
 
     for (size_t i = range.start_line; i < range.end_line; ++i) {
+        dc.SetFont(font_for_line(dc, i));
         dc.DrawText(wxString::FromUTF8(lines_[i].c_str()), x, y);
         y += line_height_;
     }
+    dc.SetFont(font);
 
     // Dibujar pie de página en tickets multipágina dentro del rectángulo reservado
     if (total_pages_ > 1 && footer_rect_.height > 0) {
