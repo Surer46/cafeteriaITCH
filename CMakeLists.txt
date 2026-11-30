@@ -67,6 +67,9 @@ add_library(app_contracts STATIC
     include/app/contracts/report_service.hpp
     include/app/contracts/backup_service.hpp
     include/app/contracts/print_config_service.hpp
+    include/app/contracts/tax_rate.hpp
+    include/app/contracts/tax_service.hpp
+    include/app/contracts/invoice_data_service.hpp
 )
 target_include_directories(app_contracts PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -80,6 +83,8 @@ add_library(app_domain STATIC
     src/domain/quantity_format.cpp
     src/domain/csv_reader.cpp
     src/domain/manual_discount.cpp
+    src/domain/tax_breakdown.cpp
+    include/app/domain/tax_breakdown.hpp
     include/app/domain/unit_converter.hpp
     include/app/domain/clock.hpp
     include/app/domain/stock_valuation.hpp
@@ -124,6 +129,14 @@ add_library(app_services STATIC
     src/services/sqlite_refund_service.cpp
     src/services/import_parsing.cpp
     src/services/sqlite_import_service.cpp
+    src/services/export_writer.cpp
+    src/services/sale_taxes.cpp
+    src/services/sqlite_tax_service.cpp
+    src/services/sqlite_invoice_data_service.cpp
+    include/app/services/export_writer.hpp
+    include/app/services/sale_taxes.hpp
+    include/app/services/sqlite_tax_service.hpp
+    include/app/services/sqlite_invoice_data_service.hpp
     src/services/sqlite_catalog_service.cpp
     src/services/promotion_engine.cpp
     src/services/sqlite_promotion_service.cpp
@@ -282,6 +295,13 @@ if(wxWidgets_FOUND)
         src/frontend/backoffice_import_panel.cpp
         src/frontend/manual_discount_dialog.cpp
         src/frontend/manual_discount_dialog.hpp
+        src/frontend/dialog_controls.hpp
+        src/frontend/fiscal_settings_dialog.cpp
+        src/frontend/fiscal_settings_dialog.hpp
+        src/frontend/product_tax_dialog.cpp
+        src/frontend/product_tax_dialog.hpp
+        src/frontend/invoice_data_dialog.cpp
+        src/frontend/invoice_data_dialog.hpp
         src/frontend/backoffice_import_panel.hpp
         src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp

@@ -6,6 +6,7 @@
 #include <vector>
 #include "app/contracts/result.hpp"
 #include "app/contracts/money.hpp"
+#include "app/contracts/tax_rate.hpp"
 
 namespace app::contracts {
 
@@ -54,6 +55,12 @@ struct SalesTotalsDto {
     Money card_surcharges{Money::zero()};
     Money refunds{Money::zero()};
     Money net_after_refunds{Money::zero()};    // net - refunds
+    // B22 (se llenan en el reporte por día): net = tax_base + tax_amount + untaxed_net. El cargo por tarjeta va aparte.
+    Money tax_base{Money::zero()};
+    Money tax_amount{Money::zero()};
+    Money untaxed_net{Money::zero()};
+    Money surcharge_tax_base{Money::zero()};
+    Money surcharge_tax_amount{Money::zero()};
 };
 
 struct SalesByDayRowDto {
@@ -69,6 +76,11 @@ struct SalesByDayRowDto {
     Money card_surcharges{Money::zero()};   // B18
     Money refunds{Money::zero()};           // B18
     Money net_after_refunds{Money::zero()}; // B18: net - refunds
+    Money tax_base{Money::zero()};          // B22: net = tax_base + tax_amount + untaxed_net
+    Money tax_amount{Money::zero()};
+    Money untaxed_net{Money::zero()};
+    Money surcharge_tax_base{Money::zero()};
+    Money surcharge_tax_amount{Money::zero()};
 };
 struct SalesByDayReportDto { std::string from_date, to_date; std::vector<SalesByDayRowDto> rows; SalesTotalsDto totals; };
 
@@ -156,9 +168,29 @@ struct PurchasesSummaryRowDto {
 };
 struct PurchasesSummaryReportDto { std::string from_date, to_date; std::vector<PurchasesSummaryRowDto> rows; Money total_cost{Money::zero()}; };
 
+// B22: impuestos del rango por (nombre, tasa), con productos y cargos por tarjeta. Los reembolsos se atribuyen al día de
+// su venta, como en los demás reportes. untaxed_*: conceptos sin desglose (incluye las ventas anteriores a B22).
+struct TaxReportRowDto {
+    std::string name;
+    std::int64_t rate_bp{0};
+    Money amount{Money::zero()};          // con el impuesto incluido: base + tax
+    Money base{Money::zero()};
+    Money tax{Money::zero()};
+    Money refunded_base{Money::zero()};
+    Money refunded_tax{Money::zero()};
+};
+struct TaxReportDto {
+    std::string from_date, to_date;
+    std::vector<TaxReportRowDto> rows;    // de la tasa mayor a la menor
+    TaxReportRowDto totals;               // suma de las filas
+    Money untaxed_amount{Money::zero()};
+    Money untaxed_refunds{Money::zero()};
+};
+
 enum class ReportKind {
     SalesByDay, SalesByProduct, SalesByPaymentMethod, SalesByCashier,
-    InventoryLosses, InventoryMovements, PurchasesSummary
+    InventoryLosses, InventoryMovements, PurchasesSummary,
+    Taxes   // B22
 };
 
 struct ReportExportResultDto {
@@ -182,6 +214,7 @@ public:
     virtual Result<InventoryMovementsReportDto> inventory_movements(const std::string& from_date, const std::string& to_date,
                                                                     int limit = 1000) = 0;
     virtual Result<PurchasesSummaryReportDto> purchases_summary(const std::string& from_date, const std::string& to_date) = 0;
+    virtual Result<TaxReportDto> taxes_summary(const std::string& from_date, const std::string& to_date) = 0;   // B22
 
     // Escribe el reporte como CSV en `file_path` (UTF-8 con BOM, coma, CRLF, importes con dos decimales y punto, fechas locales,
     // encabezados en español). Si el archivo existe y overwrite = false devuelve Conflict. Escribe a un temporal en

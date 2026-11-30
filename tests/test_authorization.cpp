@@ -190,6 +190,32 @@ int main() {
     add("import.validate_batch", Kind::Permission, [&] { return out(reg.import_service->validate_batch(ImportBatchDto{"x.csv", "", ""})); });
     add("import.import_batch", Kind::Permission, [&] { return out(reg.import_service->import_batch(ImportBatchDto{"x.csv", "", ""})); });
 
+    // --- Impuestos y datos para facturar (B22) ---
+    auto tax = reg.tax_service;
+    auto invoice = reg.invoice_data_service;
+    add("tax.get_fiscal_data", Kind::Permission, [&] { return out(tax->get_fiscal_data()); });
+    add("tax.set_fiscal_data", Kind::Permission, [&] { return out(tax->set_fiscal_data(FiscalDataDto{})); });
+    add("tax.list_taxes", Kind::Permission, [&] { return out(tax->list_taxes()); });
+    add("tax.create_tax", Kind::Permission, [&] { return out(tax->create_tax("IVA B22", 1600)); });
+    add("tax.update_tax", Kind::Permission, [&] { return out(tax->update_tax(kFake, "x", 100)); });
+    add("tax.set_tax_active", Kind::Permission, [&] { return out(tax->set_tax_active(kFake, false)); });
+    add("tax.get_tax_usage", Kind::Permission, [&] { return out(tax->get_tax_usage(kFake)); });
+    add("tax.list_category_taxes", Kind::Permission, [&] { return out(tax->list_category_taxes()); });
+    add("tax.set_category_tax", Kind::Permission, [&] { return out(tax->set_category_tax("Bebidas", "")); });
+    add("tax.get_product_tax", Kind::Permission, [&] { return out(tax->get_product_tax(kFake)); });
+    add("tax.set_product_tax", Kind::Permission, [&] { return out(tax->set_product_tax(kFake, "", "", "")); });
+    add("tax.get_surcharge_tax", Kind::Permission, [&] { return out(tax->get_surcharge_tax()); });
+    add("tax.set_surcharge_tax", Kind::Permission, [&] { return out(tax->set_surcharge_tax(SurchargeTaxDto{})); });
+    add("invoice.get_sale_invoice_data", Kind::Permission, [&] { return out(invoice->get_sale_invoice_data(kFake)); });
+    add("invoice.get_range_invoice_data", Kind::Permission, [&] { return out(invoice->get_range_invoice_data("2026-01-01", "2026-01-31")); });
+    add("invoice.export_sale_invoice_data", Kind::Permission, [&] {
+        return out(invoice->export_sale_invoice_data(kFake, InvoiceFormat::Csv, ""));
+    });
+    add("invoice.export_range_invoice_data", Kind::Permission, [&] {
+        return out(invoice->export_range_invoice_data("2026-01-01", "2026-01-31", InvoiceFormat::Json, ""));
+    });
+    add("invoice.get_sale_invoice_document", Kind::Permission, [&] { return out(invoice->get_sale_invoice_document(kFake)); });
+
     // --- Inventario ---
     add("inventory.create_ingredient", Kind::Permission, [&] {
         return out(inventory->create_ingredient(CreateIngredientDto{"Limón B8", "MASS", "mg", 0}));
@@ -237,6 +263,7 @@ int main() {
 
     // --- Reportes ---
     add("report.get_daily_sales_summary", Kind::Permission, [&] { return out(report->get_daily_sales_summary("2026-11-14")); });
+    add("report.taxes_summary", Kind::Permission, [&] { return out(report->taxes_summary("2026-11-01", "2026-11-14")); });
 
     // --- Configuración de impresión ---
     add("print_config.get_station_config", Kind::SessionOnly, [&] { return out(print->get_station_config()); });

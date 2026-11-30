@@ -352,10 +352,12 @@ void MainWindow::update_content_view() {
             content_container_, services_.inventory_service, services_.account_service);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Productos y recetas") {
         current_view_ = new InventoryProductsPanel(
-            content_container_, services_.catalog_service, services_.inventory_service, services_.account_service);
+            content_container_, services_.catalog_service, services_.inventory_service, services_.account_service,
+            services_.tax_service);
     } else if (current_section_ == SectionId::Inventory && current_subsection_ == "Promociones y combos") {
         current_view_ = new InventoryPromotionsPanel(
-            content_container_, services_.promotion_service, services_.catalog_service, services_.account_service);
+            content_container_, services_.promotion_service, services_.catalog_service, services_.account_service,
+            services_.tax_service);
     } else if (current_section_ == SectionId::CashAndReports && current_subsection_ == "Caja y turnos") {
         current_view_ = new CashShiftPanel(content_container_, services_, [this]() {
             update_header_status();
@@ -364,7 +366,7 @@ void MainWindow::update_content_view() {
         current_view_ = new AuditLogPanel(content_container_, services_.account_service);
     } else if (current_section_ == SectionId::CashAndReports && current_subsection_ == "Reportes") {
         current_view_ = new ReportsPanel(
-            content_container_, services_.report_service, services_.account_service);
+            content_container_, services_.report_service, services_.account_service, services_.invoice_data_service);
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Usuarios y cuentas") {
         current_view_ = new BackofficeUsersPanel(content_container_, services_.account_service);
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Roles y permisos") {

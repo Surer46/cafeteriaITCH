@@ -1,4 +1,5 @@
 #include "src/frontend/backoffice_settings_panel.hpp"
+#include "src/frontend/fiscal_settings_dialog.hpp"
 #include "src/frontend/backoffice_print_config_panel.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <wx/wrapsizer.h>
@@ -516,15 +517,33 @@ void BackofficeSettingsPanel::build_surcharge_card() {
         box->Add(ui::make_text_field(surcharge_card_, field, field_h, width, Theme::get_font_body()), 0);
         wrap->Add(box, 0, wxRIGHT | wxBOTTOM, FromDIP(12));
     };
-    make_group(wxT("Porcentaje (%)"), txt_surcharge_pct_, 130);
-    make_group(wxT("Monto fijo ($)"), txt_surcharge_fixed_, 130);
+    // B22: los campos se angostan para que «Datos fiscales e impuestos» quepa en la misma fila (junto a «Guardar»).
+    make_group(wxT("Porcentaje (%)"), txt_surcharge_pct_, 112);
+    make_group(wxT("Monto fijo ($)"), txt_surcharge_fixed_, 112);
     btn_surcharge_save_ = new wxButton(surcharge_card_, wxID_ANY, wxT("Guardar"));
     Theme::style_button_primary(btn_surcharge_save_, btn_h);
-    Theme::ensure_button_min_size(btn_surcharge_save_, 120, btn_h);
+    Theme::ensure_button_min_size(btn_surcharge_save_, 100, btn_h);
     auto* save_box = new wxBoxSizer(wxVERTICAL);
     save_box->AddSpacer(FromDIP(22) + 4);   // alinea el botón con los campos (debajo de sus etiquetas)
     save_box->Add(btn_surcharge_save_, 0);
     wrap->Add(save_box, 0, wxBOTTOM, FromDIP(12));
+    if (services_.tax_service) {   // B22: datos fiscales e impuestos, en dos renglones para no crecer a lo alto
+        const wxString label = wxT("Datos fiscales\ne impuestos...");
+        auto* btn_fiscal = new wxButton(surcharge_card_, wxID_ANY, label);
+        Theme::style_button_secondary(btn_fiscal, btn_h);
+        btn_fiscal->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+        int tw = 0, th = 0;
+        btn_fiscal->GetTextExtent(wxT("Datos fiscales"), &tw, &th);
+        btn_fiscal->SetMinSize(wxSize(std::max(tw + FromDIP(28), FromDIP(130)), std::max(2 * th + FromDIP(8), FromDIP(btn_h))));
+        btn_fiscal->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            FiscalSettingsDialog dlg(this, services_.tax_service);
+            dlg.ShowModal();
+        });
+        auto* fiscal_box = new wxBoxSizer(wxVERTICAL);
+        fiscal_box->AddSpacer(FromDIP(22) + 4);   // misma altura que «Guardar»
+        fiscal_box->Add(btn_fiscal, 0);
+        wrap->Add(fiscal_box, 0, wxLEFT, FromDIP(8));
+    }
     sizer->Add(wrap, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
 
     lbl_surcharge_example_ = new wxStaticText(surcharge_card_, wxID_ANY, wxEmptyString);

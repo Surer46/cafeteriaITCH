@@ -1,0 +1,115 @@
+#ifndef APP_CONTRACTS_INVOICE_DATA_SERVICE_HPP
+#define APP_CONTRACTS_INVOICE_DATA_SERVICE_HPP
+
+#include <cstdint>
+#include <string>
+#include <vector>
+#include "app/contracts/result.hpp"
+#include "app/contracts/money.hpp"
+#include "app/contracts/sale_service.hpp"
+#include "app/contracts/tax_service.hpp"
+
+namespace app::contracts {
+
+// ---------------------------------------------------------------------------------------------------------------
+// B22: «Datos para facturar» de una venta o de un rango de fechas (factura global). No se envía nada a ningún
+// servicio: se exporta a CSV o JSON (docs/formato-datos-factura.md) o se imprime en la térmica. Los importes salen
+// de lo guardado en cada venta. Los reembolsos van aparte, sin restarlos del importe, la base ni el impuesto.
+// ---------------------------------------------------------------------------------------------------------------
+
+enum class InvoiceFormat { Csv, Json };
+
+// De dónde sale el emisor: guardado en la venta; la configuración de hoy (la venta no guardó); ninguno; o varios
+// distintos dentro de un rango.
+enum class IssuerOrigin { Sale, CurrentConfig, None, Mixed };
+
+// Si los conceptos de la venta tienen desglose de impuesto: todos, algunos o ninguno.
+enum class BreakdownStatus { Complete, Partial, None };
+
+struct InvoiceTaxDto {
+    std::string name;
+    std::int64_t rate_bp{0};
+    Money base{Money::zero()};
+    Money tax{Money::zero()};
+};
+
+struct InvoiceConceptDto {
+    bool is_card_surcharge{false};
+    std::string description;
+    std::string product_key;
+    std::string unit_key;
+    std::int64_t quantity{1};
+    Money unit_price{Money::zero()};
+    Money gross{Money::zero()};      // cantidad × precio
+    Money discount{Money::zero()};   // promociones y descuento autorizado
+    Money amount{Money::zero()};     // lo pagado por el concepto (impuesto incluido)
+    bool has_tax{false};
+    InvoiceTaxDto tax;               // válido solo si has_tax; base + tax = amount
+    std::int64_t refunded_quantity{0};
+    Money refunded_amount{Money::zero()};
+    Money refunded_base{Money::zero()};
+    Money refunded_tax{Money::zero()};
+};
+
+struct InvoiceTotalsDto {
+    Money amount{Money::zero()};
+    Money base{Money::zero()};
+    Money tax{Money::zero()};
+    Money untaxed{Money::zero()};              // importe de los conceptos sin desglose
+    Money refunded{Money::zero()};
+    Money net_after_refunds{Money::zero()};    // amount - refunded
+};
+
+struct InvoiceSaleDto {
+    std::string folio;
+    std::string created_at;
+    std::string payment_method;   // EFECTIVO, TARJETA o TRANSFERENCIA
+    BreakdownStatus breakdown{BreakdownStatus::None};
+    IssuerOrigin issuer_origin{IssuerOrigin::None};
+    FiscalDataDto issuer;
+    std::vector<InvoiceConceptDto> concepts;
+    InvoiceTotalsDto totals;
+};
+
+struct InvoiceDataDto {
+    bool is_range{false};
+    std::string folio;       // venta
+    std::string from_date;   // rango
+    std::string to_date;
+    std::string generated_at;
+    IssuerOrigin issuer_origin{IssuerOrigin::None};
+    FiscalDataDto issuer;    // vacío si origen es None o Mixed
+    std::vector<InvoiceSaleDto> sales;
+    InvoiceTotalsDto totals;
+    std::vector<InvoiceTaxDto> taxes;   // por (nombre, tasa), de la tasa mayor a la menor
+};
+
+struct InvoiceExportResultDto {
+    std::string file_name;          // solo el nombre, sin carpeta
+    std::int64_t sales_written{0};
+    std::int64_t concepts_written{0};
+};
+
+class IInvoiceDataService {
+public:
+    virtual ~IInvoiceDataService() = default;
+
+    // Una venta: pos.reprint o reports.view. Rango (AAAA-MM-DD, máximo 366 días): reports.view.
+    virtual Result<InvoiceDataDto> get_sale_invoice_data(const std::string& folio) = 0;
+    virtual Result<InvoiceDataDto> get_range_invoice_data(const std::string& from_date, const std::string& to_date) = 0;
+
+    // Escriben a un temporal y renombran. Si el archivo existe y overwrite = false devuelven Conflict. Un rango sin
+    // ventas produce un archivo válido en ceros. Bitácora INVOICE_DATA_EXPORTED (venta o rango y nombre del archivo).
+    virtual Result<InvoiceExportResultDto> export_sale_invoice_data(const std::string& folio, InvoiceFormat format,
+                                                                    const std::string& file_path, bool overwrite = false) = 0;
+    virtual Result<InvoiceExportResultDto> export_range_invoice_data(const std::string& from_date, const std::string& to_date,
+                                                                     InvoiceFormat format, const std::string& file_path,
+                                                                     bool overwrite = false) = 0;
+
+    // Comprobante «Datos para facturar» de una venta, para la vista previa y la impresora térmica.
+    virtual Result<TicketDto> get_sale_invoice_document(const std::string& folio) = 0;
+};
+
+} // namespace app::contracts
+
+#endif // APP_CONTRACTS_INVOICE_DATA_SERVICE_HPP

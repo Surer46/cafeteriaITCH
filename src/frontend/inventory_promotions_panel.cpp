@@ -1,4 +1,5 @@
 #include "src/frontend/inventory_promotions_panel.hpp"
+#include "src/frontend/product_tax_dialog.hpp"
 
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
@@ -573,11 +574,13 @@ InventoryPromotionsPanel::InventoryPromotionsPanel(
     wxWindow* parent,
     std::shared_ptr<contracts::IPromotionService> promotion_service,
     std::shared_ptr<contracts::ICatalogService> catalog_service,
-    std::shared_ptr<contracts::IAccountService> account_service)
+    std::shared_ptr<contracts::IAccountService> account_service,
+    std::shared_ptr<contracts::ITaxService> tax_service)
     : wxPanel(parent, wxID_ANY),
       promotion_service_(std::move(promotion_service)),
       catalog_service_(std::move(catalog_service)),
-      account_service_(std::move(account_service)) {
+      account_service_(std::move(account_service)),
+      tax_service_(std::move(tax_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     build_ui();
     start_new_promotion();
@@ -1329,6 +1332,22 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     btn_combo_toggle_active_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_toggle_active, this);
     combo_act_row->Add(btn_combo_toggle_active_, 1);
     combo_detail_sizer_->Add(combo_act_row, 0, wxEXPAND | wxTOP, FromDIP(10));
+    // B22: el impuesto de un combo lo da el combo (solo con inventory.manage_products, y ya guardado). En fila propia:
+    // junto a «Guardar» y «Dar de baja» no cabe a 960 de ancho.
+    if (tax_service_ && account_service_ && account_service_->has_permission("inventory.manage_products")) {
+        btn_combo_tax_ = new wxButton(combo_detail_scroll_, wxID_ANY, wxT("Impuesto y claves..."));
+        btn_combo_tax_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+        Theme::style_button_secondary(btn_combo_tax_, btn_h);
+        ensure_btn_fits(btn_combo_tax_, 150, btn_h);
+        btn_combo_tax_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            if (destroying_ || editing_combo_id_.empty()) return;
+            if (keypad_) keypad_->hide_keypad(false);
+            const std::string name(txt_combo_name_->GetValue().ToUTF8().data());
+            ProductTaxDialog dlg(this, tax_service_, editing_combo_id_, name);
+            if (dlg.ShowModal() == wxID_OK) set_combo_feedback("Impuesto y claves guardados.", false);
+        });
+        combo_detail_sizer_->Add(btn_combo_tax_, 0, wxTOP, FromDIP(6));
+    }
 
     lbl_combo_feedback_ = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxEmptyString);
     lbl_combo_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
@@ -2442,6 +2461,7 @@ void InventoryPromotionsPanel::start_new_combo() {
     txt_combo_part_qty_->ChangeValue(wxT("1"));
     rebuild_combo_parts_ui();
     btn_combo_toggle_active_->Hide();
+    if (btn_combo_tax_) btn_combo_tax_->Hide();
     if (pnl_combo_costing_) pnl_combo_costing_->Hide();
     set_combo_feedback("", false);
     update_combo_detail_scroll();
@@ -2457,6 +2477,7 @@ void InventoryPromotionsPanel::load_combo_into_form(const std::string& combo_id)
     const auto& c = res.value();
     editing_combo_id_ = c.product_id;
     editing_combo_active_ = c.is_active;
+    if (btn_combo_tax_) btn_combo_tax_->Show();
 
     lbl_combo_detail_title_->SetLabel(wxT("Detalle del combo"));
     txt_combo_name_->ChangeValue(wxString::FromUTF8(c.name));

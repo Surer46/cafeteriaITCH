@@ -3,6 +3,7 @@
 #include "app/domain/clock.hpp"
 #include "app/services/local_date.hpp"
 #include "app/services/shift_totals.hpp"
+#include "app/services/sale_taxes.hpp"
 #include <climits>
 #include <cstdint>
 #include <vector>
@@ -306,6 +307,12 @@ std::string SqliteShiftService::live_totals(const std::string& shift_id, ShiftCl
     out.cash_refunds = Money::from_cents(t.cash_refunds);
     out.card_refunds = Money::from_cents(t.card_refunds);
     out.transfer_refunds = Money::from_cents(t.transfer_refunds);
+    ShiftTaxTotals taxes;   // B22
+    const std::string tax_error = compute_shift_taxes(db_, shift_id, taxes);
+    if (!tax_error.empty()) return tax_error;
+    out.taxes = std::move(taxes.rows);
+    out.untaxed_sales = Money::from_cents(taxes.untaxed_sales);
+    out.untaxed_refunds = Money::from_cents(taxes.untaxed_refunds);
     return "";
 }
 
@@ -316,6 +323,7 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
     std::int64_t snap_count = 0, snap_gross = 0, snap_disc = 0, snap_cash = 0, snap_card = 0, snap_tr = 0, snap_in = 0, snap_out = 0;
     std::int64_t final_cash = 0, expected_saved = 0, diff_saved = 0;
     std::int64_t snap_cash_ref = 0, snap_card_ref = 0, snap_tr_ref = 0, snap_surcharge = 0, snap_manual = 0;
+    std::int64_t snap_untaxed = 0, snap_untaxed_ref = 0;
     bool has_final = false;
     {
         auto prep = db_.prepare(
@@ -324,7 +332,7 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
             "s.snap_cash_sales_cents, s.snap_card_sales_cents, s.snap_transfer_sales_cents, s.snap_inflow_cents, s.snap_outflow_cents, "
             "s.final_cash_cents, s.expected_cash_cents, s.difference_cents, s.difference_reason, "
             "s.snap_cash_refunds_cents, s.snap_card_refunds_cents, s.snap_transfer_refunds_cents, s.snap_card_surcharge_cents, "
-            "s.snap_manual_discount_cents "
+            "s.snap_manual_discount_cents, s.snap_untaxed_cents, s.snap_untaxed_refunds_cents "
             "FROM shifts s JOIN cash_registers r ON r.id = s.register_id JOIN users u ON u.id = s.cashier_user_id "
             "LEFT JOIN users cu ON cu.id = s.closed_by_user_id WHERE s.id = ?;");
         if (!prep.is_success()) return CloseR::fail(prep.error_code(), prep.error_message());
@@ -354,6 +362,8 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
         d.difference_reason = st.is_null(22) ? "" : st.get_text(22);
         snap_cash_ref = st.get_int64(23); snap_card_ref = st.get_int64(24); snap_tr_ref = st.get_int64(25); snap_surcharge = st.get_int64(26);
         snap_manual = st.get_int64(27);
+        snap_untaxed = st.get_int64(28);
+        snap_untaxed_ref = st.get_int64(29);
     }
 
     if (d.is_closed && saved) {
@@ -375,6 +385,21 @@ CloseR SqliteShiftService::load_closeout(const std::string& shift_id, bool with_
         d.expected_cash = Money::from_cents(expected_saved);
         d.counted_cash = Money::from_cents(final_cash);
         d.difference_cents = diff_saved;
+        // B22: impuestos guardados al cerrar.
+        d.untaxed_sales = Money::from_cents(snap_untaxed);
+        d.untaxed_refunds = Money::from_cents(snap_untaxed_ref);
+        auto prep = db_.prepare("SELECT tax_name, rate_bp, base_cents, tax_cents, refunded_base_cents, refunded_tax_cents "
+                                "FROM shift_tax_snapshot WHERE shift_id = ? ORDER BY rate_bp DESC, tax_name;");
+        if (!prep.is_success()) return CloseR::fail(prep.error_code(), prep.error_message());
+        auto st = std::move(prep.value());
+        st.bind_text(1, shift_id);
+        while (true) {
+            auto step = st.step();
+            if (!step.is_success()) return CloseR::fail(step.error_code(), step.error_message());
+            if (!step.value()) break;
+            d.taxes.push_back(contracts::ShiftTaxRowDto{st.get_text(0), st.get_int64(1), Money::from_cents(st.get_int64(2)),
+                Money::from_cents(st.get_int64(3)), Money::from_cents(st.get_int64(4)), Money::from_cents(st.get_int64(5))});
+        }
     } else {
         const std::string err = live_totals(shift_id, d);
         if (!err.empty()) return CloseR::fail(ErrorCode::StorageFailure, err);
@@ -555,7 +580,8 @@ CloseR SqliteShiftService::close_impl(const std::string& shift_id, Money counted
             "closeout_saved = 1, snap_sales_count = ?, snap_gross_cents = ?, snap_discount_cents = ?, snap_cash_sales_cents = ?, "
             "snap_card_sales_cents = ?, snap_transfer_sales_cents = ?, snap_inflow_cents = ?, snap_outflow_cents = ?, "
             "expected_cash_cents = ?, difference_cents = ?, difference_reason = ?, snap_cash_refunds_cents = ?, snap_card_refunds_cents = ?, "
-            "snap_transfer_refunds_cents = ?, snap_card_surcharge_cents = ?, snap_manual_discount_cents = ? WHERE id = ? AND is_open = 1;");
+            "snap_transfer_refunds_cents = ?, snap_card_surcharge_cents = ?, snap_manual_discount_cents = ?, "
+            "snap_untaxed_cents = ?, snap_untaxed_refunds_cents = ? WHERE id = ? AND is_open = 1;");
         if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
         auto st = std::move(prep.value());
         int i = 1;
@@ -579,7 +605,24 @@ CloseR SqliteShiftService::close_impl(const std::string& shift_id, Money counted
         st.bind_int64(i++, d.transfer_refunds.cents());
         st.bind_int64(i++, d.card_surcharges.cents());
         st.bind_int64(i++, d.manual_discount_total.cents());
+        st.bind_int64(i++, d.untaxed_sales.cents());
+        st.bind_int64(i++, d.untaxed_refunds.cents());
         st.bind_text(i++, id);
+        auto step = st.step();
+        if (!step.is_success()) return fail(step.error_code(), step.error_message());
+    }
+    for (const auto& tax : d.taxes) {   // B22: impuestos de la instantánea
+        auto prep = db_.prepare("INSERT INTO shift_tax_snapshot (shift_id, tax_name, rate_bp, base_cents, tax_cents, refunded_base_cents, "
+                                "refunded_tax_cents) VALUES (?, ?, ?, ?, ?, ?, ?);");
+        if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
+        auto st = std::move(prep.value());
+        st.bind_text(1, id);
+        st.bind_text(2, tax.name);
+        st.bind_int64(3, tax.rate_bp);
+        st.bind_int64(4, tax.base.cents());
+        st.bind_int64(5, tax.tax.cents());
+        st.bind_int64(6, tax.refunded_base.cents());
+        st.bind_int64(7, tax.refunded_tax.cents());
         auto step = st.step();
         if (!step.is_success()) return fail(step.error_code(), step.error_message());
     }

@@ -293,6 +293,63 @@ def assert_reports_manual_column(content_hwnd, context):
     print(f"  [OK B21] {context}: Reportes con columna «Autorizado» ({len(headers)} columnas)", flush=True)
 
 
+def assert_reports_tax_columns(content_hwnd, context):
+    """B22: con ventas con desglose en el rango, «Ventas por día» muestra «Base» e «Impuesto» (y se mide con ellas)."""
+    headers = []
+    for h, cls, _txt in enum_children(content_hwnd):
+        if cls.lower() == "syslistview32" and user32.IsWindowVisible(h):
+            res = read_listview_texts(h)
+            if len(res) == 6:
+                headers += res[0]
+    assert "Base" in headers and "Impuesto" in headers, f"[{context}] Reportes sin «Base» e «Impuesto»: {headers}"
+    print(f"  [OK B22] {context}: Reportes con «Base» e «Impuesto» ({len(headers)} columnas)", flush=True)
+
+
+def assert_closeout_taxes(content_hwnd, context):
+    """B22: el corte muestra los impuestos del turno."""
+    texts = [" ".join(t.split()) for h, cls, t in enum_children(content_hwnd) if cls.lower() == "static" and user32.IsWindowVisible(h)]
+    assert any("Impuestos: IVA 16 %" in t for t in texts), f"[{context}] El corte no muestra los impuestos: {texts}"
+    print(f"  [OK B22] {context}: el corte muestra los impuestos del turno", flush=True)
+
+
+def assert_fiscal_button(content_hwnd, context):
+    """B22: en pantalla completa, «Datos fiscales e impuestos...» se ve completo sin desplazarse."""
+    cl, ct, cr, cb = get_rect(content_hwnd)
+    btn = next((h for (h, cls, txt) in enum_children(content_hwnd)
+                if cls.lower() == "button" and user32.IsWindowVisible(h) and " ".join(txt.split()) == "Datos fiscales e impuestos..."), None)
+    assert btn is not None, f"[{context}] Falta el botón de datos fiscales"
+    bl, bt, br, bb = get_rect(btn)
+    assert bl >= cl and bt >= ct and br <= cr and bb <= cb, f"[{context}] El botón de datos fiscales no se ve completo: {(bl, bt, br, bb)}"
+    print(f"  [OK B22] {context}: botón de datos fiscales {br - bl}x{bb - bt}px dentro de la pantalla", flush=True)
+
+
+def measure_fiscal_dialog(pid, content_hwnd, profile_label):
+    """B22: con la ventana a 960x600, el diálogo de datos fiscales cabe y no corta nada en sus tres páginas."""
+    opener = next(h for (h, cls, txt) in enum_children(content_hwnd)
+                  if cls.lower() == "button" and user32.IsWindowVisible(h) and " ".join(txt.split()) == "Datos fiscales e impuestos...")
+    post_click(opener)   # el diálogo es modal: se publica el clic
+    dlg, _ = wait_window(pid, "Datos fiscales e impuestos", timeout=8.0)
+    time.sleep(0.4)
+    scale = get_window_scale(dlg) or 1.0
+    for page in ("Negocio", "Impuestos", "Por categoría"):
+        click_button_text(dlg, page, exact=True)
+        time.sleep(0.35)
+        l, t, r, b = get_rect(dlg)
+        assert (r - l) / scale <= 960 and (b - t) / scale <= 600, f"[{profile_label}] Diálogo fiscal {page}: {(r - l) / scale}x{(b - t) / scale}"
+        clipped = detect_clipped_static_texts(dlg)
+        assert clipped in (None, "", "-", []), f"[{profile_label}] Texto cortado en el diálogo fiscal {page}: {clipped}"
+        for h, cls, txt in enum_children(dlg):
+            if not user32.IsWindowVisible(h):
+                continue
+            assert (user32.GetWindowLongW(h, GWL_STYLE) & WS_HSCROLL) == 0, f"[{profile_label}] Barra horizontal en {page} ({cls})"
+            if cls.lower() in ("button", "edit"):
+                x0, y0, x1, y1 = get_rect(h)
+                assert x0 >= l and y0 >= t and x1 <= r and y1 <= b, f"[{profile_label}] «{txt}» sale del diálogo fiscal ({page})"
+        print(f"  [OK B22] {profile_label}: diálogo fiscal «{page}» {round((r - l) / scale)}x{round((b - t) / scale)} lógicos a 960x600", flush=True)
+    click_button_text(dlg, "Cerrar", exact=True)
+    time.sleep(0.5)
+
+
 def inspect_products_cost_visible(content_hwnd):
     """Comprueba que la etiqueta de costo/margen en Productos y recetas sea visible sin desplazarse."""
     cost_hwnds = []
@@ -464,6 +521,11 @@ def run_test_fullscreen_pass(exe_path, work_dir, data_dir, profile_cfg, profile_
             m["lv_metrics"] = inspect_listviews(c_hwnd, scale)
             if slug == "reportes":
                 assert_reports_manual_column(c_hwnd, f"{profile_label} pantalla completa")
+                assert_reports_tax_columns(c_hwnd, f"{profile_label} pantalla completa")
+            if slug == "caja_corte":
+                assert_closeout_taxes(c_hwnd, f"{profile_label} pantalla completa")
+            if slug == "configuracion":
+                assert_fiscal_button(c_hwnd, f"{profile_label} pantalla completa")
             if slug == "roles":
                 m["roles_info"] = inspect_roles_scroll_perms(c_hwnd)
             if slug == "productos_y_recetas":
@@ -535,6 +597,9 @@ def run_test_windowed_pass(exe_path, work_dir, data_dir, profile_cfg, profile_la
                     row["lv_metrics"] = inspect_listviews(c_hwnd, scale)
                     if slug == "reportes":
                         assert_reports_manual_column(c_hwnd, f"{profile_label} ventana")
+                        assert_reports_tax_columns(c_hwnd, f"{profile_label} ventana")
+                if slug == "caja_corte":
+                    assert_closeout_taxes(c_hwnd, f"{profile_label} {w_log}x{h_log}")
                 if w_log == 1200 and slug == "productos_y_recetas":
                     row["products_cost_info"] = inspect_products_cost_visible(c_hwnd)
                 if slug == "caja_corte":
@@ -581,6 +646,9 @@ def run_test_windowed_pass(exe_path, work_dir, data_dir, profile_cfg, profile_la
                         select_list_row(lvs[0], 0, settle=0.2)
 
                 rows.append(row)
+
+                if w_log == 960 and slug == "configuracion":
+                    measure_fiscal_dialog(proc.pid, c_hwnd, profile_label)
 
                 if w_log == 1200 and slug == "configuracion":
                     click_button_text(hwnd_main, "Usar pantalla completa", exact=True)

@@ -1,4 +1,5 @@
 #include "src/frontend/reports_panel.hpp"
+#include "src/frontend/invoice_data_dialog.hpp"
 
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
@@ -16,24 +17,26 @@ namespace app::frontend {
 
 namespace {
 
-constexpr const char* kReportLabels[7] = {
+constexpr const char* kReportLabels[8] = {
     "Ventas por día",
     "Ventas por producto",
     "Ventas por método de pago",
     "Ventas por cajero",
     "Mermas y ajustes",
     "Movimientos de inventario",
-    "Compras"
+    "Compras",
+    "Impuestos"
 };
 
-constexpr const char* kReportSlugs[7] = {
+constexpr const char* kReportSlugs[8] = {
     "ventas-por-dia",
     "ventas-por-producto",
     "ventas-por-metodo-pago",
     "ventas-por-cajero",
     "mermas-y-ajustes",
     "movimientos-de-inventario",
-    "compras"
+    "compras",
+    "impuestos"
 };
 
 contracts::Money abs_money_cents(std::int64_t cents) {
@@ -125,10 +128,12 @@ void ensure_btn_fits(wxButton* btn, int min_w_logical, int min_h_logical) {
 ReportsPanel::ReportsPanel(
     wxWindow* parent,
     std::shared_ptr<contracts::IReportService> report_service,
-    std::shared_ptr<contracts::IAccountService> account_service)
+    std::shared_ptr<contracts::IAccountService> account_service,
+    std::shared_ptr<contracts::IInvoiceDataService> invoice_data_service)
     : wxPanel(parent, wxID_ANY),
       report_service_(std::move(report_service)),
-      account_service_(std::move(account_service)) {
+      account_service_(std::move(account_service)),
+      invoice_data_service_(std::move(invoice_data_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     build_ui();
     apply_preset(0); // Hoy por omisión
@@ -227,6 +232,21 @@ void ReportsPanel::build_ui() {
     ensure_btn_fits(btn_export_, 145, btn_h);
     btn_export_->Bind(wxEVT_BUTTON, &ReportsPanel::on_export_clicked, this);
     top_row->Add(btn_export_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(8));
+
+    if (invoice_data_service_) {   // B22: factura global con el rango Desde / Hasta
+        btn_invoice_ = new wxButton(main_card_, wxID_ANY, wxT("Datos para facturar"));
+        btn_invoice_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+        Theme::style_button_secondary(btn_invoice_, btn_h);
+        ensure_btn_fits(btn_invoice_, 170, btn_h);
+        btn_invoice_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
+            if (destroying_ || !can_view_) return;
+            const std::string from(txt_from_->GetValue().Trim().Trim(false).ToUTF8().data());
+            const std::string to(txt_to_->GetValue().Trim().Trim(false).ToUTF8().data());
+            InvoiceDataDialog dlg(this, invoice_data_service_, from, to);
+            dlg.ShowModal();
+        });
+        top_row->Add(btn_invoice_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxBOTTOM, FromDIP(8));
+    }
 
     card_s->Add(top_row, 0, wxEXPAND);
 
@@ -365,6 +385,7 @@ contracts::ReportKind ReportsPanel::current_kind() const {
         case 4: return contracts::ReportKind::InventoryLosses;
         case 5: return contracts::ReportKind::InventoryMovements;
         case 6: return contracts::ReportKind::PurchasesSummary;
+        case 7: return contracts::ReportKind::Taxes;
         case 0:
         default:
             return contracts::ReportKind::SalesByDay;
@@ -375,7 +396,7 @@ std::string ReportsPanel::suggested_csv_filename(const std::string& from, const 
     int idx = 0;
     if (cb_kind_) idx = cb_kind_->GetSelection();
     else if (ch_kind_) idx = ch_kind_->GetSelection();
-    if (idx < 0 || idx > 6) idx = 0;
+    if (idx < 0 || idx > 7) idx = 0;
     return std::string(kReportSlugs[idx]) + "_" + from + "_" + to + ".csv";
 }
 
@@ -548,14 +569,22 @@ void ReportsPanel::refresh_report() {
             if (!dto.rows.empty()) {
                 // B21: «Autorizado» solo si el rango tiene descuentos manuales.
                 const bool show_manual = dto.totals.manual_discount.cents() > 0;
+                // B22: «Base» e «Impuesto» (de los productos) solo si el rango tiene ventas con desglose.
+                const bool show_tax = dto.totals.tax_base.cents() > 0 || dto.totals.tax_amount.cents() > 0;
                 std::vector<std::string> headers{"Fecha", "Ventas", "Bruto", "Descuento", "Neto", "Efectivo", "Tarjeta", "Transferencia"};
                 std::vector<int> weights{2, 1, 2, 2, 2, 2, 2, 2};
+                if (show_tax) {
+                    headers.insert(headers.begin() + 5, {"Base", "Impuesto"});
+                    weights.insert(weights.begin() + 5, {2, 2});
+                }
                 if (show_manual) {
                     headers.insert(headers.begin() + 4, "Autorizado");
                     weights.insert(weights.begin() + 4, 2);
                 }
                 setup_columns(headers, weights);
-                auto with_manual = [show_manual](std::vector<std::string> cells, const contracts::Money& manual) {
+                auto with_manual = [show_manual, show_tax](std::vector<std::string> cells, const contracts::Money& manual,
+                                                           const contracts::Money& base, const contracts::Money& tax) {
+                    if (show_tax) cells.insert(cells.begin() + 5, {base.to_string(), tax.to_string()});
                     if (show_manual) cells.insert(cells.begin() + 4, manual.to_string());
                     return cells;
                 };
@@ -569,7 +598,7 @@ void ReportsPanel::refresh_report() {
                         r.cash.to_string(),
                         r.card.to_string(),
                         r.transfer.to_string()
-                    }, r.manual_discount));
+                    }, r.manual_discount, r.tax_base, r.tax_amount));
                 }
                 append_row(with_manual({
                     "Total",
@@ -580,7 +609,7 @@ void ReportsPanel::refresh_report() {
                     dto.totals.cash.to_string(),
                     dto.totals.card.to_string(),
                     dto.totals.transfer.to_string()
-                }, dto.totals.manual_discount), true);
+                }, dto.totals.manual_discount, dto.totals.tax_base, dto.totals.tax_amount), true);
             }
             finish_empty_or_table(!dto.rows.empty());
             break;
@@ -767,6 +796,32 @@ void ReportsPanel::refresh_report() {
                 }
             }
             finish_empty_or_table(!dto.rows.empty());
+            break;
+        }
+        case contracts::ReportKind::Taxes: {
+            auto res = report_service_->taxes_summary(from, to);
+            if (!res.is_success()) {
+                list_->Hide();
+                lbl_empty_->Hide();
+                show_error(res.error_message());
+                break;
+            }
+            const auto& dto = res.value();
+            const bool has_rows = !dto.rows.empty() || dto.untaxed_amount.cents() != 0;
+            if (has_rows) {
+                setup_columns({"Impuesto", "Con impuesto", "Base", "Incluido", "Base reemb.", "Imp. reemb."}, {4, 2, 2, 2, 2, 2});
+                for (const auto& r : dto.rows) {
+                    append_row({contracts::tax_label(r.name, r.rate_bp), r.amount.to_string(), r.base.to_string(), r.tax.to_string(),
+                                r.refunded_base.to_string(), r.refunded_tax.to_string()});
+                }
+                if (dto.untaxed_amount.cents() != 0) append_row({"Sin desglose", dto.untaxed_amount.to_string(), "", "", "", ""});
+                if (dto.untaxed_refunds.cents() != 0) {
+                    append_row({"Sin desglose reembolsado", dto.untaxed_refunds.to_string(), "", "", "", ""});
+                }
+                append_row({"Total", (dto.totals.amount + dto.untaxed_amount).to_string(), dto.totals.base.to_string(),
+                            dto.totals.tax.to_string(), dto.totals.refunded_base.to_string(), dto.totals.refunded_tax.to_string()}, true);
+            }
+            finish_empty_or_table(has_rows);
             break;
         }
         case contracts::ReportKind::PurchasesSummary: {
