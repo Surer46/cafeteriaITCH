@@ -8,15 +8,14 @@ El orquestador asigna, revisa, audita e integra sin que el usuario copie ni pegu
 |---|---|
 | `tasks.js` | Estado de la ronda, de cada ejecutor, de «Para ti» y de los últimos eventos. Lo escribe solo el orquestador. |
 | `dispatch.py` | Tablero de solo lectura (pestaña «Flujo»). Se redibuja cuando cambia `tasks.js`. |
-| `neon.py` | Lanza un turno de Neon (`agy -p`, `accept-edits`, sin saltarse permisos) en la pestaña «Neon auto». Al terminar escribe `estado/neon-<bloque>.json` y una fila en `uso-neon.csv`. |
-| `cola/<bloque>*.txt` | Texto exacto que recibe Neon (copia del bloque `text` del prompt archivado). |
+| `neon.py` | Lanza un turno de Neon (`agy -p`, `accept-edits`, sin saltarse permisos) en la pestaña «Neon auto», con el prompt archivado en `Prompts/` (Markdown). Al terminar escribe `estado/neon-<bloque>.json` y una fila en `uso-neon.csv`. |
 | `logs/` | Flujo completo y respuesta final de cada turno de Neon. |
 
 Claude Code Terminal es la sesión `CafeCH2`: recibe los prompts por mensaje entre sesiones, y el orquestador se suscribe a su aviso de «quedó libre».
 
 ## Ciclo de un bloque
 
-1. **Redactar.** El prompt se guarda en `Prompts/prompts-<fecha>-<bloque>.md`, con ejecutor, modelo y esfuerzo. Para Neon también va en `flujo/cola/`.
+1. **Redactar.** El prompt se guarda en `Prompts/prompts-<fecha>-<bloque>.md`, con ejecutor, modelo y esfuerzo. Neon recibe ese mismo Markdown: `neon.py` le pasa solo su bloque `text`.
 2. **Lanzar.** Neon con `neon.py` (una conversación nueva por bloque) y un vigilante del archivo de estado. Claude Terminal con un mensaje y la suscripción de aviso.
 3. **Plan (si el bloque lo pide).** El ejecutor responde y se detiene. El orquestador revisa y guarda la respuesta en `Prompts/prompts-<fecha>-<bloque>-respuesta.md`. Neon la recibe en su misma conversación (`--conv`) y Claude Terminal por mensaje.
 4. **Implementar.** El ejecutor deja la entrega en `entregas/entrega-<fecha>-<bloque>.md`.

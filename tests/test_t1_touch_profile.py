@@ -346,6 +346,12 @@ def run_suite(label, exe_path):
         assert any("Configuración de Impresora Térmica" in t for t in texts_cfg), "Falta pantalla de impresion incrustada"
         assert any("Guardar Configuración" in t for t in texts_cfg), "Falta boton Guardar Configuración"
 
+        # Medir alto del encabezado al arrancar en Estándar (T21)
+        hdr_btn_init, _ = find_header_profile_button(hwnd_main)
+        hdr_panel_hwnd = user32.GetParent(hdr_btn_init)
+        hdr_rc_init = get_rect(hdr_panel_hwnd)
+        hdr_h_std_init = hdr_rc_init[3] - hdr_rc_init[1]
+
         btns_cfg = [(h, t) for (h, c, t) in vis_cfg if c.lower() == "button"]
         assert any("Estándar" in t and "Activa" in t for (_h, t) in btns_cfg), f"Estándar debe estar activa: {btns_cfg}"
         btn_touch_opt = find_settings_profile_button(hwnd_main, "Táctil")
@@ -394,6 +400,8 @@ def run_suite(label, exe_path):
 
         _, hdr_txt = find_header_profile_button(hwnd_main)
         assert hdr_txt == "Estándar", f"Boton encabezado debe decir 'Estándar', encontrado '{hdr_txt}'"
+        hdr_rc_touch = get_rect(hdr_panel_hwnd)
+        hdr_h_touch = hdr_rc_touch[3] - hdr_rc_touch[1]
 
         btns_after = [(h, t) for (h, c, t) in vis_after if c.lower() == "button"]
         assert any("Táctil" in t and "Activa" in t for (_h, t) in btns_after), f"Táctil debe quedar activa: {btns_after}"
@@ -436,6 +444,18 @@ def run_suite(label, exe_path):
         btn_std_opt = find_settings_profile_button(hwnd_main, "Estándar")
         post_click_button(btn_std_opt)
         time.sleep(0.6)
+
+        # T21: tras volver a Estándar, el encabezado debe medir lo mismo que al arrancar en Estándar (±1 px)
+        hdr_rc_back = get_rect(hdr_panel_hwnd)
+        hdr_h_std_back = hdr_rc_back[3] - hdr_rc_back[1]
+        print(
+            f"[MEDIDA][{label}] Alto encabezado: init_Estandar={hdr_h_std_init}px, "
+            f"Tactil={hdr_h_touch}px, vuelta_Estandar={hdr_h_std_back}px",
+            flush=True,
+        )
+        assert abs(hdr_h_std_back - hdr_h_std_init) <= 1, (
+            f"[{label}] Encabezado al volver a Estándar mide {hdr_h_std_back}px != inicial {hdr_h_std_init}px (±1 px)"
+        )
 
         click_sidebar_section(hwnd_main, "Punto de Venta")
         time.sleep(0.35)

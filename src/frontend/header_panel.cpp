@@ -170,24 +170,32 @@ void HeaderPanel::on_paint(wxPaintEvent&) {
 void HeaderPanel::sync_profile_button() {
     if (title_text_) {
         title_text_->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
+        title_text_->InvalidateBestSize();
     }
     if (user_text_) {
         user_text_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+        user_text_->InvalidateBestSize();
     }
     if (shift_badge_) {
         bool is_open = (shift_status_.find("Abierta") != std::string::npos);
         shift_badge_->set_status(wxString::FromUTF8(shift_status_.c_str()), is_open);
+        shift_badge_->InvalidateBestSize();
     }
     if (!profile_toggle_btn_) {
         update_clock_display();
+        InvalidateBestSize();
         Layout();
         Refresh();
         return;
     }
+    // Restablecer tamaño mínimo antes de reestilizar para que al volver de Táctil (48 log) a Estándar (34 log)
+    // no persista el alto mínimo previo de Táctil.
+    profile_toggle_btn_->SetMinSize(wxDefaultSize);
     profile_toggle_btn_->SetLabel(Theme::is_touch() ? wxT("Estándar") : wxT("Touch"));
     Theme::style_button_secondary(profile_toggle_btn_, Theme::is_touch() ? 48 : 34);
     Theme::setup_button_icon(profile_toggle_btn_, "touch_app", wxSize(18, 18), Theme::ColorTextSecondary);
     update_clock_display();
+    InvalidateBestSize();
     Layout();
     Refresh();
 }

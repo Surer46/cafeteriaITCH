@@ -876,9 +876,13 @@ def seed_rich_data(db_path):
         """
     )
 
-    # Caja y turnos: 1 cerrado ayer + 1 abierto hoy
+    # Caja y turnos: 3 cerrados ayer (uno cuadrado, uno con diferencia y motivo largo, uno con sobrante) + 1 abierto hoy
     reg_row = cur.execute("SELECT id FROM cash_registers LIMIT 1").fetchone()
     reg_id = reg_row[0] if reg_row else "reg-main"
+    long_diff_reason = (
+        "Faltante detectado al arqueo vespertino por entrega de cambio incorrecto en hora pico "
+        "y pago en efectivo de garrafones de agua sin comprobante impreso del proveedor"
+    )
     cur.execute(
         """
         INSERT OR IGNORE INTO shifts
@@ -891,29 +895,45 @@ def seed_rich_data(db_path):
              ?, 1, 3, 24000, 1000,
              23000, 0, 0,
              10000, 5000, 78000, 0, ''),
+            ('shift-closed-02', ?, ?, ?, ?, 40000, 82500, 0,
+             ?, 1, 8, 65000, 2500,
+             55000, 7500, 0,
+             5000, 5000, 95000, -12500, ?),
+            ('shift-closed-03', ?, ?, ?, ?, 30000, 68500, 0,
+             ?, 1, 5, 42000, 0,
+             35000, 7000, 0,
+             0, 0, 65000, 3500, 'Sobrante por monedas sueltas acumuladas en caja'),
             ('shift-open-01', ?, ?, ?, NULL, 50000, NULL, 1,
              NULL, 0, 0, 0, 0,
              0, 0, 0,
              0, 0, NULL, NULL, '');
         """,
         (
-            reg_id, owner_id, f"{yesterday} 08:00:00", f"{yesterday} 16:00:00", owner_id,
+            reg_id, owner_id, f"{yesterday} 07:00:00", f"{yesterday} 12:00:00", owner_id,
+            reg_id, owner_id, f"{yesterday} 16:00:00", f"{yesterday} 21:00:00", owner_id, long_diff_reason,
+            reg_id, owner_id, f"{yesterday} 12:05:00", f"{yesterday} 15:55:00", owner_id,
             reg_id, owner_id, f"{today} 08:00:00",
         ),
     )
 
-    # Movimientos de caja en ambos turnos
+    # Movimientos de caja en turnos cerrados (incluyendo el más reciente con diferencia) y turno abierto
     cur.execute(
         """
         INSERT OR IGNORE INTO cash_movements (id, shift_id, movement_type, amount_cents, description, created_at)
         VALUES
             ('cm-01', 'shift-closed-01', 'INFLOW', 10000, 'Fondo adicional cambio billetes', ?),
             ('cm-02', 'shift-closed-01', 'OUTFLOW', 5000, 'Compra de hielo y servilletas', ?),
+            ('cm-06', 'shift-closed-02', 'INFLOW', 5000, 'Refuerzo de cambio vespertino', ?),
+            ('cm-07', 'shift-closed-02', 'OUTFLOW', 5000, 'Pago de garrafones de agua purificada', ?),
             ('cm-03', 'shift-open-01', 'INFLOW', 15000, 'Cambio matutino monedas', ?),
             ('cm-04', 'shift-open-01', 'OUTFLOW', 4000, 'Compra de insumos urgentes', ?),
             ('cm-05', 'shift-open-01', 'SALE', 10000, 'Venta V-C1-00001', ?);
         """,
-        (f"{yesterday} 10:00:00", f"{yesterday} 13:00:00", f"{today} 08:30:00", f"{today} 09:15:00", f"{today} 09:30:00"),
+        (
+            f"{yesterday} 09:00:00", f"{yesterday} 11:00:00",
+            f"{yesterday} 17:30:00", f"{yesterday} 19:15:00",
+            f"{today} 08:30:00", f"{today} 09:15:00", f"{today} 09:30:00",
+        ),
     )
 
     # Ventas hoy para Reportes
@@ -1194,9 +1214,10 @@ def iterate_all_17_screens(hwnd_main, on_screen, add_cart_item=True):
         f"caja_historial: la lista de cortes no apareció tras buscar el rango {hist_from}..{hist_to}."
     )
     hist_cnt = user32.SendMessageW(lvs[0], LVM_GETITEMCOUNT, 0, 0)
-    assert hist_cnt >= 1, (
-        f"caja_historial: la lista de cortes quedó vacía para el rango sembrado {hist_from}..{hist_to}; no se mide una pantalla vacía."
+    assert hist_cnt >= 3, (
+        f"caja_historial: se esperaban >= 3 cortes sembrados para el rango {hist_from}..{hist_to}, obtenidos {hist_cnt}."
     )
+    # Fila 0 es shift-closed-02 (cierre más reciente: 21:00, con diferencia -$125.00 y motivo largo)
     select_list_row(lvs[0], 0, settle=0.35)
     on_screen("caja_historial")
 
