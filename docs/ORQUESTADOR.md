@@ -169,6 +169,24 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Reanudar agentes
 
+- **Estado al 2026-11-30, hacia las 23:45 (flujo autónomo, ver `docs/flujo-autonomo.md`).**
+  - **Gemini (Neon):**
+    - Entregó T21b + T22c (`..\entregas\entrega-2026-11-30-T21b-T22c.md`), sin commit en `main`, con los cambios en el árbol de trabajo: prueba `test_t21` segura y el icono conectado al .exe, las ventanas y el instalador.
+    - Mi batería está en curso, con el candado desde las 23:34: CTest, `t21` dos veces, `t1`, `b22` e `i2`.
+    - Al terminar: escribir la auditoría y hacer commit, y después `python C:\Cafeteria_ITCH\flujo\neon.py --limpiar T21b-T22c`.
+    - Su conversación de AGY es `5f604c56`.
+  - **Claude Terminal (`CafeCH2`, reiniciada):**
+    - B23 entregado (`frontend/b23` en `f07d097`; entrega `..\entregas\entrega-2026-11-30-B23.md`).
+    - Se fusiona en `main` después del commit de T21b y T22c, porque los dos tocan `CMakeLists.txt`. Luego se verifica: CTest, más las pruebas GUI `test_b20_csv_import` y `test_b22`, y se escribe la auditoría.
+    - B24 (datos del cliente para facturar) está aprobado (`Prompts/prompts-2026-11-30-B24*.md`) y se implementa en `frontend/b24`, que salió de `frontend/b23`.
+  - **Siguiente bloque T para Gemini:** sin redactar todavía.
+  - **Horario:**
+    - El vigilante de las 02:45 crea `flujo/estado/PAUSA`.
+    - Desde las 02:45 no se inicia nada nuevo. Se reanuda solo cuando el usuario lo dice: entonces se borra `PAUSA`.
+    - Excepción: si el usuario da tiempo extra, se crea `estado/EXTENSION`.
+  - **Pendiente del usuario:** decir con qué esfuerzo corren Claude Terminal y el orquestador.
+  - **Sin subir:** los commits posteriores a `19879d7`.
+
 - **B22b integrado (2026-11-30, `e4c756e`).**
   - **Qué cambia:** los textos fiscales aceptan cualquier escritura y rechazan los caracteres que no se ven; U+200C y U+200D se admiten solo en las escrituras que los usan. Datos de Unicode 15.1.0 en `tools/unicode/`.
   - **Resultado:** aceptado, con CTest 38/38 en Release y Debug, y `b22` y `t16` en verde.
