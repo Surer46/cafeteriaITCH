@@ -2,6 +2,7 @@
 #include <wx/filedlg.h>
 #include <wx/msgdlg.h>
 #include "src/frontend/dialog_controls.hpp"
+#include "src/frontend/invoice_receiver_dialog.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 
 namespace app::frontend {
@@ -51,15 +52,35 @@ InvoiceDataDialog::InvoiceDataDialog(wxWindow* parent, std::shared_ptr<contracts
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Datos para facturar")), service_(std::move(service)),
       print_config_(std::move(print_config)), folio_(folio) {
     build(wxString::FromUTF8("Venta ") + from_utf8(folio_));
-    auto doc = service_->get_sale_invoice_document(folio_);
-    if (doc.is_success()) {
-        txt_preview_->ChangeValue(from_utf8(doc.value().to_formatted_text(kPreviewColumns)));
-    } else {
-        show_message(from_utf8(doc.error_message()), true);
+    if (!refresh_sale()) {
         btn_csv_->Disable();
         btn_json_->Disable();
         if (btn_print_) btn_print_->Disable();
+        if (btn_client_) btn_client_->Disable();
     }
+}
+
+bool InvoiceDataDialog::refresh_sale() {
+    auto doc = service_->get_sale_invoice_document(folio_);
+    if (!doc.is_success()) {
+        show_message(from_utf8(doc.error_message()), true);
+        return false;
+    }
+    txt_preview_->ChangeValue(from_utf8(doc.value().to_formatted_text(kPreviewColumns)));
+    auto receiver = service_->get_sale_receiver(folio_);
+    const wxString client = !receiver.is_success() || receiver.value().empty() ? wxString::FromUTF8("sin datos")
+                                                                              : from_utf8(receiver.value().legal_name);
+    // SetLabelText: un «&» del nombre se muestra tal cual. Si no cabe, se recorta con puntos suspensivos.
+    lbl_client_->SetLabelText(wxT("Cliente: ") + client);
+    lbl_client_->Refresh();
+    Layout();
+    return true;
+}
+
+void InvoiceDataDialog::on_receiver() {
+    InvoiceReceiverDialog dlg(this, service_, folio_);
+    if (dlg.ShowModal() != wxID_OK) return;
+    if (refresh_sale()) show_message(dlg.outcome(), false);
 }
 
 InvoiceDataDialog::InvoiceDataDialog(wxWindow* parent, std::shared_ptr<contracts::IInvoiceDataService> service,
@@ -85,6 +106,20 @@ void InvoiceDataDialog::build(const wxString& heading) {
     title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
     root->Add(title, 0, wxALL, FromDIP(12));
+
+    if (!folio_.empty()) {   // B24: el cliente de la venta; el nombre largo se recorta sin empujar el botón
+        auto* client_row = new wxBoxSizer(wxHORIZONTAL);
+        lbl_client_ = new wxStaticText(this, wxID_ANY, wxT("Cliente: sin datos"), wxDefaultPosition, wxDefaultSize,
+                                       wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
+        lbl_client_->SetFont(Theme::get_font_body());
+        lbl_client_->SetForegroundColour(Theme::ColorText);
+        lbl_client_->SetMinSize(wxSize(FromDIP(40), -1));
+        btn_client_ = ui::dialog_action(this, wxT("Datos del cliente..."), btn_h, false);
+        client_row->Add(lbl_client_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        client_row->Add(btn_client_, 0, wxALIGN_CENTER_VERTICAL);
+        root->Add(client_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        btn_client_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_receiver(); });
+    }
 
     // La vista previa tiene 42 columnas como mucho: cabe sin barra horizontal.
     txt_preview_ = new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,

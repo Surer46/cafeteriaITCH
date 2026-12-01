@@ -142,6 +142,15 @@ add_test(NAME InvoiceExportTest COMMAND test_b22 export)
 add_test(NAME TaxMigrationTest COMMAND test_b22 migration)
 set_tests_properties(TaxDomainTest TaxConfigTest TaxSaleTest InvoiceExportTest TaxMigrationTest PROPERTIES TIMEOUT 300)
 
+# Test B24: datos del cliente que pide la factura (receptor)
+add_executable(test_b24 test_b24.cpp)
+target_link_libraries(test_b24 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+target_compile_definitions(test_b24 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME ReceiverTest COMMAND test_b24 receiver)
+add_test(NAME ReceiverExportTest COMMAND test_b24 export)
+add_test(NAME ReceiverMigrationTest COMMAND test_b24 migration)
+set_tests_properties(ReceiverTest ReceiverExportTest ReceiverMigrationTest PROPERTIES TIMEOUT 300)
+
 # Test T20: configuración del cajón de dinero, permiso cash.open_drawer y validación/bitácora en servicio
 add_executable(test_t20_drawer_service test_t20_drawer_service.cpp)
 target_link_libraries(test_t20_drawer_service PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)

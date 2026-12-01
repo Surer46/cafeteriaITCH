@@ -276,6 +276,9 @@ public:
         const std::string& from_date, const std::string& to_date, contracts::InvoiceFormat format, const std::string& file_path,
         bool overwrite = false) override;
     contracts::Result<contracts::TicketDto> get_sale_invoice_document(const std::string& folio) override;
+    contracts::Result<contracts::InvoiceReceiverDto> get_sale_receiver(const std::string& folio) override;
+    contracts::OperationResult set_sale_receiver(const std::string& folio, const contracts::InvoiceReceiverDto& receiver) override;
+    contracts::OperationResult delete_sale_receiver(const std::string& folio) override;
 };
 
 class MockPaymentSettingsService : public contracts::IPaymentSettingsService {

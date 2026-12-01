@@ -23,9 +23,14 @@ public:
         const std::string& from_date, const std::string& to_date, contracts::InvoiceFormat format, const std::string& file_path,
         bool overwrite = false) override;
     contracts::Result<contracts::TicketDto> get_sale_invoice_document(const std::string& folio) override;
+    contracts::Result<contracts::InvoiceReceiverDto> get_sale_receiver(const std::string& folio) override;
+    contracts::OperationResult set_sale_receiver(const std::string& folio, const contracts::InvoiceReceiverDto& receiver) override;
+    contracts::OperationResult delete_sale_receiver(const std::string& folio) override;
 
 private:
-    // Ventas que cumplen la condición (folio o rango de fechas), con conceptos, emisor y totales.
+    // Cambia o borra el receptor de la venta dentro de una transacción con su bitácora (nullptr = borrar).
+    contracts::OperationResult write_receiver(const std::string& folio, const contracts::InvoiceReceiverDto* receiver);
+    // Ventas que cumplen la condición (folio o rango de fechas), con conceptos, emisor, receptor y totales.
     std::string load_sales(const std::string& where, const std::vector<std::string>& params, std::vector<contracts::InvoiceSaleDto>& out);
     contracts::Result<contracts::InvoiceExportResultDto> write(const contracts::InvoiceDataDto& data, contracts::InvoiceFormat format,
                                                               const std::string& file_path, bool overwrite);

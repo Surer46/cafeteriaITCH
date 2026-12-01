@@ -35,6 +35,11 @@ bool decode_utf8(const std::string& s, std::vector<std::uint32_t>& out) {
 
 bool is_control(std::uint32_t cp) { return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F); }
 
+// Espacios de cualquier escritura (categoría Unicode Zs).
+bool is_space(std::uint32_t cp) {
+    return cp == 0x20 || cp == 0xA0 || cp == 0x1680 || (cp >= 0x2000 && cp <= 0x200A) || cp == 0x202F || cp == 0x205F || cp == 0x3000;
+}
+
 // Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales). Casi todos
 // son además Default_Ignorable_Code_Point; U+2028 no lo es. El rango U+200B..U+200F incluye los unificadores U+200C y
 // U+200D, que check_fiscal_text admite únicamente donde dice joins_letters.
@@ -84,6 +89,25 @@ std::string check_fiscal_text(const std::string& value, const char* what, std::s
     if (cps.size() < min || cps.size() > max) {
         return std::string(what) + (min > 0 ? " debe tener de " + std::to_string(min) + " a " + std::to_string(max) + " caracteres."
                                             : " admite hasta " + std::to_string(max) + " caracteres.");
+    }
+    return "";
+}
+
+std::string check_email(const std::string& value) {
+    const std::string bad = check_fiscal_text(value, "El correo", 0, kMaxEmailChars);
+    if (!bad.empty() || value.empty()) return bad;
+    const std::string invalid = "El correo no es válido: escríbalo como nombre@dominio.com, sin espacios.";
+    std::vector<std::uint32_t> cps;
+    decode_utf8(value, cps);
+    for (std::uint32_t cp : cps) {
+        if (is_space(cp) || cp == ',' || cp == ';' || cp == '<' || cp == '>' || cp == '"') return invalid;
+    }
+    const std::size_t at = value.find('@');
+    if (at == std::string::npos || at == 0 || value.find('@', at + 1) != std::string::npos) return invalid;
+    const std::string domain = value.substr(at + 1);
+    if (domain.empty() || domain.front() == '.' || domain.back() == '.' || domain.find('.') == std::string::npos ||
+        domain.find("..") != std::string::npos) {
+        return invalid;
     }
     return "";
 }

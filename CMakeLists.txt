@@ -306,6 +306,8 @@ if(wxWidgets_FOUND)
         src/frontend/product_tax_dialog.hpp
         src/frontend/invoice_data_dialog.cpp
         src/frontend/invoice_data_dialog.hpp
+        src/frontend/invoice_receiver_dialog.cpp
+        src/frontend/invoice_receiver_dialog.hpp
         src/frontend/backoffice_import_panel.hpp
         src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp

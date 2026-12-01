@@ -1430,6 +1430,13 @@ contracts::Result<contracts::InvoiceExportResultDto> MockInvoiceDataService::exp
 contracts::Result<contracts::TicketDto> MockInvoiceDataService::get_sale_invoice_document(const std::string&) {
     return demo_fail<contracts::TicketDto>();
 }
+contracts::Result<contracts::InvoiceReceiverDto> MockInvoiceDataService::get_sale_receiver(const std::string&) {
+    return demo_fail<contracts::InvoiceReceiverDto>();
+}
+contracts::OperationResult MockInvoiceDataService::set_sale_receiver(const std::string&, const contracts::InvoiceReceiverDto&) {
+    return demo_write();
+}
+contracts::OperationResult MockInvoiceDataService::delete_sale_receiver(const std::string&) { return demo_write(); }
 
 contracts::Result<contracts::ReportExportResultDto> MockReportService::export_report_csv(
     contracts::ReportKind, const std::string&, const std::string&, const std::string&, bool) {

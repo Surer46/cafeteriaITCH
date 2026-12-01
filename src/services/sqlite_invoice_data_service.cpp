@@ -3,6 +3,7 @@
 #include <algorithm>
 #include "app/domain/clock.hpp"
 #include "app/services/export_writer.hpp"
+#include "app/services/fiscal_text.hpp"
 #include "app/services/local_date.hpp"
 #include "app/services/sale_taxes.hpp"
 
@@ -91,6 +92,41 @@ std::string method_label(const std::string& m) {
     return m;
 }
 
+contracts::InvoiceReceiverDto read_receiver(storage::SqliteStatement& st) {
+    contracts::InvoiceReceiverDto r;
+    r.tax_id_label = st.get_text(0);
+    r.tax_id = st.get_text(1);
+    r.legal_name = st.get_text(2);
+    r.postal_code = st.get_text(3);
+    r.tax_regime = st.get_text(4);
+    r.invoice_use = st.get_text(5);
+    r.email = st.get_text(6);
+    return r;
+}
+
+std::string trimmed(const std::string& s) {
+    const std::size_t b = s.find_first_not_of(" \t");
+    if (b == std::string::npos) return "";
+    return s.substr(b, s.find_last_not_of(" \t") - b + 1);
+}
+
+// Motivo por el que no se pueden guardar esos datos del cliente (vacío = son válidos). Nunca repite un valor.
+std::string check_receiver(const contracts::InvoiceReceiverDto& r) {
+    if (r.tax_id_label.empty() || r.tax_id.empty() || r.legal_name.empty()) {
+        return "Escriba el nombre del identificador, el identificador y el nombre o razón social del cliente. "
+               "Sin identificador, la venta se factura como público en general (sin datos del cliente).";
+    }
+    for (const std::string& e : {check_fiscal_text(r.tax_id_label, "El nombre del identificador", 2, 20),
+                                 check_fiscal_text(r.tax_id, "El identificador", 3, 30, " -./&"),
+                                 check_fiscal_text(r.legal_name, "El nombre o razón social", 1, 150),
+                                 check_fiscal_text(r.postal_code, "El código postal", 0, 12, " -"),
+                                 check_fiscal_text(r.tax_regime, "El régimen", 0, 100),
+                                 check_fiscal_text(r.invoice_use, "El uso de la factura", 0, 100), check_email(r.email)}) {
+        if (!e.empty()) return e;
+    }
+    return "";
+}
+
 BreakdownStatus status_of(std::size_t taxed, std::size_t total) {
     if (taxed == 0) return BreakdownStatus::None;
     return taxed == total ? BreakdownStatus::Complete : BreakdownStatus::Partial;
@@ -118,6 +154,13 @@ std::string json_issuer(IssuerOrigin origin, const contracts::FiscalDataDto& d) 
            ", \"identificador\": " + json_string(d.tax_id) + ", \"razon_social\": " + json_string(d.legal_name) +
            ", \"regimen\": " + json_string(d.tax_regime) + ", \"direccion\": " + json_string(d.address) +
            ", \"codigo_postal\": " + json_string(d.postal_code) + "}";
+}
+
+std::string json_receiver(const contracts::InvoiceReceiverDto& r) {
+    return "{\"identificador_nombre\": " + json_string(r.tax_id_label) + ", \"identificador\": " + json_string(r.tax_id) +
+           ", \"razon_social\": " + json_string(r.legal_name) + ", \"regimen\": " + json_string(r.tax_regime) +
+           ", \"codigo_postal\": " + json_string(r.postal_code) + ", \"uso\": " + json_string(r.invoice_use) +
+           ", \"correo\": " + json_string(r.email) + "}";
 }
 
 std::string json_totals_fields(const InvoiceTotalsDto& t) {
@@ -156,6 +199,7 @@ std::string to_json(const InvoiceDataDto& d) {
         out += "    {\"folio\": " + json_string(s.folio) + ", \"fecha\": " + json_string(s.created_at) +
                ", \"forma_pago\": " + json_string(s.payment_method) + ", \"desglose\": " + json_string(breakdown_text(s.breakdown)) + ",\n";
         out += "     \"emisor\": " + json_issuer(s.issuer_origin, s.issuer) + ",\n";
+        if (s.has_receiver) out += "     \"receptor\": " + json_receiver(s.receiver) + ",\n";   // B24: solo si existe
         out += "     \"conceptos\": [";
         for (std::size_t k = 0; k < s.concepts.size(); ++k) {
             out += k == 0 ? "\n" : ",\n";
@@ -185,12 +229,30 @@ std::string rate_cell(std::int64_t rate_bp) {
 std::string to_csv(const InvoiceDataDto& d) {
     using exporting::csv_text;
     using exporting::cents_text;
-    const std::vector<std::string> header = {
+    std::vector<std::string> header = {
         "Tipo de fila", "Folio", "Fecha", "Forma de pago", "Nombre del identificador", "Identificador", "Razón social", "Régimen",
         "Dirección", "Código postal", "Origen del emisor", "Tipo de concepto", "Descripción", "Clave de producto", "Clave de unidad",
         "Cantidad", "Precio unitario", "Importe bruto", "Descuento", "Importe", "Impuesto", "Tasa (%)", "Base", "Importe del impuesto",
         "Desglose", "Piezas reembolsadas", "Importe reembolsado", "Base reembolsada", "Impuesto reembolsado", "Neto después de reembolsos"};
+    // B24: las columnas del receptor solo existen si alguna venta del archivo lo tiene (sin él, el CSV es el de B22).
+    const bool with_receivers = std::any_of(d.sales.begin(), d.sales.end(), [](const InvoiceSaleDto& s) { return s.has_receiver; });
+    if (with_receivers) {
+        for (const char* name : {"Receptor: nombre del identificador", "Receptor: identificador", "Receptor: razón social",
+                                 "Receptor: régimen", "Receptor: código postal", "Receptor: uso", "Receptor: correo"}) {
+            header.push_back(name);
+        }
+    }
     std::vector<std::vector<std::string>> rows;
+    auto push = [&](std::vector<std::string> row, const InvoiceSaleDto* sale) {
+        if (with_receivers) {
+            const bool has = sale && sale->has_receiver;
+            const contracts::InvoiceReceiverDto r = has ? sale->receiver : contracts::InvoiceReceiverDto{};
+            for (const std::string* v : {&r.tax_id_label, &r.tax_id, &r.legal_name, &r.tax_regime, &r.postal_code, &r.invoice_use, &r.email}) {
+                row.push_back(csv_text(*v));
+            }
+        }
+        rows.push_back(std::move(row));
+    };
     auto head = [&](const char* type, const std::string& folio, const std::string& date, const std::string& method,
                     IssuerOrigin origin, const contracts::FiscalDataDto& f) {
         return std::vector<std::string>{type, csv_text(folio), csv_text(date), csv_text(method), csv_text(f.tax_id_label), csv_text(f.tax_id),
@@ -198,7 +260,7 @@ std::string to_csv(const InvoiceDataDto& d) {
                                         origin_text(origin)};
     };
     auto total_cells = [&](std::vector<std::string> row, const InvoiceTotalsDto& t, BreakdownStatus status, std::int64_t refunded_base,
-                           std::int64_t refunded_tax) {
+                           std::int64_t refunded_tax, const InvoiceSaleDto* sale) {
         for (int i = 0; i < 8; ++i) row.push_back("");   // de «Tipo de concepto» a «Descuento»
         row.push_back(cents_text(t.amount.cents()));
         row.push_back("");
@@ -211,7 +273,7 @@ std::string to_csv(const InvoiceDataDto& d) {
         row.push_back(cents_text(refunded_base));
         row.push_back(cents_text(refunded_tax));
         row.push_back(cents_text(t.net_after_refunds.cents()));
-        rows.push_back(std::move(row));
+        push(std::move(row), sale);
     };
     std::int64_t all_refunded_base = 0, all_refunded_tax = 0;
     for (const auto& s : d.sales) {
@@ -227,17 +289,17 @@ std::string to_csv(const InvoiceDataDto& d) {
                 std::to_string(c.refunded_quantity), cents_text(c.refunded_amount.cents()), cents_text(c.refunded_base.cents()),
                 cents_text(c.refunded_tax.cents()), cents_text(c.amount.cents() - c.refunded_amount.cents())};
             row.insert(row.end(), cells.begin(), cells.end());
-            rows.push_back(std::move(row));
+            push(std::move(row), &s);
             refunded_base += c.refunded_base.cents();
             refunded_tax += c.refunded_tax.cents();
         }
         total_cells(head("total_venta", s.folio, s.created_at, method_label(s.payment_method), s.issuer_origin, s.issuer), s.totals,
-                    s.breakdown, refunded_base, refunded_tax);
+                    s.breakdown, refunded_base, refunded_tax, &s);
         all_refunded_base += refunded_base;
         all_refunded_tax += refunded_tax;
     }
     total_cells(head("total_general", d.folio, "", "", d.issuer_origin, d.issuer), d.totals, overall_status(d), all_refunded_base,
-                all_refunded_tax);
+                all_refunded_tax, nullptr);
     return exporting::csv_document(header, rows);
 }
 
@@ -325,6 +387,14 @@ std::string SqliteInvoiceDataService::load_sales(const std::string& where, const
                 c.refunded_base = Money::from_cents(st.get_int64(13));
                 c.refunded_tax = Money::from_cents(st.get_int64(14));
                 sale.concepts.push_back(std::move(c));
+            });
+        if (!err.empty()) return err;
+        err = each_row(db_,
+            "SELECT tax_id_label, tax_id, legal_name, postal_code, tax_regime, invoice_use, email FROM sale_invoice_receivers "
+            "WHERE sale_id = ?;",
+            {x.id}, [&](storage::SqliteStatement& st) {
+                sale.has_receiver = true;
+                sale.receiver = read_receiver(st);
             });
         if (!err.empty()) return err;
         if (x.surcharge > 0) {   // el cargo por tarjeta no se devuelve
@@ -497,6 +567,17 @@ contracts::Result<contracts::TicketDto> SqliteInvoiceDataService::get_sale_invoi
         if (!sale.issuer.address.empty()) text("Dirección: " + sale.issuer.address);
         if (!sale.issuer.postal_code.empty()) text("Código postal: " + sale.issuer.postal_code);
     }
+    if (sale.has_receiver) {   // B24
+        const auto& r = sale.receiver;
+        separator();
+        text("Cliente:");
+        text(contracts::keep_left_to_right(r.tax_id_label) + ": " + r.tax_id);
+        text("Nombre o razón social: " + r.legal_name);
+        if (!r.tax_regime.empty()) text("Régimen: " + r.tax_regime);
+        if (!r.postal_code.empty()) text("Código postal: " + r.postal_code);
+        if (!r.invoice_use.empty()) text("Uso: " + r.invoice_use);
+        if (!r.email.empty()) text("Correo: " + r.email);
+    }
     separator();
     for (const auto& c : sale.concepts) {
         item(std::to_string(c.quantity) + " x " + c.description, c.amount.to_string());
@@ -522,6 +603,138 @@ contracts::Result<contracts::TicketDto> SqliteInvoiceDataService::get_sale_invoi
     }
     doc.extra_lines.push_back("Este comprobante no es una factura.");
     return R::ok(std::move(doc));
+}
+
+contracts::Result<contracts::InvoiceReceiverDto> SqliteInvoiceDataService::get_sale_receiver(const std::string& folio) {
+    using R = contracts::Result<contracts::InvoiceReceiverDto>;
+    if (!account_service_ || !account_service_->is_authenticated()) return R::fail(ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    if (!account_service_->has_permission("pos.reprint") && !account_service_->has_permission("reports.view")) {
+        return R::fail(ErrorCode::Forbidden, "No tienes permiso para ver los datos del cliente de una venta.");
+    }
+    contracts::InvoiceReceiverDto out;
+    bool sale_found = false;
+    const std::string err = each_row(db_,
+        "SELECT r.tax_id_label, r.tax_id, r.legal_name, r.postal_code, r.tax_regime, r.invoice_use, r.email, r.sale_id "
+        "FROM sales s LEFT JOIN sale_invoice_receivers r ON r.sale_id = s.id WHERE s.folio = ?;",
+        {folio}, [&](storage::SqliteStatement& st) {
+            sale_found = true;
+            if (!st.is_null(7)) out = read_receiver(st);
+        });
+    if (!err.empty()) return R::fail(ErrorCode::StorageFailure, err);
+    if (!sale_found) return R::fail(ErrorCode::NotFound, "No se encontró la venta con folio " + folio + ".");
+    out.can_delete = account_service_->has_permission("reports.view");
+    return R::ok(std::move(out));
+}
+
+contracts::OperationResult SqliteInvoiceDataService::set_sale_receiver(const std::string& folio,
+                                                                      const contracts::InvoiceReceiverDto& input) {
+    using contracts::OperationResult;
+    if (!account_service_ || !account_service_->is_authenticated()) return OperationResult::fail(ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    if (!account_service_->has_permission("pos.reprint") && !account_service_->has_permission("reports.view")) {
+        return OperationResult::fail(ErrorCode::Forbidden, "No tienes permiso para capturar los datos del cliente de una venta.");
+    }
+    contracts::InvoiceReceiverDto r;
+    r.tax_id_label = trimmed(input.tax_id_label);
+    r.tax_id = trimmed(input.tax_id);
+    r.legal_name = trimmed(input.legal_name);
+    r.postal_code = trimmed(input.postal_code);
+    r.tax_regime = trimmed(input.tax_regime);
+    r.invoice_use = trimmed(input.invoice_use);
+    r.email = trimmed(input.email);
+    const std::string bad = check_receiver(r);
+    if (!bad.empty()) return OperationResult::fail(ErrorCode::InvalidInput, bad);
+    return write_receiver(folio, &r);
+}
+
+contracts::OperationResult SqliteInvoiceDataService::delete_sale_receiver(const std::string& folio) {
+    using contracts::OperationResult;
+    if (!account_service_ || !account_service_->is_authenticated()) return OperationResult::fail(ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    if (!account_service_->has_permission("reports.view")) {
+        return OperationResult::fail(ErrorCode::Forbidden, "No tienes permiso para borrar los datos del cliente.");
+    }
+    return write_receiver(folio, nullptr);
+}
+
+contracts::OperationResult SqliteInvoiceDataService::write_receiver(const std::string& folio,
+                                                                   const contracts::InvoiceReceiverDto* receiver) {
+    using contracts::OperationResult;
+    auto user = account_service_->current_user();
+    if (!user.is_success()) return OperationResult::fail(ErrorCode::Forbidden, "No hay usuario activo");
+
+    // Datos personales: lo que se reemplaza o borra se sobrescribe con ceros en la base activa.
+    std::string secure_before = "0";
+    each_row(db_, "PRAGMA secure_delete;", {}, [&](storage::SqliteStatement& st) { secure_before = std::to_string(st.get_int64(0)); });
+    auto secure = db_.execute("PRAGMA secure_delete = ON;");
+    if (!secure.is_success()) return OperationResult::fail(secure.error_code(), secure.error_message());
+
+    bool removed_old_value = false;
+    auto work = [&]() -> OperationResult {
+        std::string sale_id;
+        bool exists = false;
+        contracts::InvoiceReceiverDto before;
+        const std::string read = each_row(db_,
+            "SELECT r.tax_id_label, r.tax_id, r.legal_name, r.postal_code, r.tax_regime, r.invoice_use, r.email, r.sale_id, s.id "
+            "FROM sales s LEFT JOIN sale_invoice_receivers r ON r.sale_id = s.id WHERE s.folio = ?;",
+            {folio}, [&](storage::SqliteStatement& st) {
+                sale_id = st.get_text(8);
+                exists = !st.is_null(7);
+                if (exists) before = read_receiver(st);
+            });
+        if (!read.empty()) return OperationResult::fail(ErrorCode::StorageFailure, read);
+        if (sale_id.empty()) return OperationResult::fail(ErrorCode::NotFound, "No se encontró la venta con folio " + folio + ".");
+
+        std::string sql;
+        std::vector<std::string> params;
+        std::string event = "INVOICE_RECEIVER_SET", details;
+        if (!receiver) {
+            if (!exists) return OperationResult::fail(ErrorCode::NotFound, "Esta venta no tiene datos del cliente.");
+            sql = "DELETE FROM sale_invoice_receivers WHERE sale_id = ?;";
+            params = {sale_id};
+            event = "INVOICE_RECEIVER_DELETED";
+            details = "Datos del cliente para facturar borrados de la venta " + folio;
+        } else {
+            if (exists && before.tax_id_label == receiver->tax_id_label && before.tax_id == receiver->tax_id &&
+                before.legal_name == receiver->legal_name && before.postal_code == receiver->postal_code &&
+                before.tax_regime == receiver->tax_regime && before.invoice_use == receiver->invoice_use && before.email == receiver->email) {
+                return OperationResult::ok();   // sin cambios
+            }
+            const std::string now = domain::now().local;
+            params = {receiver->tax_id_label, receiver->tax_id, receiver->legal_name, receiver->postal_code, receiver->tax_regime,
+                      receiver->invoice_use, receiver->email, now, user.value().id};
+            if (exists) {
+                sql = "UPDATE sale_invoice_receivers SET tax_id_label = ?, tax_id = ?, legal_name = ?, postal_code = ?, tax_regime = ?, "
+                      "invoice_use = ?, email = ?, updated_at = ?, updated_by = ? WHERE sale_id = ?;";
+                details = "Datos del cliente para facturar corregidos en la venta " + folio;
+            } else {
+                sql = "INSERT INTO sale_invoice_receivers (tax_id_label, tax_id, legal_name, postal_code, tax_regime, invoice_use, email, "
+                      "updated_at, updated_by, sale_id, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);";
+                details = "Datos del cliente para facturar capturados en la venta " + folio;
+            }
+            params.push_back(sale_id);
+            if (!exists) {
+                params.push_back(now);
+                params.push_back(user.value().id);
+            }
+        }
+        const std::string written = each_row(db_, sql, params, [](storage::SqliteStatement&) {});
+        if (!written.empty()) return OperationResult::fail(ErrorCode::StorageFailure, "No se pudieron guardar los datos del cliente. " + written);
+        removed_old_value = exists;
+        auto audit = account_service_->record_audit_event(event, details);
+        if (!audit.is_success()) return OperationResult::fail(audit.error_code(), "No se pudo registrar en la bitácora: " + audit.error_message());
+        return OperationResult::ok();
+    };
+
+    OperationResult result = db_.execute("BEGIN IMMEDIATE;");
+    if (result.is_success()) {
+        result = work();
+        if (result.is_success()) result = db_.execute("COMMIT;");
+        if (!result.is_success()) db_.execute("ROLLBACK;");
+    }
+    db_.execute("PRAGMA secure_delete = " + secure_before + ";");
+    // El valor anterior también sale del registro de escritura (WAL). Si hay lectores activos el punto de control no se
+    // completa y no pasa nada: el dato ya quedó reemplazado en la tabla.
+    if (result.is_success() && removed_old_value) db_.execute("PRAGMA wal_checkpoint(TRUNCATE);");
+    return result;
 }
 
 } // namespace app::services
