@@ -26,6 +26,7 @@ void show_plain_notice(wxWindow* parent, const wxString& title, const wxString& 
     const int wrap_w = parent->FromDIP(touch ? 560 : 460);
 
     wxDialog dlg(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE);
+    Theme::apply_app_icon(&dlg);
     dlg.SetBackgroundColour(Theme::ColorSurface);
     auto* root = new wxBoxSizer(wxVERTICAL);
 

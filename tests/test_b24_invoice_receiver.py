@@ -51,6 +51,7 @@ from gui_dpi import (
     measure_text_extent,
     get_window_scale,
     min_px,
+    assert_window_has_icons,
 )
 from fullscreen_layout_lib import (
     select_list_row,
@@ -142,7 +143,9 @@ def close_data(pid, history, data):
 
 def open_client(pid, data):
     post_click_button(find_button(data, CLIENT_BUTTON))
-    return b22.dialog(pid, CLIENT_TITLE)
+    client = b22.dialog(pid, CLIENT_TITLE)
+    assert_window_has_icons(client, CLIENT_TITLE)
+    return client
 
 
 def preview_of(data):

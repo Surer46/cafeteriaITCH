@@ -166,6 +166,7 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 - Aviso de impresora ausente usa `wxOK|wxCANCEL` (botón «Aceptar», texto dice «Continuar»).
 - B1: retención/limpieza de `backups/` sin implementar; recuperación tras fallo a mitad de copia sin probar; el actor de `BACKUP_RESTORED` puede no existir en la base restaurada.
 - `get_developer_server_config` sigue en memoria.
+- Mojibake en `tests/test_reports.cpp` (hallado en T23, 2026-12-01): 18 «í» guardadas como `Ã` + `U+00AD` en comentarios y etiquetas (líneas 26, 172–214, 246, 250, 301, 307). Para un bloque corto futuro: reescribirlas como «í» en UTF-8 sin cambiar la lógica.
 
 ## Reanudar agentes
 

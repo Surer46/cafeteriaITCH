@@ -856,11 +856,11 @@ void test_taxes_new_products() {
             + tax_row("E10", "IVA,,,")
             + tax_row("E11", ",16,,")
             + tax_row("E12", ",," + long_key + ",")
-            + tax_row("E13", ",,A​B,")
-            + tax_row("E14", ",,,A﻿B")
-            + tax_row("E15", ",,A­B,")
-            + tax_row("E16", ",,,AB‌C")
-            + tax_row("E17", "IVA,16,品品品品品品品品品品品品品品品品品品品品,می‌خ")
+            + tax_row("E13", ",,A" "\xE2\x80\x8B" "B,")
+            + tax_row("E14", ",,,A" "\xEF\xBB\xBF" "B")
+            + tax_row("E15", ",,A" "\xC2\xAD" "B,")
+            + tax_row("E16", ",,,AB" "\xE2\x80\x8C" "C")
+            + tax_row("E17", "IVA,16,品品品品品品品品品品品品品品品品品品品品,\xD9\x85\xDB\x8C\xE2\x80\x8C\xD8\xAE")
             + tax_row("E18", "Viejo,,,"), "");
         const auto before = e.counts();
         const auto copies = e.num("SELECT COUNT(*) FROM backup_files");

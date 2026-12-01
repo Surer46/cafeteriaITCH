@@ -35,6 +35,9 @@ MONITOR_DEFAULTTONEAREST = 2
 WM_CLOSE = 0x0010
 WM_SETTEXT = 0x000C
 WM_GETFONT = 0x0031
+WM_GETICON = 0x007F
+ICON_SMALL = 0
+ICON_BIG = 1
 WM_COMMAND = 0x0111
 WM_KEYDOWN = 0x0100
 WM_KEYUP = 0x0101
@@ -700,6 +703,15 @@ def click_subnav(hwnd_main, sub_label, settle=0.45):
     assert btn is not None, f"Botón subnavegación '{sub_label}' no encontrado"
     click_button(btn)
     time.sleep(settle)
+
+
+def assert_window_has_icons(hwnd, label):
+    """Comprueba con WM_GETICON que una ventana tiene ICON_SMALL e ICON_BIG no nulos."""
+    hicon_small = send_msg(hwnd, WM_GETICON, ICON_SMALL, 0)
+    hicon_big = send_msg(hwnd, WM_GETICON, ICON_BIG, 0)
+    assert hicon_small != 0, f"[{label}] WM_GETICON(ICON_SMALL) devolvió 0"
+    assert hicon_big != 0, f"[{label}] WM_GETICON(ICON_BIG) devolvió 0"
+    return hicon_small, hicon_big
 
 
 # Declarar conciencia DPI en cuanto cualquier prueba importe este módulo.

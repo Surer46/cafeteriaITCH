@@ -554,6 +554,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
                 wxDefaultSize,
                 wxDEFAULT_DIALOG_STYLE
             );
+            Theme::apply_app_icon(&dlg);
             dlg.SetBackgroundColour(Theme::ColorSurface);
             auto* root = new wxBoxSizer(wxVERTICAL);
 

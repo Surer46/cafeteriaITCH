@@ -19,7 +19,7 @@ public:
         : wxDialog(parent, wxID_ANY, wxT("Nuevo Usuario de Sistema"),
                    wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE),
           account_service_(std::move(account_service)) {
-
+        Theme::apply_app_icon(this);
         SetBackgroundColour(Theme::ColorBackground);
         const bool touch = Theme::is_touch();
         const int ctrl_h_logical = touch ? 48 : 34;
@@ -203,7 +203,7 @@ public:
         : wxDialog(parent, wxID_ANY, wxT("Cambiar Contraseña"),
                    wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE),
           account_service_(std::move(account_service)), user_id_(user_id), username_(username) {
-
+        Theme::apply_app_icon(this);
         SetBackgroundColour(wxColour(250, 250, 252));
         auto* root = new wxBoxSizer(wxVERTICAL);
 
@@ -742,6 +742,7 @@ void BackofficeUsersPanel::on_view_avatar(wxCommandEvent&) {
 
     wxDialog dlg(this, wxID_ANY, wxString::Format(wxT("Avatar de %s"), wxString::FromUTF8(u.display_name.c_str())),
                  wxDefaultPosition, FromDIP(wxSize(220, 260)), wxDEFAULT_DIALOG_STYLE);
+    Theme::apply_app_icon(&dlg);
     auto* s = new wxBoxSizer(wxVERTICAL);
     auto* sbmp = new wxStaticBitmap(&dlg, wxID_ANY, bmp);
     s->Add(sbmp, 1, wxALL | wxALIGN_CENTER, FromDIP(14));

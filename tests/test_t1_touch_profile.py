@@ -61,13 +61,10 @@ from gui_dpi import (
     rects_overlap,
     click_sidebar_section,
     click_subnav,
+    assert_window_has_icons,
 )
 
 AUDIT_PATH = os.path.join(REPO_ROOT, "qa_visual", "touch_audit.txt")
-
-WM_GETICON = 0x007F
-ICON_SMALL = 0
-ICON_BIG = 1
 
 _shell32 = ctypes.WinDLL("shell32", use_last_error=True)
 _shell32.ExtractIconExW.argtypes = [
@@ -102,10 +99,7 @@ def check_app_icons(exe_path, hwnd_main, label):
         if h_small.value:
             user32.DestroyIcon(h_small)
 
-    hicon_small = send_msg(hwnd_main, WM_GETICON, ICON_SMALL, 0)
-    hicon_big = send_msg(hwnd_main, WM_GETICON, ICON_BIG, 0)
-    assert hicon_small != 0, f"[{label}] WM_GETICON(ICON_SMALL) devolvió 0 en ventana principal"
-    assert hicon_big != 0, f"[{label}] WM_GETICON(ICON_BIG) devolvió 0 en ventana principal"
+    hicon_small, hicon_big = assert_window_has_icons(hwnd_main, f"{label}: ventana principal")
     print(
         f"[OK][T22c] Icono verificado: ExtractIconExW={icon_count}, "
         f"ICON_SMALL=0x{hicon_small:X}, ICON_BIG=0x{hicon_big:X}",

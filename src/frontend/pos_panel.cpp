@@ -1059,6 +1059,7 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
     wxString entered_val;
     if (Theme::is_touch()) {
         wxDialog dlg(this, wxID_ANY, wxT("Editar Cantidad"), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE);
+        Theme::apply_app_icon(&dlg);
         dlg.SetBackgroundColour(Theme::ColorBackground);
         auto* root = new wxBoxSizer(wxVERTICAL);
 

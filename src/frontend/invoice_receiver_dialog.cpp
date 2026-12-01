@@ -15,6 +15,7 @@ constexpr int kHalfWidth = (kContentWidth - kGap) / 2;
 InvoiceReceiverDialog::InvoiceReceiverDialog(wxWindow* parent, std::shared_ptr<contracts::IInvoiceDataService> service,
                                              const std::string& folio)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Datos del cliente")), service_(std::move(service)), folio_(folio) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int field_h = touch ? 48 : 34;

@@ -66,6 +66,7 @@ public:
         const wxString& warning_box_text = wxEmptyString
     ) : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE) {
+        Theme::apply_app_icon(this);
         SetBackgroundColour(Theme::ColorSurface);
         const bool touch = Theme::is_touch();
         const int btn_h = touch ? 48 : 38;
