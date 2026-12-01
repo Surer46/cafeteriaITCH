@@ -38,6 +38,13 @@ contracts::OperationResult insert_stock_purchase(storage::SqliteDatabase& db, co
                                                  std::int64_t base_units, std::int64_t total_cost_cents,
                                                  const std::string& movement_reason, const std::string& actor_user_id);
 
+// B23: el impuesto existe y está activo (vacío = ninguno). Implementadas junto al servicio de impuestos.
+contracts::OperationResult check_tax_assignable(storage::SqliteDatabase& db, const std::string& tax_id);
+
+// Guarda el impuesto (vacío = el de su categoría) y las claves fiscales de un producto o combo, sin revisar nada.
+contracts::OperationResult store_product_tax(storage::SqliteDatabase& db, const std::string& product_id, const std::string& tax_id,
+                                             const std::string& product_key, const std::string& unit_key);
+
 } // namespace app::services::writes
 
 #endif // APP_SERVICES_CATALOG_WRITES_HPP

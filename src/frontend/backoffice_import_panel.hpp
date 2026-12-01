@@ -15,8 +15,8 @@ namespace app::frontend {
 
 class CardPanel;
 
-// B20: BackOffice > Importar datos. Elige hasta tres archivos CSV (productos, ingredientes y recetas), los valida
-// (vista previa fila por fila, sin escribir nada) y los importa todo o nada. La interfaz no lee ni calcula nada de los
+// B20: BackOffice > Importar datos. Elige hasta cuatro archivos CSV (productos, ingredientes, recetas e impuestos de
+// productos), los valida (vista previa fila por fila, sin escribir nada) y los importa todo o nada. La interfaz no lee ni calcula nada de los
 // archivos: todo lo hace el servicio de importación.
 class BackofficeImportPanel final : public wxPanel {
 public:
@@ -65,7 +65,8 @@ private:
     wxScrolledWindow* scroll_{nullptr};
     CardPanel* files_card_{nullptr};
     CardPanel* preview_card_{nullptr};
-    std::array<FileRow, 3> files_{{{contracts::ImportKind::Products}, {contracts::ImportKind::Ingredients}, {contracts::ImportKind::Recipes}}};
+    std::array<FileRow, 4> files_{{{contracts::ImportKind::Products}, {contracts::ImportKind::Ingredients}, {contracts::ImportKind::Recipes},
+                                   {contracts::ImportKind::ProductTaxes}}};
     wxStaticText* lbl_help_{nullptr};
     wxString help_text_;
     wxButton* btn_validate_{nullptr};

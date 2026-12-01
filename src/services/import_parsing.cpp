@@ -7,6 +7,8 @@
 #include <set>
 #include "app/domain/csv_reader.hpp"
 #include "app/domain/quantity_format.hpp"
+#include "app/contracts/tax_rate.hpp"
+#include "app/services/fiscal_text.hpp"
 
 namespace app::services::importing {
 
@@ -50,11 +52,14 @@ struct ColumnSet {
 ColumnSet columns_of(ImportKind kind) {
     switch (kind) {
         case ImportKind::Products:
-            return {{"sku", "nombre", "categoria", "precio", "tipo", "controla_existencia"}, {"codigo_barras", "activo"}};
+            return {{"sku", "nombre", "categoria", "precio", "tipo", "controla_existencia"},
+                    {"codigo_barras", "activo", "impuesto", "tasa_impuesto", "clave_producto", "clave_unidad"}};
         case ImportKind::Ingredients:
             return {{"nombre", "medida"}, {"minimo", "existencia_inicial", "costo_total_inicial"}};
         case ImportKind::Recipes:
             return {{"sku_producto", "ingrediente", "cantidad"}, {}};
+        case ImportKind::ProductTaxes:
+            return {{"sku"}, {"impuesto", "tasa_impuesto", "clave_producto", "clave_unidad"}};
     }
     return {};
 }
@@ -139,6 +144,7 @@ Table read_table(const std::string& path, ImportKind kind) {
     std::vector<std::string> best_missing, best_unknown;
     std::size_t best_score = 0;
     bool any_header = false;
+    bool have_best = false;   // el motivo se toma del separador que reconoce más columnas
     for (char candidate : {',', ';'}) {
         const auto head = domain::parse_csv(text, candidate, 1);
         if (head.records.empty()) continue;
@@ -162,7 +168,8 @@ Table read_table(const std::string& path, ImportKind kind) {
             keys = names;
             break;
         }
-        if (best_missing.empty() || score > best_score) {
+        if (!have_best || score > best_score) {
+            have_best = true;
             best_score = score;
             best_missing = missing;
             best_unknown = unknown;
@@ -303,6 +310,52 @@ void parse_ingredients(const std::string& path, ParsedFile<IngredientRecord>& ou
     }
 }
 
+// B23: impuesto (nombre y tasa, siempre las dos columnas) y claves, con la validación del diálogo «Impuesto y claves».
+void parse_tax_fields(const Row& row, TaxFields& out, std::vector<std::string>& errors) {
+    out.tax_name = row.get("impuesto");
+    const std::string rate = row.get("tasa_impuesto");
+    if (!rate.empty()) {
+        out.rate_ok = contracts::parse_tax_rate(rate, out.rate_bp);
+        if (!out.rate_ok) {
+            errors.push_back("La tasa «" + rate + "» no es válida: de 0 a 100, con hasta 2 decimales (por ejemplo 16 o 10.5).");
+        }
+    }
+    if (!out.tax_name.empty() && rate.empty()) {
+        errors.push_back("Falta tasa_impuesto: escribe el impuesto y su tasa, o deja vacías las dos columnas.");
+    } else if (out.tax_name.empty() && !rate.empty()) {
+        errors.push_back("Falta impuesto: hay una tasa sin el nombre del impuesto (escribe las dos columnas o ninguna).");
+    }
+    out.product_key = row.get("clave_producto");
+    out.unit_key = row.get("clave_unidad");
+    for (const auto& e : {check_fiscal_text(out.product_key, "La clave de producto", 0, kMaxTaxKeyChars),
+                          check_fiscal_text(out.unit_key, "La clave de unidad", 0, kMaxTaxKeyChars)}) {
+        if (!e.empty()) errors.push_back(e);
+    }
+}
+
+void parse_product_taxes(const std::string& path, ParsedFile<ProductTaxRecord>& out) {
+    const Table table = read_table(path, ImportKind::ProductTaxes);
+    fill_file_info(out, path, table);
+    std::map<std::string, std::size_t> skus;
+    for (const auto& row : table.rows) {
+        ProductTaxRecord r;
+        r.row = row.number;
+        r.sku = row.get("sku");
+        if (!row.column_error.empty()) {
+            r.errors.push_back(row.column_error);
+            out.records.push_back(std::move(r));
+            continue;
+        }
+        if (r.sku.empty()) r.errors.push_back("Falta el SKU.");
+        else {
+            auto ins = skus.emplace(r.sku, row.number);
+            if (!ins.second) r.errors.push_back("El SKU está repetido en el archivo (fila " + std::to_string(ins.first->second) + ").");
+        }
+        parse_tax_fields(row, r.tax, r.errors);
+        out.records.push_back(std::move(r));
+    }
+}
+
 void parse_products(const std::string& path, ParsedFile<ProductRecord>& out) {
     const Table table = read_table(path, ImportKind::Products);
     fill_file_info(out, path, table);
@@ -348,6 +401,7 @@ void parse_products(const std::string& path, ParsedFile<ProductRecord>& out) {
         } else if (r.prepared && !stock.empty()) {
             r.errors.push_back("controla_existencia debe ir vacía en un producto preparado (sus existencias salen de la receta).");
         }
+        parse_tax_fields(row, r.tax, r.errors);
         out.records.push_back(std::move(r));
     }
 }
@@ -405,11 +459,17 @@ ParsedBatch parse_batch(const contracts::ImportBatchDto& batch) {
     if (!batch.ingredients_path.empty()) parse_ingredients(batch.ingredients_path, parsed.ingredients);
     if (!batch.products_path.empty()) parse_products(batch.products_path, parsed.products);
     if (!batch.recipes_path.empty()) parse_recipes(batch.recipes_path, parsed.recipes);
+    if (!batch.product_taxes_path.empty()) parse_product_taxes(batch.product_taxes_path, parsed.product_taxes);
 
     // Reglas entre archivos que no dependen de la base de datos.
     std::map<std::string, const ProductRecord*> batch_products;
     for (const auto& p : parsed.products.records) {
         if (!p.sku.empty()) batch_products.emplace(p.sku, &p);
+    }
+    for (auto& t : parsed.product_taxes.records) {
+        if (!t.sku.empty() && batch_products.count(t.sku)) {
+            t.errors.push_back("Este SKU viene en el archivo de productos de este lote: pon ahí su impuesto y sus claves.");
+        }
     }
     std::set<std::string> with_recipe;
     for (auto& r : parsed.recipes.records) {
@@ -430,6 +490,25 @@ ParsedBatch parse_batch(const contracts::ImportBatchDto& batch) {
     return parsed;
 }
 
+namespace {
+
+// Texto de una fila correcta: lo que hará la importación.
+std::string ok_message(const ProductRecord& r) {
+    std::string out = "Se creará";
+    if (r.tax.names_tax()) {
+        const std::string label = r.tax.tax_label.empty() ? contracts::tax_label(r.tax.tax_name, r.tax.rate_bp) : r.tax.tax_label;
+        out += " · impuesto " + label;
+    }
+    if (!r.tax.product_key.empty()) out += " · clave de producto «" + r.tax.product_key + "»";
+    if (!r.tax.unit_key.empty()) out += " · clave de unidad «" + r.tax.unit_key + "»";
+    return out;
+}
+std::string ok_message(const ProductTaxRecord& r) { return r.note.empty() ? std::string("Se asignará") : r.note; }
+std::string ok_message(const IngredientRecord&) { return "Se creará"; }
+std::string ok_message(const RecipeRecord&) { return "Se creará"; }
+
+} // namespace
+
 contracts::ImportPreviewDto build_preview(const ParsedBatch& batch) {
     contracts::ImportPreviewDto preview;
     auto add_file = [&](const auto& file, ImportKind kind, const auto& label_of) {
@@ -443,7 +522,7 @@ contracts::ImportPreviewDto build_preview(const ParsedBatch& batch) {
             row.row_number = rec.row;
             row.ok = rec.errors.empty();
             row.label = label_of(rec);
-            row.message = row.ok ? std::string("Se creará") : join(rec.errors, " ");
+            row.message = row.ok ? ok_message(rec) : join(rec.errors, " ");
             if (row.ok) ++preview.ok_rows; else ++preview.error_rows;
             preview.rows.push_back(std::move(row));
         }
@@ -453,6 +532,8 @@ contracts::ImportPreviewDto build_preview(const ParsedBatch& batch) {
              [](const ProductRecord& r) { return r.name.empty() ? r.sku : r.sku + " " + r.name; });
     add_file(batch.recipes, ImportKind::Recipes,
              [](const RecipeRecord& r) { return r.sku + " / " + r.ingredient; });
+    add_file(batch.product_taxes, ImportKind::ProductTaxes,
+             [](const ProductTaxRecord& r) { return r.name.empty() ? r.sku : r.sku + " " + r.name; });
     return preview;
 }
 
@@ -460,10 +541,11 @@ std::string template_text(ImportKind kind) {
     std::vector<std::string> lines;
     switch (kind) {
         case ImportKind::Products:
-            lines = {"sku,nombre,categoria,precio,codigo_barras,tipo,activo,controla_existencia",
-                     "CAF-01,Café con leche,Bebidas,35.00,7501000000011,preparado,si,",
-                     "GAL-01,Galleta de avena,Postres,$18.50,,directo,si,no",
-                     "REF-01,Refresco de lata,Bebidas,22.00,7501000000028,directo,si,si"};
+            lines = {"sku,nombre,categoria,precio,codigo_barras,tipo,activo,controla_existencia,impuesto,tasa_impuesto,"
+                     "clave_producto,clave_unidad",
+                     "CAF-01,Café con leche,Bebidas,35.00,7501000000011,preparado,si,,,,,",
+                     "GAL-01,Galleta de avena,Postres,$18.50,,directo,si,no,,,,",
+                     "REF-01,Refresco de lata,Bebidas,22.00,7501000000028,directo,si,si,,,,"};
             break;
         case ImportKind::Ingredients:
             lines = {"nombre,medida,minimo,existencia_inicial,costo_total_inicial",
@@ -477,6 +559,12 @@ std::string template_text(ImportKind kind) {
                      "CAF-01,Café molido,18 g",
                      "CAF-01,Leche entera,200 ml",
                      "CAF-01,Vasos,1 pz"};
+            break;
+        case ImportKind::ProductTaxes:
+            // Los SKU de la plantilla de productos; con las demás celdas vacías no cambia nada.
+            lines = {"sku,impuesto,tasa_impuesto,clave_producto,clave_unidad",
+                     "CAF-01,,,,",
+                     "GAL-01,,,,"};
             break;
     }
     std::string out = "\xEF\xBB\xBF";

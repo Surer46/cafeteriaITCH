@@ -134,10 +134,12 @@ add_library(app_services STATIC
     src/services/export_writer.cpp
     src/services/sale_taxes.cpp
     src/services/sqlite_tax_service.cpp
+    src/services/fiscal_text.cpp
     src/services/sqlite_invoice_data_service.cpp
     include/app/services/export_writer.hpp
     include/app/services/sale_taxes.hpp
     include/app/services/sqlite_tax_service.hpp
+    include/app/services/fiscal_text.hpp
     include/app/services/sqlite_invoice_data_service.hpp
     src/services/sqlite_catalog_service.cpp
     src/services/promotion_engine.cpp
@@ -304,6 +306,8 @@ if(wxWidgets_FOUND)
         src/frontend/product_tax_dialog.hpp
         src/frontend/invoice_data_dialog.cpp
         src/frontend/invoice_data_dialog.hpp
+        src/frontend/invoice_receiver_dialog.cpp
+        src/frontend/invoice_receiver_dialog.hpp
         src/frontend/backoffice_import_panel.hpp
         src/frontend/shopping_list_action.hpp
         src/frontend/cash_shift_panel.cpp

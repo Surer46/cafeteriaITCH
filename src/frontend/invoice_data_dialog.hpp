@@ -10,6 +10,7 @@
 namespace app::frontend {
 
 // B22: «Datos para facturar» de una venta (vista previa, CSV, JSON, impresión) o de un rango (resumen, CSV, JSON).
+// B24: en una venta, además, una línea con el cliente y el botón «Datos del cliente...».
 // Los importes y textos son del servicio.
 class InvoiceDataDialog : public wxDialog {
 public:
@@ -25,6 +26,9 @@ private:
     void on_save(contracts::InvoiceFormat format);
     void on_print();
     void show_message(const wxString& text, bool is_error);
+    // Vuelve a pedir la vista previa y el cliente de la venta.
+    bool refresh_sale();
+    void on_receiver();
 
     std::shared_ptr<contracts::IInvoiceDataService> service_;
     std::shared_ptr<contracts::IPrintConfigService> print_config_;
@@ -34,6 +38,8 @@ private:
     wxButton* btn_csv_{nullptr};
     wxButton* btn_json_{nullptr};
     wxButton* btn_print_{nullptr};
+    wxStaticText* lbl_client_{nullptr};
+    wxButton* btn_client_{nullptr};
 };
 
 } // namespace app::frontend

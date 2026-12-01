@@ -1,8 +1,9 @@
 #include "app/services/sqlite_tax_service.hpp"
-#include "app/contracts/text_width.hpp"
 
 #include <vector>
 #include "app/domain/clock.hpp"
+#include "app/services/catalog_writes.hpp"
+#include "app/services/fiscal_text.hpp"
 #include "app/services/identifiers.hpp"
 #include "app/services/sale_taxes.hpp"
 
@@ -21,84 +22,6 @@ std::string trim(const std::string& s) {
     if (b == std::string::npos) return "";
     const std::size_t e = s.find_last_not_of(" \t");
     return s.substr(b, e - b + 1);
-}
-
-// Puntos de código de un texto UTF-8; false si la codificación no es válida.
-bool decode_utf8(const std::string& s, std::vector<std::uint32_t>& out) {
-    out.clear();
-    for (std::size_t i = 0; i < s.size();) {
-        const unsigned char c = static_cast<unsigned char>(s[i]);
-        int extra = 0;
-        std::uint32_t cp = 0, min = 0;
-        if (c < 0x80) { cp = c; }
-        else if ((c & 0xE0) == 0xC0) { cp = c & 0x1F; extra = 1; min = 0x80; }
-        else if ((c & 0xF0) == 0xE0) { cp = c & 0x0F; extra = 2; min = 0x800; }
-        else if ((c & 0xF8) == 0xF0) { cp = c & 0x07; extra = 3; min = 0x10000; }
-        else return false;
-        if (i + static_cast<std::size_t>(extra) >= s.size()) return false;
-        for (int k = 1; k <= extra; ++k) {
-            const unsigned char n = static_cast<unsigned char>(s[i + static_cast<std::size_t>(k)]);
-            if ((n & 0xC0) != 0x80) return false;
-            cp = (cp << 6) | (n & 0x3F);
-        }
-        if (cp < min || cp > 0x10FFFF || (cp >= 0xD800 && cp <= 0xDFFF)) return false;
-        out.push_back(cp);
-        i += static_cast<std::size_t>(extra) + 1;
-    }
-    return true;
-}
-
-bool is_control(std::uint32_t cp) { return cp < 0x20 || (cp >= 0x7F && cp <= 0x9F); }
-
-// Separadores y marcas de dirección invisibles: engañan a quien lee (dos textos distintos se ven iguales). Casi todos
-// son además Default_Ignorable_Code_Point; U+2028 no lo es. El rango U+200B..U+200F incluye los unificadores U+200C y
-// U+200D, que check_text admite únicamente donde dice joins_letters.
-bool is_invisible_separator(std::uint32_t cp) {
-    return (cp >= 0x200B && cp <= 0x200F) || (cp >= 0x2028 && cp <= 0x202E) || (cp >= 0x2066 && cp <= 0x2069) || cp == 0xFEFF;
-}
-
-// Un unificador vale solo entre dos letras o marcas visibles de la misma escritura, y solo en las escrituras que lo usan
-// (contracts::joiner_script): ni al inicio, ni al final, ni junto a otro invisible, un dígito, un espacio o un signo.
-// Una marca heredada antes del unificador (por ejemplo la hamza árabe U+0654) toma la escritura de su letra.
-bool joins_letters(const std::vector<std::uint32_t>& cps, std::size_t i) {
-    if (i == 0 || i + 1 >= cps.size() || !contracts::is_unicode_visible_letter_or_mark(cps[i - 1]) ||
-        !contracts::is_unicode_visible_letter_or_mark(cps[i + 1])) {
-        return false;
-    }
-    std::size_t left = i - 1;
-    while (left > 0 && contracts::joiner_script(cps[left]) == contracts::kInheritedScript &&
-           contracts::is_unicode_visible_letter_or_mark(cps[left - 1])) {
-        --left;
-    }
-    const int script = contracts::joiner_script(cps[left]);
-    return script > 0 && script == contracts::joiner_script(cps[i + 1]);
-}
-
-// Texto libre: longitud en caracteres (puntos de código), sin controles, separadores ni caracteres que no se ven
-// (Default_Ignorable_Code_Point), salvo los unificadores bien colocados. `extra` limita además a letras, números y
-// marcas combinantes de cualquier escritura, más esos signos.
-std::string check_text(const std::string& value, const char* what, std::size_t min, std::size_t max, const char* extra = nullptr) {
-    std::vector<std::uint32_t> cps;
-    if (!decode_utf8(value, cps)) return std::string(what) + " tiene caracteres no válidos.";
-    for (std::size_t i = 0; i < cps.size(); ++i) {
-        const std::uint32_t cp = cps[i];
-        bool ok = false;
-        if (contracts::is_zero_width_joiner(cp)) {
-            ok = joins_letters(cps, i);
-        } else {
-            ok = !is_control(cp) && !is_invisible_separator(cp) && !contracts::is_default_ignorable(cp);
-            if (ok && extra) {
-                ok = contracts::is_unicode_letter_number_or_mark(cp);
-                for (const char* p = extra; !ok && *p; ++p) ok = cp == static_cast<unsigned char>(*p);
-            }
-        }
-        if (!ok) return std::string(what) + " tiene caracteres no permitidos.";
-    }
-    if (cps.size() < min || cps.size() > max) {
-        return std::string(what) + (min > 0 ? " debe tener de " + std::to_string(min) + " a " + std::to_string(max) + " caracteres."
-                                            : " admite hasta " + std::to_string(max) + " caracteres.");
-    }
-    return "";
 }
 
 std::string describe(const contracts::FiscalDataDto& d) {
@@ -179,7 +102,7 @@ OperationResult run(storage::SqliteDatabase& db, const char* sql, const std::vec
 
 // Nombre y tasa válidos y sin otro impuesto igual (sin distinguir mayúsculas).
 OperationResult check_tax(storage::SqliteDatabase& db, const std::string& name, std::int64_t rate_bp, const std::string& own_id) {
-    const std::string bad = check_text(name, "El nombre del impuesto", 1, 30);
+    const std::string bad = check_fiscal_text(name, "El nombre del impuesto", 1, 30);
     if (!bad.empty()) return OperationResult::fail(ErrorCode::InvalidInput, bad);
     if (rate_bp < 0 || rate_bp > 10000) return OperationResult::fail(ErrorCode::InvalidInput, "La tasa debe estar entre 0 % y 100 %.");
     auto prep = db.prepare("SELECT COUNT(*) FROM taxes WHERE lower(name) = lower(?) AND rate_bp = ? AND id <> ?;");
@@ -256,12 +179,12 @@ OperationResult SqliteTaxService::set_fiscal_data(const contracts::FiscalDataDto
                                          "Escriba el nombre del identificador, su valor y la razón social (o deje todo vacío para quitar los datos).");
         }
         const std::string errors[] = {
-            check_text(d.tax_id_label, "El nombre del identificador", 2, 20),
-            check_text(d.tax_id, "El identificador", 3, 30, " -./&"),
-            check_text(d.legal_name, "La razón social", 1, 150),
-            check_text(d.tax_regime, "El régimen", 0, 100),
-            check_text(d.address, "La dirección", 0, 200),
-            check_text(d.postal_code, "El código postal", 0, 12, " -"),
+            check_fiscal_text(d.tax_id_label, "El nombre del identificador", 2, 20),
+            check_fiscal_text(d.tax_id, "El identificador", 3, 30, " -./&"),
+            check_fiscal_text(d.legal_name, "La razón social", 1, 150),
+            check_fiscal_text(d.tax_regime, "El régimen", 0, 100),
+            check_fiscal_text(d.address, "La dirección", 0, 200),
+            check_fiscal_text(d.postal_code, "El código postal", 0, 12, " -"),
         };
         for (const auto& e : errors) {
             if (!e.empty()) return OperationResult::fail(ErrorCode::InvalidInput, e);
@@ -455,7 +378,8 @@ OperationResult SqliteTaxService::set_product_tax(const std::string& product_id,
     auto perm = require("inventory.manage_products", kNoProducts);
     if (!perm.is_success()) return perm;
     const std::string product_key = trim(product_key_in), unit_key = trim(unit_key_in);
-    for (const auto& e : {check_text(product_key, "La clave de producto", 0, 20), check_text(unit_key, "La clave de unidad", 0, 20)}) {
+    for (const auto& e : {check_fiscal_text(product_key, "La clave de producto", 0, kMaxTaxKeyChars),
+                          check_fiscal_text(unit_key, "La clave de unidad", 0, kMaxTaxKeyChars)}) {
         if (!e.empty()) return OperationResult::fail(ErrorCode::InvalidInput, e);
     }
     return write("PRODUCT_TAX_SET", [&](std::string& details) {
@@ -470,15 +394,8 @@ OperationResult SqliteTaxService::set_product_tax(const std::string& product_id,
         std::string label;
         auto ok = check_assignable(db_, tax_id, label);
         if (!ok.is_success()) return ok;
-        auto upd = db_.prepare("UPDATE products SET tax_id = ?, tax_product_key = ?, tax_unit_key = ? WHERE id = ?;");
-        if (!upd.is_success()) return OperationResult::fail(upd.error_code(), upd.error_message());
-        auto u = std::move(upd.value());
-        if (tax_id.empty()) u.bind_null(1); else u.bind_text(1, tax_id);
-        u.bind_text(2, product_key);
-        u.bind_text(3, unit_key);
-        u.bind_text(4, product_id);
-        auto done = u.step();
-        if (!done.is_success()) return OperationResult::fail(done.error_code(), done.error_message());
+        auto stored = writes::store_product_tax(db_, product_id, tax_id, product_key, unit_key);
+        if (!stored.is_success()) return stored;
         details = "Producto «" + name + "»: impuesto " + (tax_id.empty() ? std::string("según su categoría") : label) +
                   "; clave de producto «" + product_key + "»; clave de unidad «" + unit_key + "»";
         return OperationResult::ok();
@@ -503,7 +420,8 @@ OperationResult SqliteTaxService::set_surcharge_tax(const contracts::SurchargeTa
     auto perm = require("config.manage", kNoConfig);
     if (!perm.is_success()) return perm;
     const std::string product_key = trim(data.product_key), unit_key = trim(data.unit_key);
-    for (const auto& e : {check_text(product_key, "La clave de producto", 0, 20), check_text(unit_key, "La clave de unidad", 0, 20)}) {
+    for (const auto& e : {check_fiscal_text(product_key, "La clave de producto", 0, kMaxTaxKeyChars),
+                          check_fiscal_text(unit_key, "La clave de unidad", 0, kMaxTaxKeyChars)}) {
         if (!e.empty()) return OperationResult::fail(ErrorCode::InvalidInput, e);
     }
     return write("SURCHARGE_TAX_SET", [&](std::string& details) {
@@ -524,3 +442,27 @@ OperationResult SqliteTaxService::set_surcharge_tax(const contracts::SurchargeTa
 }
 
 } // namespace app::services
+
+namespace app::services::writes {
+
+contracts::OperationResult check_tax_assignable(storage::SqliteDatabase& db, const std::string& tax_id) {
+    std::string label;
+    return check_assignable(db, tax_id, label);
+}
+
+contracts::OperationResult store_product_tax(storage::SqliteDatabase& db, const std::string& product_id, const std::string& tax_id,
+                                             const std::string& product_key, const std::string& unit_key) {
+    using contracts::OperationResult;
+    auto prep = db.prepare("UPDATE products SET tax_id = ?, tax_product_key = ?, tax_unit_key = ? WHERE id = ?;");
+    if (!prep.is_success()) return OperationResult::fail(prep.error_code(), prep.error_message());
+    auto st = std::move(prep.value());
+    if (tax_id.empty()) st.bind_null(1); else st.bind_text(1, tax_id);
+    st.bind_text(2, product_key);
+    st.bind_text(3, unit_key);
+    st.bind_text(4, product_id);
+    auto step = st.step();
+    if (!step.is_success()) return OperationResult::fail(step.error_code(), step.error_message());
+    return OperationResult::ok();
+}
+
+} // namespace app::services::writes

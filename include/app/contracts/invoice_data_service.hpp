@@ -60,6 +60,25 @@ struct InvoiceTotalsDto {
     Money net_after_refunds{Money::zero()};    // amount - refunded
 };
 
+// B24: datos del cliente que pide la factura (receptor). Son opcionales y por venta; si se capturan, el nombre del
+// identificador, el identificador y el nombre o razón social son obligatorios. Sin reglas de ningún país. Son datos
+// personales: no van a la bitácora.
+struct InvoiceReceiverDto {
+    std::string tax_id_label;   // 2 a 20
+    std::string tax_id;         // 3 a 30: letras, números y marcas de cualquier escritura, espacio, - . / &
+    std::string legal_name;     // nombre o razón social, 1 a 150
+    std::string postal_code;    // opcional, hasta 12
+    std::string tax_regime;     // opcional, hasta 100
+    std::string invoice_use;    // uso o motivo de la factura, opcional, hasta 100
+    std::string email;          // opcional, hasta 254
+    bool can_delete{false};     // solo al leer: si la cuenta actual puede borrarlos
+
+    bool empty() const {
+        return tax_id_label.empty() && tax_id.empty() && legal_name.empty() && postal_code.empty() && tax_regime.empty() &&
+               invoice_use.empty() && email.empty();
+    }
+};
+
 struct InvoiceSaleDto {
     std::string folio;
     std::string created_at;
@@ -67,6 +86,8 @@ struct InvoiceSaleDto {
     BreakdownStatus breakdown{BreakdownStatus::None};
     IssuerOrigin issuer_origin{IssuerOrigin::None};
     FiscalDataDto issuer;
+    bool has_receiver{false};       // B24
+    InvoiceReceiverDto receiver;    // válido solo si has_receiver
     std::vector<InvoiceConceptDto> concepts;
     InvoiceTotalsDto totals;
 };
@@ -108,6 +129,13 @@ public:
 
     // Comprobante «Datos para facturar» de una venta, para la vista previa y la impresora térmica.
     virtual Result<TicketDto> get_sale_invoice_document(const std::string& folio) = 0;
+
+    // B24: receptor de una venta. Ver, capturar y corregir: pos.reprint o reports.view. Sin datos, get devuelve un
+    // DTO vacío. Corregir reemplaza lo anterior (sin historial). Bitácora INVOICE_RECEIVER_SET, sin los datos.
+    virtual Result<InvoiceReceiverDto> get_sale_receiver(const std::string& folio) = 0;
+    virtual OperationResult set_sale_receiver(const std::string& folio, const InvoiceReceiverDto& receiver) = 0;
+    // Borrar: reports.view. Bitácora INVOICE_RECEIVER_DELETED. Los respaldos y archivos ya hechos conservan el dato.
+    virtual OperationResult delete_sale_receiver(const std::string& folio) = 0;
 };
 
 } // namespace app::contracts
