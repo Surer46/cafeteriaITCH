@@ -13,6 +13,9 @@ Verifica:
  6. Sin inventory.manage_products la subsección no aparece.
  7. Los seis estados (pantalla completa, 1200x720 y 960x600): sin barra horizontal ni texto cortado, botones de al menos
     48 (Táctil) o 34 lógicos, y sin barra vertical en pantalla completa, con la vista previa cargada.
+ 8. B23: en esos seis estados las cuatro filas de archivos caben en su tarjeta sin taparse entre sí, y la vista previa no
+    las cubre. Productos con impuesto y claves, y el archivo «Impuestos de productos»: una fila con un impuesto
+    inexistente impide importar; el lote válido se comprueba en SQLite y en la bitácora.
 Las capturas quedan en qa_visual/b20/ (o en B20_QA_DIR).
 """
 
@@ -50,6 +53,8 @@ from gui_dpi import (
     click_sidebar_section,
     click_subnav,
     get_window_scale,
+    get_text,
+    measure_text_extent,
 )
 from fullscreen_layout_lib import (
     capture_window_img,
@@ -73,6 +78,7 @@ QA_DIR = os.environ.get("B20_QA_DIR") or os.path.join(REPO_ROOT, "qa_visual", "b
 OWNER_USER, OWNER_PASS = "dueno_b20", "ClaveB20!2026"
 NOPERM_USER = "ventas_b20"
 SCREEN = "Importar datos"
+FILE_LABELS = ("Productos", "Ingredientes", "Recetas", "Impuestos de productos")
 
 
 def db_one(db_path, sql, args=()):
@@ -104,12 +110,12 @@ def path_edits(hwnd):
     content, _ = find_content_container(hwnd)
     edits = [(h, get_rect(h)) for (h, c, _t) in enum_children(content) if c.lower() == "edit" and user32.IsWindowVisible(h)]
     edits.sort(key=lambda x: x[1][1])
-    assert len(edits) == 3, f"Deben verse tres campos de ruta, hay {len(edits)}"
-    return [h for h, _r in edits]   # Productos, Ingredientes, Recetas
+    assert len(edits) == 4, f"Deben verse cuatro campos de ruta, hay {len(edits)}"
+    return [h for h, _r in edits]   # Productos, Ingredientes, Recetas, Impuestos de productos
 
 
-def set_paths(hwnd, products="", ingredients="", recipes=""):
-    for h, text in zip(path_edits(hwnd), (products, ingredients, recipes)):
+def set_paths(hwnd, products="", ingredients="", recipes="", taxes=""):
+    for h, text in zip(path_edits(hwnd), (products, ingredients, recipes, taxes)):
         set_edit_text(h, text)
     time.sleep(0.4)
 
@@ -132,6 +138,54 @@ def text_of(hwnd):
 def validate(hwnd):
     click_button(button(hwnd, "Validar")[0])
     time.sleep(0.7)
+
+
+def overlap(a, b):
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def check_file_rows(hwnd, content, name, fullscreen):
+    """B23: las cuatro filas (rótulo, campo y sus dos botones) y «Validar»/«Importar», dentro de su tarjeta y sin taparse."""
+    edits = path_edits(hwnd)
+    card = user32.GetParent(user32.GetParent(edits[0]))
+    card_rc, content_rc = get_rect(card), get_rect(content)
+    statics = {}
+    for (h, c, t) in enum_children(card):
+        if c.lower() == "static" and user32.IsWindowVisible(h) and t in FILE_LABELS:
+            statics[t] = h
+    assert sorted(statics) == sorted(FILE_LABELS), f"{name}: rótulos de las filas: {sorted(statics)}"
+    browse = button(hwnd, "Examinar...")
+    save = button(hwnd, "Guardar plantilla")
+    assert len(browse) == 4 and len(save) == 4, f"{name}: botones por fila {len(browse)}/{len(save)}"
+    items, rows = [], []
+    for i, label in enumerate(FILE_LABELS):
+        h = statics[label]
+        r = get_rect(h)
+        needed = measure_text_extent(h, label)[0]
+        assert r[2] - r[0] >= needed, f"{name}: rótulo «{label}» de {r[2] - r[0]}px ({needed}px)"
+        parts = [(f"rótulo {label}", r), (f"campo {label}", get_rect(user32.GetParent(edits[i]))),
+                 (f"examinar {label}", get_rect(browse[i])), (f"plantilla {label}", get_rect(save[i]))]
+        items += parts
+        rows.append((min(p[1][1] for p in parts), max(p[1][3] for p in parts)))
+    actions = [(t, get_rect(button(hwnd, t)[0])) for t in ("Validar", "Importar")]
+    items += actions
+    for i, (n1, a) in enumerate(items):
+        assert a[0] >= card_rc[0] and a[2] <= card_rc[2] and a[1] >= card_rc[1] and a[3] <= card_rc[3], \
+            f"{name}: {n1} fuera de su tarjeta: {a} vs {card_rc}"
+        for n2, b in items[i + 1:]:
+            assert not overlap(a, b), f"{name}: {n1} {a} se encima con {n2} {b}"
+    for i in range(3):
+        assert rows[i][1] <= rows[i + 1][0], f"{name}: la fila {i + 1} se mete en la siguiente: {rows}"
+    assert rows[3][1] <= min(a[1] for _n, a in actions), f"{name}: la cuarta fila tapa los botones de abajo"
+    for (h, c, _t) in enum_children(content):   # ninguna otra tarjeta cubre la de archivos
+        if h != card and user32.IsWindowVisible(h) and user32.GetParent(h) == user32.GetParent(card):
+            assert not overlap(get_rect(h), card_rc), f"{name}: otra tarjeta cubre la de archivos: {get_rect(h)} vs {card_rc}"
+    below = max(rows[3][1], max(a[3] for _n, a in actions)) - content_rc[3]
+    if fullscreen:
+        assert below <= 0, f"{name}: filas o botones bajo el borde en pantalla completa ({below}px)"
+    scale = get_window_scale(hwnd) or 1.0
+    print(f"  [MEDIDA] {name}: filas de {[round((b - a) / scale) for a, b in rows]} lógicos; botones de abajo "
+          f"{'visibles sin desplazar' if below <= 0 else f'a {round(below / scale)} lógicos bajo el borde (con barra)'}", flush=True)
 
 
 def check_layout(hwnd, touch, name, shot=None, fullscreen=False):
@@ -161,6 +215,7 @@ def check_layout(hwnd, touch, name, shot=None, fullscreen=False):
     for h in path_edits(hwnd) + preview_list(hwnd):
         r = get_rect(h)
         assert r[0] >= crc[0] and r[2] <= crc[2], f"{name}: control fuera del contenido: {r} vs {crc}"
+    check_file_rows(hwnd, content, name, fullscreen)
     stacked = get_rect(button(hwnd, "Examinar...")[0])[1] > get_rect(path_edits(hwnd)[0])[3]
     lists = preview_list(hwnd)
     lh = round((get_rect(lists[0])[3] - get_rect(lists[0])[1]) / scale) if lists else 0
@@ -228,7 +283,8 @@ def scenario_profile(proc, hwnd, db_path, data_dir, work, label, touch):
     assert raw.startswith(b"\xef\xbb\xbf"), "La plantilla se guarda en UTF-8 con BOM"
     header = raw[3:].decode("utf-8").splitlines()[0]
     expected = ("nombre,medida,minimo,existencia_inicial,costo_total_inicial" if touch
-                else "sku,nombre,categoria,precio,codigo_barras,tipo,activo,controla_existencia")
+                else "sku,nombre,categoria,precio,codigo_barras,tipo,activo,controla_existencia,impuesto,tasa_impuesto,"
+                     "clave_producto,clave_unidad")
     assert header == expected, f"Encabezado de la plantilla: {header}"
     assert not os.path.exists(tpl + ".tmp"), "No queda el temporal"
     assert "Plantilla guardada" in text_of(hwnd)
@@ -336,6 +392,88 @@ def scenario_profile(proc, hwnd, db_path, data_dir, work, label, touch):
     print("  [OK] Punto y coma en Windows-1252: aviso, precio $18.50 y acentos correctos", flush=True)
 
 
+def seed_taxes(db_path):
+    con = sqlite3.connect(db_path, timeout=10)
+    try:
+        for tid, name, rate, active in (("tax-b23-iva", "IVA", 1600, 1), ("tax-b23-cafe", "Café exento", 0, 1),
+                                        ("tax-b23-old", "Antiguo", 500, 0)):
+            con.execute("INSERT OR IGNORE INTO taxes (id, name, rate_bp, is_active, created_at, updated_at) "
+                        "VALUES (?, ?, ?, ?, '2026-01-01 00:00:00', '2026-01-01 00:00:00')", (tid, name, rate, active))
+        con.commit()
+    finally:
+        con.close()
+
+
+def fiscal_of(db_path, sku):
+    return db_one(db_path, "SELECT COALESCE(t.name || ' ' || t.rate_bp, '-') || '|' || p.tax_product_key || '|' || p.tax_unit_key "
+                           "FROM products p LEFT JOIN taxes t ON t.id = p.tax_id WHERE p.sku = ?", (sku,))
+
+
+def scenario_taxes(pid, hwnd, db_path, work, label, touch):
+    """B23: productos nuevos con impuesto y claves, y «Impuestos de productos» sobre los importados antes."""
+    prof = "Táctil" if touch else "Estándar"
+    tag = f"{label.lower()}_{'tactil' if touch else 'estandar'}"
+    suffix = "T" if touch else "E"
+    print(f"\n--- B23, perfil {prof} ---", flush=True)
+    set_profile_touch(hwnd, touch)
+    set_client_logical_size(hwnd, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.4)
+    goto_import(hwnd)
+
+    tpl = os.path.join(work, f"plantilla_impuestos_{suffix}.csv")
+    save_template(pid, hwnd, 3, tpl)
+    raw = open(tpl, "rb").read()
+    assert raw.startswith(b"\xef\xbb\xbf") and raw[3:].decode("utf-8").splitlines()[0] == \
+        "sku,impuesto,tasa_impuesto,clave_producto,clave_unidad", raw[:80]
+
+    head = "sku,nombre,categoria,precio,tipo,controla_existencia,impuesto,tasa_impuesto,clave_producto,clave_unidad\r\n"
+    bad = write(os.path.join(work, f"productos_impuesto_mal_{suffix}.csv"),
+                head + f"IMP-{suffix},Té con impuesto {suffix},Bebidas,20,directo,no,IVA,16,50202300,H87\r\n"
+                       f"MAL-{suffix},Sin impuesto real {suffix},Bebidas,20,directo,no,IEPS,8,,\r\n")
+    before = counts(db_path)
+    set_paths(hwnd, products=bad)
+    validate(hwnd)
+    rows = read_list_rows(preview_list(hwnd)[0], 4)
+    assert [r[2] for r in rows] == ["Correcta", "Error"], rows
+    assert "impuesto IVA 16 %" in rows[0][3] and "clave de producto «50202300»" in rows[0][3], rows[0][3]
+    assert "No existe el impuesto «IEPS» con 8 %" in rows[1][3] and "Datos fiscales e impuestos" in rows[1][3], rows[1][3]
+    assert not user32.IsWindowEnabled(button(hwnd, "Importar")[0]) and counts(db_path) == before
+
+    good = write(os.path.join(work, f"productos_impuesto_{suffix}.csv"),
+                 head + f"IMP-{suffix},Té con impuesto {suffix},Bebidas,20,directo,no,iva,16,50202300,H87\r\n")
+    existing = write(os.path.join(work, f"impuestos_productos_{suffix}.csv"),
+                     "sku;impuesto;tasa_impuesto;clave_producto;clave_unidad\r\n"
+                     f"CAF-{suffix};Café exento;0;90101700;\r\n"
+                     f"GAL-{suffix};;;;\r\n", encoding="cp1252")
+    set_paths(hwnd, products=good, taxes=existing)
+    validate(hwnd)
+    rows = read_list_rows(preview_list(hwnd)[0], 4)
+    assert [r[2] for r in rows] == ["Correcta"] * 3, rows
+    assert "Cambia: impuesto según su categoría → Café exento 0 %" in rows[1][3] and "Sin cambios" in rows[2][3], rows
+    assert "Windows-1252" in text_of(hwnd)
+    check_layout(hwnd, touch, f"Importar datos {prof} 1200x720 impuestos", f"{tag}_1200x720_impuestos.png")
+    set_client_logical_size(hwnd, 960, 600, x_log=16, y_log=16)
+    time.sleep(0.7)
+    check_layout(hwnd, touch, f"Importar datos {prof} 960x600 impuestos", f"{tag}_960x600_impuestos.png")
+    set_client_logical_size(hwnd, 1200, 720, x_log=16, y_log=16)
+    time.sleep(0.4)
+    events = db_one(db_path, "SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'")
+    post_click_button(button(hwnd, "Importar")[0])
+    wait_messagebox_and_read(pid, "Importar datos", "Sí")
+    done = wait_messagebox_and_read(pid, "Importación terminada", "Aceptar", timeout=15.0)
+    time.sleep(0.5)
+    shown = " ".join(str(done).split()) + " " + text_of(hwnd)
+    assert "Productos nuevos con impuesto: 1; con claves: 1." in shown, shown
+    assert "Impuestos de productos: 1 cambiados, 1 sin cambios." in shown, shown
+    assert fiscal_of(db_path, f"IMP-{suffix}") == "IVA 1600|50202300|H87", fiscal_of(db_path, f"IMP-{suffix}")
+    assert fiscal_of(db_path, f"CAF-{suffix}") == "Café exento 0|90101700|", fiscal_of(db_path, f"CAF-{suffix}")
+    assert fiscal_of(db_path, f"GAL-{suffix}") == "-||"
+    assert db_one(db_path, "SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'") == events + 1
+    logged = db_one(db_path, "SELECT details FROM audit_events WHERE event_type='PRODUCT_TAX_SET' ORDER BY rowid DESC LIMIT 1")
+    assert f"(CAF-{suffix})" in logged and "antes [impuesto según su categoría" in logged and "ahora [impuesto Café exento 0 %" in logged, logged
+    print("  [OK] B23: error por impuesto inexistente; importados impuesto y claves nuevos y de un producto existente", flush=True)
+
+
 def seed_noperm(db_path):
     con = sqlite3.connect(db_path, timeout=10)
     try:
@@ -412,6 +550,11 @@ def run_suite(label, exe_path):
             assert db_one(db_path, "SELECT COUNT(*) FROM backup_files WHERE kind='PRE_IMPORT'") == 4, "Cuatro copias previas (dos por perfil)"
             assert db_one(db_path, "SELECT COUNT(*) FROM backup_files WHERE kind='LOCAL'") == 0, "Ninguna cuenta como manual"
             print(f"  [OK] Respaldos lista {kinds.count('Antes de importar')} copias «Antes de importar»", flush=True)
+
+            # B23 (después de contar las cuatro copias previas de B20)
+            seed_taxes(db_path)
+            for touch in (False, True):
+                scenario_taxes(proc.pid, hwnd, db_path, work, label, touch)
         finally:
             close_proc(proc, hwnd)
 

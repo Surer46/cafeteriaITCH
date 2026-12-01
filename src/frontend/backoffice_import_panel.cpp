@@ -29,6 +29,7 @@ const char* template_file_name(contracts::ImportKind kind) {
         case contracts::ImportKind::Products: return "productos.csv";
         case contracts::ImportKind::Ingredients: return "ingredientes.csv";
         case contracts::ImportKind::Recipes: return "recetas.csv";
+        case contracts::ImportKind::ProductTaxes: return "impuestos_productos.csv";
     }
     return "datos.csv";
 }
@@ -86,8 +87,9 @@ void BackofficeImportPanel::build_ui() {
     title->SetForegroundColour(Theme::ColorBrandDeep);
     files_sizer->Add(title, 0, wxBOTTOM, FromDIP(4));
     help_text_ = wxString::FromUTF8(
-        "Crea productos, ingredientes y recetas desde archivos CSV (llena solo los que necesites). Solo crea registros "
-        "nuevos: no actualiza lo que ya existe ni importa combos, promociones, imágenes o cuentas.");
+        "Llena solo los archivos CSV que necesites. Productos, ingredientes y recetas solo crean registros nuevos: no "
+        "actualiza lo que ya existe ni importa combos, promociones, imágenes o cuentas. «Impuestos de productos» cambia "
+        "solo impuesto y claves de productos y combos existentes.");
     lbl_help_ = new wxStaticText(files_card_, wxID_ANY, help_text_);
     lbl_help_->SetFont(Theme::get_font_small());
     lbl_help_->SetForegroundColour(Theme::ColorTextSecondary);
@@ -246,7 +248,8 @@ contracts::ImportBatchDto BackofficeImportPanel::current_batch() const {
         const std::string path(v.ToUTF8().data());
         if (r.kind == contracts::ImportKind::Products) batch.products_path = path;
         else if (r.kind == contracts::ImportKind::Ingredients) batch.ingredients_path = path;
-        else batch.recipes_path = path;
+        else if (r.kind == contracts::ImportKind::Recipes) batch.recipes_path = path;
+        else batch.product_taxes_path = path;
     }
     return batch;
 }
@@ -425,9 +428,18 @@ void BackofficeImportPanel::on_import() {
         return;
     }
     const auto& r = res.value();
-    const wxString done = wxString::Format(
-        wxString::FromUTF8("Importados: %zu ingredientes, %zu productos y %zu recetas (%zu con existencia inicial). Copia previa: %s"),
-        r.ingredients_created, r.products_created, r.recipes_created, r.initial_stock_count, from_utf8(r.backup_file_name));
+    wxString done = wxString::Format(
+        wxString::FromUTF8("Importados: %zu ingredientes, %zu productos y %zu recetas (%zu con existencia inicial)."),
+        r.ingredients_created, r.products_created, r.recipes_created, r.initial_stock_count);
+    if (r.products_with_tax > 0 || r.products_with_keys > 0) {
+        done += wxString::Format(wxString::FromUTF8(" Productos nuevos con impuesto: %zu; con claves: %zu."),
+                                 r.products_with_tax, r.products_with_keys);
+    }
+    if (r.taxes_changed > 0 || r.taxes_unchanged > 0) {
+        done += wxString::Format(wxString::FromUTF8(" Impuestos de productos: %zu cambiados, %zu sin cambios."),
+                                 r.taxes_changed, r.taxes_unchanged);
+    }
+    done += wxString::FromUTF8(" Copia previa: ") + from_utf8(r.backup_file_name);
     clear_preview(wxString::FromUTF8("Importación terminada. Para importar más, elige otros archivos."));
     set_summary(done, false);
     on_resize();

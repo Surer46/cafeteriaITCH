@@ -121,7 +121,8 @@ target_compile_definitions(test_b20 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURC
 add_test(NAME CsvReaderTest COMMAND test_b20 csv)
 add_test(NAME QuantityParseTest COMMAND test_b20 quantity)
 add_test(NAME ImportTest COMMAND test_b20 import)
-set_tests_properties(CsvReaderTest QuantityParseTest ImportTest PROPERTIES TIMEOUT 300)
+add_test(NAME ImportTaxTest COMMAND test_b20 taxes)   # B23
+set_tests_properties(CsvReaderTest QuantityParseTest ImportTest ImportTaxTest PROPERTIES TIMEOUT 300)
 
 add_executable(test_b21 test_b21.cpp)
 target_link_libraries(test_b21 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)

@@ -2,6 +2,7 @@
 
 #include <map>
 #include <set>
+#include "app/contracts/tax_rate.hpp"
 #include "app/domain/quantity_format.hpp"
 #include "app/services/catalog_writes.hpp"
 
@@ -45,13 +46,21 @@ struct ProductInfo {
     bool prepared{false};
     bool combo{false};
     bool has_recipe{false};
+    // B23: impuesto y claves actuales
+    std::string name;
+    std::string tax_id;      // vacío = el de su categoría
+    std::string tax_label;   // etiqueta del impuesto propio
+    std::string product_key;
+    std::string unit_key;
 };
 
 contracts::Result<std::map<std::string, ProductInfo>> load_products(storage::SqliteDatabase& db) {
     using R = contracts::Result<std::map<std::string, ProductInfo>>;
     auto prep = db.prepare(
         "SELECT p.sku, p.id, p.is_prepared, p.is_combo, "
-        "EXISTS(SELECT 1 FROM recipes r WHERE r.product_id = p.id) FROM products p;");
+        "EXISTS(SELECT 1 FROM recipes r WHERE r.product_id = p.id), "
+        "p.name, COALESCE(p.tax_id, ''), t.name, t.rate_bp, p.tax_product_key, p.tax_unit_key "
+        "FROM products p LEFT JOIN taxes t ON t.id = p.tax_id;");
     if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
     auto stmt = std::move(prep.value());
     std::map<std::string, ProductInfo> out;
@@ -59,7 +68,17 @@ contracts::Result<std::map<std::string, ProductInfo>> load_products(storage::Sql
         auto step = stmt.step();
         if (!step.is_success()) return R::fail(step.error_code(), step.error_message());
         if (!step.value()) break;
-        out[stmt.get_text(0)] = ProductInfo{stmt.get_text(1), stmt.get_int64(2) != 0, stmt.get_int64(3) != 0, stmt.get_int64(4) != 0};
+        ProductInfo info;
+        info.id = stmt.get_text(1);
+        info.prepared = stmt.get_int64(2) != 0;
+        info.combo = stmt.get_int64(3) != 0;
+        info.has_recipe = stmt.get_int64(4) != 0;
+        info.name = stmt.get_text(5);
+        info.tax_id = stmt.get_text(6);
+        if (!stmt.is_null(7)) info.tax_label = contracts::tax_label(stmt.get_text(7), stmt.get_int64(8));
+        info.product_key = stmt.get_text(9);
+        info.unit_key = stmt.get_text(10);
+        out[stmt.get_text(0)] = std::move(info);
     }
     return R::ok(std::move(out));
 }
@@ -77,6 +96,106 @@ contracts::Result<std::set<std::string>> load_text_set(storage::SqliteDatabase& 
         out.insert(stmt.get_text(0));
     }
     return R::ok(std::move(out));
+}
+
+// ------------------------------------------------------------------------------------------- B23: impuestos y claves
+struct TaxInfo {
+    std::string id;
+    std::string name;
+    std::int64_t rate_bp{0};
+    bool active{false};
+};
+
+contracts::Result<std::vector<TaxInfo>> load_taxes(storage::SqliteDatabase& db) {
+    using R = contracts::Result<std::vector<TaxInfo>>;
+    auto prep = db.prepare("SELECT id, name, rate_bp, is_active FROM taxes ORDER BY name, rate_bp DESC;");
+    if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
+    auto stmt = std::move(prep.value());
+    std::vector<TaxInfo> out;
+    while (true) {
+        auto step = stmt.step();
+        if (!step.is_success()) return R::fail(step.error_code(), step.error_message());
+        if (!step.value()) break;
+        out.push_back(TaxInfo{stmt.get_text(0), stmt.get_text(1), stmt.get_int64(2), stmt.get_int64(3) != 0});
+    }
+    return R::ok(std::move(out));
+}
+
+// Busca el impuesto por nombre (sin distinguir mayúsculas; si dos solo difieren en eso, la coincidencia exacta) y tasa
+// exacta. Pone tax_id y tax_label, o añade el motivo del rechazo. No crea ni activa impuestos.
+void resolve_tax(const std::vector<TaxInfo>& taxes, importing::TaxFields& fields, std::vector<std::string>& errors) {
+    if (!fields.names_tax()) return;
+    const std::string key = importing::fold_case(fields.tax_name);
+    std::vector<const TaxInfo*> same_name, matches, exact;
+    for (const auto& t : taxes) {
+        if (importing::fold_case(t.name) != key) continue;
+        same_name.push_back(&t);
+        if (t.rate_bp != fields.rate_bp) continue;
+        matches.push_back(&t);
+        if (t.name == fields.tax_name) exact.push_back(&t);
+    }
+    const std::string wanted = "«" + fields.tax_name + "» con " + contracts::format_tax_rate(fields.rate_bp);
+    if (matches.empty()) {
+        if (same_name.empty()) {
+            errors.push_back("No existe el impuesto " + wanted +
+                             ". Créalo en BackOffice > Configuración > «Datos fiscales e impuestos».");
+            return;
+        }
+        std::string rates, hint;
+        for (const TaxInfo* t : same_name) {
+            rates += (rates.empty() ? "" : ", ") + contracts::format_tax_rate(t->rate_bp) + (t->active ? "" : " (desactivado)");
+            // «0.16» donde se quería 16 %
+            if (fields.rate_bp > 0 && t->rate_bp == fields.rate_bp * 100) {
+                hint = " ¿Quisiste escribir " + contracts::format_tax_rate(t->rate_bp) + "?";
+            }
+        }
+        errors.push_back("No existe el impuesto " + wanted + "; ese nombre tiene " + rates + "." + hint);
+        return;
+    }
+    const auto& found = exact.empty() ? matches : exact;
+    if (found.size() > 1) {
+        errors.push_back("Hay varios impuestos que se llaman " + wanted + "; cambia sus nombres para distinguirlos.");
+        return;
+    }
+    const TaxInfo& tax = *found.front();
+    if (!tax.active) {
+        errors.push_back("El impuesto «" + contracts::tax_label(tax.name, tax.rate_bp) + "» está desactivado.");
+        return;
+    }
+    fields.tax_id = tax.id;
+    fields.tax_label = contracts::tax_label(tax.name, tax.rate_bp);
+}
+
+// Cómo quedaría un producto existente: una celda vacía no cambia nada.
+struct TaxChange {
+    std::string tax_id, tax_label, product_key, unit_key;
+    bool changed{false};
+};
+
+TaxChange change_for(const ProductInfo& now, const importing::TaxFields& fields) {
+    TaxChange c{now.tax_id, now.tax_label, now.product_key, now.unit_key, false};
+    if (!fields.tax_id.empty()) { c.tax_id = fields.tax_id; c.tax_label = fields.tax_label; }
+    if (!fields.product_key.empty()) c.product_key = fields.product_key;
+    if (!fields.unit_key.empty()) c.unit_key = fields.unit_key;
+    c.changed = c.tax_id != now.tax_id || c.product_key != now.product_key || c.unit_key != now.unit_key;
+    return c;
+}
+
+std::string own_tax_text(const std::string& label) { return label.empty() ? std::string("según su categoría") : label; }
+
+// «Cambia: impuesto según su categoría → IVA 16 %; clave de unidad «» → «H87»»
+std::string change_note(const ProductInfo& now, const TaxChange& c) {
+    if (!c.changed) return "Sin cambios";
+    std::string out;
+    auto add = [&](const std::string& part) { out += (out.empty() ? "Cambia: " : "; ") + part; };
+    if (c.tax_id != now.tax_id) add("impuesto " + own_tax_text(now.tax_label) + " → " + own_tax_text(c.tax_label));
+    if (c.product_key != now.product_key) add("clave de producto «" + now.product_key + "» → «" + c.product_key + "»");
+    if (c.unit_key != now.unit_key) add("clave de unidad «" + now.unit_key + "» → «" + c.unit_key + "»");
+    return out;
+}
+
+std::string tax_state(const std::string& label, const std::string& product_key, const std::string& unit_key) {
+    return "[impuesto " + own_tax_text(label) + "; clave de producto «" + product_key + "»; clave de unidad «" + unit_key + "»]";
 }
 
 } // namespace
@@ -170,6 +289,21 @@ contracts::OperationResult SqliteImportService::check_against_database(ParsedBat
             if (!q.is_success()) r.errors.push_back("Cantidad: " + q.error_message());
             else if (q.value() <= 0) r.errors.push_back("La cantidad debe ser mayor que cero.");
         }
+    }
+    // B23: impuestos de productos nuevos y cambios en productos existentes
+    auto taxes = load_taxes(db_);
+    if (!taxes.is_success()) return contracts::OperationResult::fail(taxes.error_code(), taxes.error_message());
+    for (auto& p : parsed.products.records) resolve_tax(taxes.value(), p.tax, p.errors);
+    for (auto& t : parsed.product_taxes.records) {
+        resolve_tax(taxes.value(), t.tax, t.errors);
+        if (t.sku.empty()) continue;
+        auto it = products.value().find(t.sku);
+        if (it == products.value().end()) {
+            if (!batch_products.count(t.sku)) t.errors.push_back("No existe un producto con ese SKU.");
+            continue;
+        }
+        t.name = it->second.name;
+        if (t.errors.empty()) t.note = change_note(it->second, change_for(it->second, t.tax));
     }
     return contracts::OperationResult::ok();
 }
@@ -276,6 +410,16 @@ contracts::Result<contracts::ImportResultDto> SqliteImportService::import_batch(
         if (!created.is_success()) return abort(created.error_code(), parsed.products.file_name, p.row, created.error_message());
         product_ids[p.sku] = created.value();
         ++result.products_created;
+        const bool has_keys = !p.tax.product_key.empty() || !p.tax.unit_key.empty();
+        if (!p.tax.tax_id.empty() || has_keys) {
+            // El impuesto se comprueba otra vez dentro de la transacción: pudo desactivarse durante la copia previa.
+            auto assignable = writes::check_tax_assignable(db_, p.tax.tax_id);
+            if (!assignable.is_success()) return abort(assignable.error_code(), parsed.products.file_name, p.row, assignable.error_message());
+            auto stored = writes::store_product_tax(db_, created.value(), p.tax.tax_id, p.tax.product_key, p.tax.unit_key);
+            if (!stored.is_success()) return abort(stored.error_code(), parsed.products.file_name, p.row, stored.error_message());
+            if (!p.tax.tax_id.empty()) ++result.products_with_tax;
+            if (has_keys) ++result.products_with_keys;
+        }
         if (!p.prepared && p.track_stock) {
             auto linked = writes::insert_direct_stock(db_, created.value(), p.name, p.sku, "");
             if (!linked.is_success()) return abort(linked.error_code(), parsed.products.file_name, p.row, linked.error_message());
@@ -320,18 +464,57 @@ contracts::Result<contracts::ImportResultDto> SqliteImportService::import_batch(
         }
     }
 
+    // 4. B23: impuesto y claves de productos existentes, con el antes y el ahora de cada uno en la bitácora
+    if (!parsed.product_taxes.records.empty()) {
+        auto db_products = load_products(db_);
+        if (!db_products.is_success()) return abort(db_products.error_code(), "", 0, db_products.error_message());
+        const std::string& file = parsed.product_taxes.file_name;
+        for (const auto& t : parsed.product_taxes.records) {
+            auto it = db_products.value().find(t.sku);
+            if (it == db_products.value().end()) return abort(ErrorCode::NotFound, file, t.row, "No existe un producto con el SKU " + t.sku);
+            const ProductInfo& now = it->second;
+            if (!t.tax.tax_id.empty()) {
+                auto assignable = writes::check_tax_assignable(db_, t.tax.tax_id);
+                if (!assignable.is_success()) return abort(assignable.error_code(), file, t.row, assignable.error_message());
+            }
+            const TaxChange c = change_for(now, t.tax);
+            if (!c.changed) {
+                ++result.taxes_unchanged;
+                continue;
+            }
+            auto stored = writes::store_product_tax(db_, now.id, c.tax_id, c.product_key, c.unit_key);
+            if (!stored.is_success()) return abort(stored.error_code(), file, t.row, stored.error_message());
+            auto logged = account_service_->record_audit_event(
+                "PRODUCT_TAX_SET", "Producto «" + now.name + "» (" + t.sku + "), importación CSV: antes " +
+                                       tax_state(now.tax_label, now.product_key, now.unit_key) + "; ahora " +
+                                       tax_state(c.tax_label, c.product_key, c.unit_key));
+            if (!logged.is_success()) return abort(logged.error_code(), file, t.row, "No se pudo registrar en la bitácora. " + logged.error_message());
+            ++result.taxes_changed;
+        }
+    }
+
     // Bitácora dentro de la misma transacción: tipos, cuentas creadas y solo los nombres de archivo.
     std::string files;
-    for (const std::string& name : {parsed.ingredients.file_name, parsed.products.file_name, parsed.recipes.file_name}) {
+    for (const std::string& name : {parsed.ingredients.file_name, parsed.products.file_name, parsed.recipes.file_name,
+                                    parsed.product_taxes.file_name}) {
         if (name.empty()) continue;
         files += (files.empty() ? "" : ", ") + name;
+    }
+    std::string tax_summary;
+    if (result.products_with_tax > 0 || result.products_with_keys > 0) {
+        tax_summary += "Productos nuevos con impuesto: " + std::to_string(result.products_with_tax) + ", con claves: "
+                       + std::to_string(result.products_with_keys) + ". ";
+    }
+    if (parsed.product_taxes.present) {
+        tax_summary += "Impuestos de productos: " + std::to_string(result.taxes_changed) + " cambiados, "
+                       + std::to_string(result.taxes_unchanged) + " sin cambios. ";
     }
     auto audit = account_service_->record_audit_event(
         "DATA_IMPORTED",
         "Importación CSV: " + std::to_string(result.ingredients_created) + " ingredientes, "
         + std::to_string(result.products_created) + " productos, " + std::to_string(result.recipes_created) + " recetas ("
         + std::to_string(result.recipe_lines) + " líneas), " + std::to_string(result.initial_stock_count)
-        + " con existencia inicial. Archivos: " + files);
+        + " con existencia inicial. " + tax_summary + "Archivos: " + files);
     if (!audit.is_success()) return abort(audit.error_code(), "", 0, "No se pudo registrar en la bitácora. " + audit.error_message());
 
     auto commit = db_.commit_transaction();

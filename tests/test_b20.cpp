@@ -1,8 +1,9 @@
 // Pruebas B20: importación de productos, ingredientes y recetas desde CSV. Sin GUI, sin red y sin escribir ningún .exe.
-// Uso: test_b20 csv | test_b20 quantity | test_b20 import
+// Uso: test_b20 csv | test_b20 quantity | test_b20 import | test_b20 taxes (B23)
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
+#include <functional>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -22,6 +23,7 @@
 #include "app/services/sqlite_catalog_service.hpp"
 #include "app/services/sqlite_import_service.hpp"
 #include "app/services/sqlite_inventory_service.hpp"
+#include "app/services/sqlite_tax_service.hpp"
 #include "app/services/stock_ledger.hpp"
 
 #define TEST_CHECK(condition, message) \
@@ -743,6 +745,308 @@ void test_migration_024_keeps_rows() {
     db.close();
 }
 
+// ---------------------------------------------------------------------------------------------------- B23: impuestos
+// Plantilla de productos tal como la guardaba B20, sin las columnas de B23.
+const std::string kB20ProductTemplate =
+    "\xEF\xBB\xBF"
+    "sku,nombre,categoria,precio,codigo_barras,tipo,activo,controla_existencia\r\n"
+    "CAF-01,Café con leche,Bebidas,35.00,7501000000011,preparado,si,\r\n"
+    "GAL-01,Galleta de avena,Postres,$18.50,,directo,si,no\r\n"
+    "REF-01,Refresco de lata,Bebidas,22.00,7501000000028,directo,si,si\r\n";
+const std::string kTaxProdHead = "sku,nombre,categoria,precio,tipo,controla_existencia,impuesto,tasa_impuesto,clave_producto,clave_unidad\n";
+const std::string kTaxFileHead = "sku,impuesto,tasa_impuesto,clave_producto,clave_unidad\n";
+
+std::string tax_row(const std::string& sku, const std::string& tail) { return sku + ",Producto " + sku + ",Impuestos,10,directo,no," + tail + "\n"; }
+
+const ImportRowDto& row_of(const ImportPreviewDto& p, ImportKind kind, std::size_t row) {
+    for (const auto& r : p.rows) {
+        if (r.kind == kind && r.row_number == row) return r;
+    }
+    TEST_CHECK(false, std::string("Sin fila ") + std::to_string(row) + " de " + import_kind_label(kind));
+    return p.rows.front();
+}
+
+// Copia previa que ejecuta algo antes (como si cambiara la configuración mientras se copia).
+struct HookBackup : ISafetyBackup {
+    std::shared_ptr<SqliteBackupService> real;
+    std::function<void()> hook;
+    Result<std::string> create_pre_import_backup() override {
+        hook();
+        return real->create_pre_import_backup();
+    }
+};
+
+ImportBatchDto tax_file(Env& e, const std::string& content) {
+    static int seq = 0;
+    ImportBatchDto b;
+    b.product_taxes_path = e.dir.write("impuestos_productos" + std::to_string(++seq) + ".csv", content);
+    return b;
+}
+
+// Impuesto y claves de un producto como «impuesto|clave de producto|clave de unidad».
+std::string fiscal_of(Env& e, const std::string& sku) {
+    return e.text("SELECT COALESCE(t.name || ' ' || t.rate_bp, '-') || '|' || p.tax_product_key || '|' || p.tax_unit_key FROM products p "
+                  "LEFT JOIN taxes t ON t.id = p.tax_id WHERE p.sku = '" + sku + "'");
+}
+
+void test_taxes_new_products() {
+    Env e;
+    SqliteTaxService tax(e.db, e.account);
+    auto add_tax = [&](const std::string& name, std::int64_t bp) {
+        auto r = tax.create_tax(name, bp);
+        TEST_CHECK(r.is_success(), "Impuesto " + name + ": " + r.error_message());
+        return r.value().id;
+    };
+    // 1. La plantilla de B20, sin las columnas nuevas, se sigue importando igual
+    {
+        ImportBatchDto b;
+        b.ingredients_path = e.dir.write("i.csv", e.import->get_template(ImportKind::Ingredients).value());
+        b.products_path = e.dir.write("p_b20.csv", kB20ProductTemplate);
+        b.recipes_path = e.dir.write("r.csv", e.import->get_template(ImportKind::Recipes).value());
+        auto p = e.import->validate_batch(b);
+        TEST_CHECK(p.is_success() && p.value().can_import() && p.value().ok_rows == 10, "La plantilla de B20 sigue siendo válida");
+        for (const auto& r : p.value().rows) TEST_CHECK(r.message == "Se creará", "Sin datos fiscales el texto no cambia: " + r.message);
+        auto done = e.import->import_batch(b);
+        TEST_CHECK(done.is_success() && done.value().products_with_tax == 0 && done.value().products_with_keys == 0, "Importar plantilla B20");
+        TEST_CHECK(e.num("SELECT COUNT(*) FROM products WHERE tax_id IS NOT NULL OR tax_product_key <> '' OR tax_unit_key <> ''") == 0, "Sin impuesto");
+        TEST_CHECK(!has(e.text("SELECT details FROM audit_events WHERE event_type='DATA_IMPORTED'"), "mpuesto"), "La bitácora no habla de impuestos");
+    }
+    // 2. Plantilla de «Impuestos de productos»: con los productos ya creados, no cambia nada
+    {
+        const std::string text = e.import->get_template(ImportKind::ProductTaxes).value();
+        TEST_CHECK(text.rfind("\xEF\xBB\xBF" "sku,impuesto,tasa_impuesto,clave_producto,clave_unidad\r\n", 0) == 0, "Encabezado de la plantilla");
+        auto b = tax_file(e, text);
+        auto p = e.import->validate_batch(b);
+        TEST_CHECK(p.is_success() && p.value().can_import() && p.value().ok_rows == 2, "Plantilla de impuestos válida");
+        for (const auto& r : p.value().rows) TEST_CHECK(r.message == "Sin cambios", r.message);
+        auto done = e.import->import_batch(b);
+        TEST_CHECK(done.is_success() && done.value().taxes_changed == 0 && done.value().taxes_unchanged == 2, "Sin cambios");
+        TEST_CHECK(e.num("SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'") == 0, "Sin bitácora por producto");
+        Env empty;
+        auto q = empty.import->validate_batch(tax_file(empty, text));
+        expect_row_error(q.value(), ImportKind::ProductTaxes, 2, "No existe un producto con ese SKU");
+        auto both = tax_file(empty, text);
+        both.products_path = empty.dir.write("p.csv", empty.import->get_template(ImportKind::Products).value());
+        auto w = empty.import->validate_batch(both);
+        expect_row_error(w.value(), ImportKind::ProductTaxes, 2, "viene en el archivo de productos de este lote");
+        TEST_CHECK(!w.value().can_import(), "Con ese error no se importa");
+    }
+
+    const std::string iva16 = add_tax("IVA", 1600);
+    add_tax("IVA", 800);
+    add_tax("Café especial", 1050);
+    add_tax("Exento", 0);
+    const std::string old_tax = add_tax("Viejo", 500);
+    TEST_CHECK(tax.set_tax_active(old_tax, false).is_success(), "Desactivar");
+    add_tax("Té", 100);
+    add_tax("TÉ", 100);   // la base compara solo ASCII: se pueden dar de alta los dos
+
+    // 3. Errores por fila: nada se importa y no hay copia previa nueva
+    {
+        const std::string long_key(21, 'A');
+        auto b = e.batch("", kTaxProdHead
+            + tax_row("E02", "Nada,16,,")
+            + tax_row("E03", "IVA,8.25,,")
+            + tax_row("E04", "IVA,0.16,,")
+            + tax_row("E05", "Viejo,5,,")
+            + tax_row("E06", "té,1,,")
+            + tax_row("E07", "IVA,abc,,")
+            + tax_row("E08", "IVA,101,,")
+            + tax_row("E09", "IVA,1.234,,")
+            + tax_row("E10", "IVA,,,")
+            + tax_row("E11", ",16,,")
+            + tax_row("E12", ",," + long_key + ",")
+            + tax_row("E13", ",,A​B,")
+            + tax_row("E14", ",,,A﻿B")
+            + tax_row("E15", ",,A­B,")
+            + tax_row("E16", ",,,AB‌C")
+            + tax_row("E17", "IVA,16,品品品品品品品品品品品品品品品品品品品品,می‌خ")
+            + tax_row("E18", "Viejo,,,"), "");
+        const auto before = e.counts();
+        const auto copies = e.num("SELECT COUNT(*) FROM backup_files");
+        auto r = e.import->validate_batch(b);
+        TEST_CHECK(r.is_success() && !r.value().can_import(), "Con errores");
+        const auto& p = r.value();
+        expect_row_error(p, ImportKind::Products, 2, "No existe el impuesto «Nada» con 16 %. Créalo en BackOffice > Configuración");
+        expect_row_error(p, ImportKind::Products, 3, "ese nombre tiene 16 %, 8 %.");
+        expect_row_error(p, ImportKind::Products, 4, "¿Quisiste escribir 16 %?");
+        expect_row_error(p, ImportKind::Products, 5, "El impuesto «Viejo 5 %» está desactivado.");
+        expect_row_error(p, ImportKind::Products, 6, "Hay varios impuestos que se llaman «té» con 1 %");
+        for (std::size_t row : {7, 8, 9}) expect_row_error(p, ImportKind::Products, row, "no es válida: de 0 a 100");
+        expect_row_error(p, ImportKind::Products, 10, "Falta tasa_impuesto");
+        expect_row_error(p, ImportKind::Products, 11, "Falta impuesto");
+        expect_row_error(p, ImportKind::Products, 12, "La clave de producto admite hasta 20 caracteres.");
+        expect_row_error(p, ImportKind::Products, 13, "La clave de producto tiene caracteres no permitidos.");
+        expect_row_error(p, ImportKind::Products, 14, "La clave de unidad tiene caracteres no permitidos.");
+        expect_row_error(p, ImportKind::Products, 15, "La clave de producto tiene caracteres no permitidos.");
+        expect_row_error(p, ImportKind::Products, 16, "La clave de unidad tiene caracteres no permitidos.");
+        TEST_CHECK(row_of(p, ImportKind::Products, 17).ok, "Claves en chino (20) y en persa: " + row_of(p, ImportKind::Products, 17).message);
+        expect_row_error(p, ImportKind::Products, 18, "Falta tasa_impuesto");
+        TEST_CHECK(p.ok_rows == 1 && p.error_rows == 16, "Una correcta y 16 con error");
+        auto imp = e.import->import_batch(b);
+        TEST_CHECK(!imp.is_success() && imp.error_code() == ErrorCode::InvalidInput && e.counts() == before &&
+                       e.num("SELECT COUNT(*) FROM backup_files") == copies, "Todo o nada y sin copia previa");
+    }
+
+    // 4. Coincidencias y formatos válidos; coma decimal con punto y coma; solo algunas columnas
+    {
+        auto b = e.batch("", kTaxProdHead
+            + tax_row("V1", "iva,16,P-1,H87")
+            + tax_row("V2", "IVA,16 %,,")
+            + tax_row("V3", "IVA,8.00,,KG")
+            + tax_row("V4", "CAFÉ ESPECIAL,10.5,,")
+            + tax_row("V5", "TÉ,1,,")
+            + tax_row("V6", "exento,0%,,")
+            + tax_row("V7", ",,SOLO,"), "");
+        auto p = e.import->validate_batch(b);
+        TEST_CHECK(p.is_success() && p.value().can_import(), "Válidas: " + (p.value().rows.empty() ? "" : p.value().rows[0].message));
+        TEST_CHECK(row_of(p.value(), ImportKind::Products, 2).message == "Se creará · impuesto IVA 16 % · clave de producto «P-1» · clave de unidad «H87»",
+                   row_of(p.value(), ImportKind::Products, 2).message);
+        TEST_CHECK(row_of(p.value(), ImportKind::Products, 8).message == "Se creará · clave de producto «SOLO»", "Solo clave");
+        auto done = e.import->import_batch(b);
+        TEST_CHECK(done.is_success() && done.value().products_created == 7 && done.value().products_with_tax == 6 &&
+                       done.value().products_with_keys == 3, "Importar con impuesto: " + done.error_message());
+        TEST_CHECK(fiscal_of(e, "V1") == "IVA 1600|P-1|H87" && fiscal_of(e, "V2") == "IVA 1600||" && fiscal_of(e, "V3") == "IVA 800||KG" &&
+                       fiscal_of(e, "V4") == "Café especial 1050||" && fiscal_of(e, "V5") == "TÉ 100||" && fiscal_of(e, "V6") == "Exento 0||" &&
+                       fiscal_of(e, "V7") == "-|SOLO|", "Guardado: " + fiscal_of(e, "V1"));
+        TEST_CHECK(e.num("SELECT COUNT(*) FROM audit_events WHERE event_type='DATA_IMPORTED' AND details LIKE "
+                         "'%Productos nuevos con impuesto: 6, con claves: 3. Archivos:%'") == 1, "Bitácora");
+        TEST_CHECK(fs::exists(e.dir.root / "backups" / fs::u8path(done.value().backup_file_name)), "Copia previa");
+        TEST_CHECK(e.num("SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'") == 0, "Los nuevos no generan eventos por producto");
+        auto only = e.batch("", "sku;nombre;categoria;precio;tipo;controla_existencia;tasa_impuesto;impuesto\n"
+                                "V8;Ocho;Impuestos;1;directo;no;10,5;Caf\xE9 especial\n", "");
+        auto q = e.import->validate_batch(only);
+        TEST_CHECK(q.is_success() && q.value().can_import() && q.value().warnings.size() == 1, "Windows-1252, punto y coma y 10,5");
+        TEST_CHECK(e.import->import_batch(only).is_success() && fiscal_of(e, "V8") == "Café especial 1050||", "Acentos del impuesto");
+        auto key = e.batch("", "sku;nombre;categoria;precio;tipo;controla_existencia;clave_unidad\nV9;Nueve;Impuestos;1;directo;no;A\xD1O\n", "");
+        TEST_CHECK(e.import->import_batch(key).is_success() && fiscal_of(e, "V9") == "-||AÑO", "Clave en Windows-1252");
+    }
+
+    // 5. Desactivar un impuesto entre validar e importar, o durante la copia previa
+    {
+        const std::string temp = add_tax("Temporal", 300);
+        auto b = e.batch("", kTaxProdHead + tax_row("T1", "Temporal,3,,"), "");
+        TEST_CHECK(e.import->validate_batch(b).value().can_import(), "Válido antes");
+        TEST_CHECK(tax.set_tax_active(temp, false).is_success(), "Desactivar");
+        const auto before = e.counts();
+        TEST_CHECK(!e.import->import_batch(b).is_success() && e.counts() == before, "Impuesto desactivado después de validar");
+        TEST_CHECK(tax.set_tax_active(temp, true).is_success(), "Activar");
+        auto hook = std::make_shared<HookBackup>();
+        hook->real = e.backup;
+        hook->hook = [&]() { e.exec("UPDATE taxes SET is_active = 0 WHERE id = '" + temp + "'"); };
+        SqliteImportService racing(e.db, e.account, hook);
+        auto done = racing.import_batch(b);
+        TEST_CHECK(!done.is_success() && has(done.error_message(), "Ese impuesto está desactivado.") && has(done.error_message(), "fila 2") &&
+                       e.counts() == before, "Se comprueba dentro de la transacción: " + done.error_message());
+        e.exec("UPDATE taxes SET is_active = 1 WHERE id = '" + temp + "'");
+        auto change = tax_file(e, kTaxFileHead + "V7,Temporal,3,,\n");
+        auto changed = racing.import_batch(change);
+        TEST_CHECK(!changed.is_success() && has(changed.error_message(), "Ese impuesto está desactivado.") && fiscal_of(e, "V7") == "-|SOLO|" &&
+                       e.counts() == before, "Tampoco al cambiar productos existentes");
+    }
+    (void)iva16;
+}
+
+void test_taxes_existing_products() {
+    Env e;
+    SqliteTaxService tax(e.db, e.account);
+    const std::string iva16 = tax.create_tax("IVA", 1600).value().id;
+    const std::string iva8 = tax.create_tax("IVA", 800).value().id;
+    TEST_CHECK(tax.create_tax("Exento", 0).is_success(), "Exento");
+    auto product = [&](const std::string& sku) {
+        CreateProductDto dto;
+        dto.sku = sku;
+        dto.name = "Producto " + sku;
+        dto.category = "Impuestos";
+        dto.price = Money::from_cents(1000);
+        auto r = e.catalog->create_product(dto);
+        TEST_CHECK(r.is_success(), "Producto " + sku + ": " + r.error_message());
+        return r.value().id;
+    };
+    product("P1");
+    const std::string p2 = product("P2");
+    const std::string p3 = product("P3");
+    const std::string off = product("OFF");
+    const std::string combo = product("COMBO");
+    e.exec("UPDATE products SET is_combo = 1 WHERE id = '" + combo + "'");
+    TEST_CHECK(e.catalog->deactivate_product(off).is_success(), "Dar de baja");
+    TEST_CHECK(tax.set_product_tax(p2, iva8, "A", "B").is_success() && tax.set_product_tax(p3, iva16, "C", "").is_success(), "Asignar");
+    e.exec("UPDATE products SET tax_product_key = 'X\xEF\xB8\x8F' WHERE sku = 'P3'");   // clave guardada antes de B22b (U+FE0F)
+
+    // Errores del cuarto archivo
+    {
+        auto b = tax_file(e, kTaxFileHead + "NOPE,IVA,16,,\nP1,IVA,16,,\nP1,,,Z,\n,,,Z,\nP2,IVA,,,\nP2b,,16,,\n");
+        auto r = e.import->validate_batch(b);
+        TEST_CHECK(r.is_success() && !r.value().can_import(), "Con errores");
+        expect_row_error(r.value(), ImportKind::ProductTaxes, 2, "No existe un producto con ese SKU.");
+        expect_row_error(r.value(), ImportKind::ProductTaxes, 4, "El SKU está repetido en el archivo (fila 3).");
+        expect_row_error(r.value(), ImportKind::ProductTaxes, 5, "Falta el SKU.");
+        expect_row_error(r.value(), ImportKind::ProductTaxes, 6, "Falta tasa_impuesto");
+        expect_row_error(r.value(), ImportKind::ProductTaxes, 7, "Falta impuesto");
+        const auto before = e.counts();
+        TEST_CHECK(!e.import->import_batch(b).is_success() && e.counts() == before && fiscal_of(e, "P1") == "-||", "Todo o nada");
+        auto header = e.import->validate_batch(tax_file(e, "sku,impuesto,precio\nP1,IVA,3\n"));
+        TEST_CHECK(header.value().file_errors.size() == 1 && has(header.value().file_errors[0], "«precio»"), "Columna de más");
+    }
+
+    // Usuario con inventory.manage_products y sin config.manage
+    auto role = e.account->create_role({"Solo productos B23", "Asigna impuestos", {"inventory.manage_products"}});
+    TEST_CHECK(role.is_success() && e.account->create_user({"solo_b23", "Solo", kUserPwd, role.value().id, "solo23@cafeteria-itch.edu.mx"}).is_success(),
+               "Usuario");
+    e.login("solo_b23", kUserPwd);
+    TEST_CHECK(!e.account->has_permission("config.manage"), "Sin config.manage");
+
+    auto b = tax_file(e, kTaxFileHead
+        + "P1,IVA,16,K1,\n"
+        + "P2,,,,H87\n"
+        + "P3,,,,\n"
+        + "OFF,Exento,0,,\n"
+        + "COMBO,iva,8,90101700,E48\n");
+    auto r = e.import->validate_batch(b);
+    TEST_CHECK(r.is_success() && r.value().can_import() && r.value().ok_rows == 5, "Vista previa");
+    const auto& p = r.value();
+    TEST_CHECK(row_of(p, ImportKind::ProductTaxes, 2).message == "Cambia: impuesto según su categoría → IVA 16 %; clave de producto «» → «K1»",
+               row_of(p, ImportKind::ProductTaxes, 2).message);
+    TEST_CHECK(row_of(p, ImportKind::ProductTaxes, 3).message == "Cambia: clave de unidad «B» → «H87»", row_of(p, ImportKind::ProductTaxes, 3).message);
+    TEST_CHECK(row_of(p, ImportKind::ProductTaxes, 4).message == "Sin cambios", "Celdas vacías no cambian");
+    TEST_CHECK(row_of(p, ImportKind::ProductTaxes, 2).label == "P1 Producto P1", "Etiqueta de la fila");
+    TEST_CHECK(fiscal_of(e, "P1") == "-||", "Validar no escribe");
+    const std::int64_t events = e.num("SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'");
+    const std::string before_others = e.text("SELECT group_concat(sku || name || category || price_cents || is_active, ';') FROM products");
+    auto done = e.import->import_batch(b);
+    TEST_CHECK(done.is_success() && done.value().taxes_changed == 4 && done.value().taxes_unchanged == 1 && done.value().products_created == 0,
+               "Importar: " + done.error_message());
+    TEST_CHECK(fiscal_of(e, "P1") == "IVA 1600|K1|" && fiscal_of(e, "P2") == "IVA 800|A|H87" && fiscal_of(e, "P3") == "IVA 1600|X\xEF\xB8\x8F|" &&
+                   fiscal_of(e, "OFF") == "Exento 0||" && fiscal_of(e, "COMBO") == "IVA 800|90101700|E48", "Guardado: " + fiscal_of(e, "P2"));
+    TEST_CHECK(e.text("SELECT group_concat(sku || name || category || price_cents || is_active, ';') FROM products") == before_others,
+               "No cambia nada más");
+    TEST_CHECK(e.num("SELECT COUNT(*) FROM audit_events WHERE event_type='PRODUCT_TAX_SET'") == events + 4, "Un evento por producto cambiado");
+    const std::string logged = e.text("SELECT details FROM audit_events WHERE event_type='PRODUCT_TAX_SET' AND details LIKE '%(P2)%'");
+    TEST_CHECK(logged == "Producto «Producto P2» (P2), importación CSV: antes [impuesto IVA 8 %; clave de producto «A»; clave de unidad «B»]; "
+                         "ahora [impuesto IVA 8 %; clave de producto «A»; clave de unidad «H87»]", logged);
+    const std::string imported = e.text("SELECT details FROM audit_events WHERE event_type='DATA_IMPORTED'");
+    TEST_CHECK(has(imported, "Impuestos de productos: 4 cambiados, 1 sin cambios. Archivos: impuestos_productos") && !has(imported, "\\") &&
+                   !has(imported, "/"), "Bitácora sin rutas: " + imported);
+    TEST_CHECK(fs::exists(e.dir.root / "backups" / fs::u8path(done.value().backup_file_name)), "Copia previa");
+
+    // Un producto con una clave antigua no permitida admite otros cambios; la clave nueva sí se revisa
+    auto legacy = tax_file(e, kTaxFileHead + "P3,,,,KG\n");
+    TEST_CHECK(e.import->import_batch(legacy).is_success() && fiscal_of(e, "P3") == "IVA 1600|X\xEF\xB8\x8F|KG", "Clave antigua conservada");
+
+    // Sin permiso
+    e.login("dueno_b20", kOwnerPwd);
+    TEST_CHECK(e.account->create_user({"cajero_b23", "Cajero", kUserPwd, "role-cashier", "caj23@cafeteria-itch.edu.mx"}).is_success(), "Cajero");
+    e.login("cajero_b23", kUserPwd);
+    TEST_CHECK(e.import->validate_batch(b).error_code() == ErrorCode::Forbidden && e.import->import_batch(b).error_code() == ErrorCode::Forbidden &&
+                   e.import->get_template(ImportKind::ProductTaxes).error_code() == ErrorCode::Forbidden, "El cajero no puede");
+
+    // El simulado revisa el formato sin base
+    MockImportService mock;
+    auto m = mock.validate_batch(b);
+    TEST_CHECK(m.is_success() && m.value().can_import() && mock.import_batch(b).is_success(), "Simulado");
+    std::cout << "ImportTaxTest correcto." << std::endl;
+}
+
 } // namespace
 
 int main(int argc, char** argv) {
@@ -754,6 +1058,10 @@ int main(int argc, char** argv) {
         test_cleanup_keeps_manual_backups();
         test_migration_024_keeps_rows();
         std::cout << "Respaldos previos a importar (PRE_IMPORT) y migración 024 correctos." << std::endl;
+    }
+    if (which == "taxes" || which == "all") {
+        test_taxes_new_products();
+        test_taxes_existing_products();
     }
     std::cout << "[OK] Prueba B20: " << which << std::endl;
     return 0;

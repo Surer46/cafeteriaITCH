@@ -134,10 +134,12 @@ add_library(app_services STATIC
     src/services/export_writer.cpp
     src/services/sale_taxes.cpp
     src/services/sqlite_tax_service.cpp
+    src/services/fiscal_text.cpp
     src/services/sqlite_invoice_data_service.cpp
     include/app/services/export_writer.hpp
     include/app/services/sale_taxes.hpp
     include/app/services/sqlite_tax_service.hpp
+    include/app/services/fiscal_text.hpp
     include/app/services/sqlite_invoice_data_service.hpp
     src/services/sqlite_catalog_service.cpp
     src/services/promotion_engine.cpp

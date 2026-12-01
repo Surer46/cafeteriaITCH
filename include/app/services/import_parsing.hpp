@@ -20,12 +20,34 @@ struct RowInfo {
     std::vector<std::string> errors;
 };
 
+// B23: impuesto y claves de una fila (productos.csv o «Impuestos de productos»). Todo vacío = no dice nada.
+struct TaxFields {
+    std::string tax_name;        // columna impuesto; siempre junto con la tasa
+    std::int64_t rate_bp{0};     // columna tasa_impuesto en puntos base; válida solo si hay nombre y rate_ok
+    bool rate_ok{false};
+    std::string product_key;     // columna clave_producto
+    std::string unit_key;        // columna clave_unidad
+    std::string tax_id;          // lo pone el servicio al encontrar el impuesto
+    std::string tax_label;       // «IVA 16 %» del impuesto encontrado
+
+    bool names_tax() const { return !tax_name.empty() && rate_ok; }
+};
+
 struct ProductRecord : RowInfo {
     std::string sku, name, category, barcode;
     contracts::Money price{contracts::Money::zero()};
     bool prepared{false};
     bool active{true};
     bool track_stock{false};     // solo directos (columna controla_existencia)
+    TaxFields tax;
+};
+
+// Fila de «Impuestos de productos»: cambia solo impuesto y claves de un producto existente.
+struct ProductTaxRecord : RowInfo {
+    std::string sku;
+    TaxFields tax;
+    std::string name;            // lo pone el servicio
+    std::string note;            // «Cambia: antes → después» o «Sin cambios»; lo pone el servicio
 };
 
 struct IngredientRecord : RowInfo {
@@ -56,6 +78,7 @@ struct ParsedBatch {
     ParsedFile<IngredientRecord> ingredients;
     ParsedFile<ProductRecord> products;
     ParsedFile<RecipeRecord> recipes;
+    ParsedFile<ProductTaxRecord> product_taxes;
 };
 
 ParsedBatch parse_batch(const contracts::ImportBatchDto& batch);

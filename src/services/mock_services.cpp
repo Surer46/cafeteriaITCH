@@ -1727,6 +1727,7 @@ contracts::Result<contracts::ImportResultDto> MockImportService::import_batch(co
     result.ingredients_created = parsed.ingredients.records.size();
     result.products_created = parsed.products.records.size();
     result.recipe_lines = parsed.recipes.records.size();
+    result.taxes_unchanged = parsed.product_taxes.records.size();
     return R::ok(result);
 }
 
