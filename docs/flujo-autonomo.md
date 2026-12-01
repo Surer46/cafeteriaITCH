@@ -8,8 +8,7 @@ El orquestador asigna, revisa, audita e integra sin que el usuario copie ni pegu
 |---|---|
 | `tasks.js` | Estado de la ronda, de cada ejecutor, de «Para ti» y de los últimos eventos. Lo escribe solo el orquestador. |
 | `dispatch.py` | Tablero de solo lectura (pestaña «Flujo»). Se redibuja cuando cambia `tasks.js`. |
-| `neon.py` | Lanza un turno de Neon (`agy -p`, `accept-edits`, sin saltarse permisos) en la pestaña «Neon auto», con el prompt archivado en `Prompts/` (Markdown). Al terminar escribe `estado/neon-<bloque>.json` y una fila en `uso-neon.csv`. |
-| `limpiar_neon.py` | Borra de AGY la conversación de un bloque de Neon ya aceptado (`python limpiar_neon.py <bloque>`), para no acumular caché en la PC. Solo toca conversaciones registradas por este flujo. |
+| `neon.py` | Lanza un turno de Neon (`agy -p`, `accept-edits`, sin saltarse permisos) en la pestaña «Neon auto», con el prompt archivado en `Prompts/` (Markdown). Al terminar escribe `estado/neon-<bloque>.json` y una fila en `uso-neon.csv`. Con `--limpiar <bloque>` borra de AGY la conversación de un bloque ya aceptado, para no acumular caché (solo las registradas por este flujo); con `--replay <log>` reproduce una corrida sin llamar a la IA. |
 | `logs/` | Flujo completo y respuesta final de cada turno de Neon (se conservan como historial). |
 
 Claude Code Terminal es la sesión `CafeCH2`: recibe los prompts por mensaje entre sesiones, y el orquestador se suscribe a su aviso de «quedó libre».
@@ -20,7 +19,7 @@ Claude Code Terminal es la sesión `CafeCH2`: recibe los prompts por mensaje ent
 2. **Lanzar.** Neon con `neon.py` (una conversación nueva por bloque) y un vigilante del archivo de estado. Claude Terminal con un mensaje y la suscripción de aviso.
 3. **Plan (si el bloque lo pide).** El ejecutor responde y se detiene. El orquestador revisa y guarda la respuesta en `Prompts/prompts-<fecha>-<bloque>-respuesta.md`. Neon la recibe en su misma conversación (`--conv`) y Claude Terminal por mensaje.
 4. **Implementar.** El ejecutor deja la entrega en `entregas/entrega-<fecha>-<bloque>.md`.
-5. **Auditar.** El orquestador corre la verificación (una batería a la vez, con `gui-test.lock` y `--parallel 1`). Escribe `Auditorias/auditoria-<fecha>-<bloque>.md` con ejecutor, modelo, esfuerzo y, para Neon, los tokens de `uso-neon.csv`. Después hace el commit o la fusión en `main`, actualiza `docs/ORQUESTADOR.md` y, si el bloque era de Neon y no espera corrección, borra su conversación con `limpiar_neon.py`.
+5. **Auditar.** El orquestador corre la verificación (una batería a la vez, con `gui-test.lock` y `--parallel 1`). Escribe `Auditorias/auditoria-<fecha>-<bloque>.md` con ejecutor, modelo, esfuerzo y, para Neon, los tokens de `uso-neon.csv`. Después hace el commit o la fusión en `main`, actualiza `docs/ORQUESTADOR.md` y, si el bloque era de Neon y no espera corrección, borra su conversación con `neon.py --limpiar <bloque>`.
 6. **Corrección.** Si algo no pasa, se escribe un bloque corto (`<bloque>b`) y se vuelve al paso 2.
 7. **Siguiente.** Al aceptar, el orquestador redacta el siguiente bloque para ese ejecutor. Una ronda es un B (Claude Terminal) y un T (Neon) en paralelo sobre archivos distintos. Se sigue hasta que el usuario diga que se para.
 
