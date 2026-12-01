@@ -33,6 +33,12 @@ Claude Code Terminal es la sesión `CafeCH2`: recibe los prompts por mensaje ent
 - El mismo fallo dos veces seguidas en un bloque.
 - Baterías largas de noche: se pregunta antes.
 
+## Horario
+
+- Desde las 02:45 no se lanza nada nuevo: ni bloques, ni baterías, ni turnos de Neon. `neon.py` y los scripts de verificación se niegan a arrancar entre las 02:45 y las 07:00 (`flujo/config.json`, `horario`).
+- Lo que esté en curso termina de forma ordenada y a las 03:00 todo está detenido. Si algo no alcanza, se detiene en un punto limpio y queda anotado para el día siguiente.
+- La misma regla está en `AGENTS.md` para todos los agentes.
+
 ## Lo que no cambia
 
 - Las reglas de `AGENTS.md`, las de seguridad y las de cada prompt.
