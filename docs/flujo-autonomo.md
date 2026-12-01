@@ -38,6 +38,7 @@ Claude Code Terminal es la sesión `CafeCH2`: recibe los prompts por mensaje ent
 - Desde las 02:45 no se lanza nada nuevo: ni bloques, ni baterías, ni turnos de Neon. A las 02:45 se crea `flujo/estado/PAUSA`. Mientras exista, `neon.py` y los scripts de verificación se niegan a arrancar y el tablero muestra «En pausa». Entre las 02:45 y las 06:00 la crean ellos mismos si falta (`flujo/config.json`, `horario`).
 - Lo que esté en curso termina de forma ordenada y a las 03:00 todo está detenido. Si algo no alcanza, se detiene en un punto limpio y queda anotado para el día siguiente.
 - **Se reanuda solo cuando el usuario escribe que se retoma:** entonces el orquestador borra `estado/PAUSA`. No hay hora automática, para no correr este flujo en varios proyectos a la vez; cada proyecto tiene su propia carpeta `flujo/` y su propia pausa.
+- **Excepción, más tiempo:** si el usuario dice que hay más tiempo, el orquestador crea `flujo/estado/EXTENSION`. Esa noche el corte de las 02:45 no aplica (el tablero muestra «Tiempo extra») hasta que el usuario diga que se finaliza: entonces el orquestador borra `EXTENSION`, crea `PAUSA` y se cierra igual que a las 02:45. La extensión caduca sola a las 24 horas.
 - La misma regla está en `AGENTS.md` para todos los agentes.
 
 ## Lo que no cambia
