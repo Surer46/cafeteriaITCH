@@ -53,6 +53,7 @@ LoginDialog::LoginDialog(
 ) : wxDialog(parent, wxID_ANY, wxT("Iniciar Sesión — Cafetería ITCH II"),
              wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE),
     account_service_(std::move(account_service)) {
+    Theme::apply_app_icon(this);
 
     const bool touch = Theme::is_touch();
     const wxFont body_font = touch ? Theme::get_font_body() : GetFont();

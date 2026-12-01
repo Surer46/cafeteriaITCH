@@ -59,7 +59,8 @@ CloseApplicationsFilter=CafeteriaITCH.exe
 RestartApplications=no
 UninstallDisplayName=Cafeteria ITCH
 WizardStyle=classic
-; Sin icono aprobado todavia: no se define SetupIconFile ni UninstallDisplayIcon (pendiente).
+SetupIconFile=..\assets\icono\cafeteria.ico
+UninstallDisplayIcon={app}\CafeteriaITCH.exe
 
 [Languages]
 Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
@@ -73,8 +74,8 @@ Name: "{commonappdata}\CafeteriaITCH\data"; Permissions: users-modify; Flags: un
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\Cafeteria ITCH"; Filename: "{app}\CafeteriaITCH.exe"; WorkingDir: "{app}"
-Name: "{autodesktop}\Cafeteria ITCH"; Filename: "{app}\CafeteriaITCH.exe"; WorkingDir: "{app}"; Tasks: desktopicon
+Name: "{group}\Cafeteria ITCH"; Filename: "{app}\CafeteriaITCH.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CafeteriaITCH.exe"
+Name: "{autodesktop}\Cafeteria ITCH"; Filename: "{app}\CafeteriaITCH.exe"; WorkingDir: "{app}"; IconFilename: "{app}\CafeteriaITCH.exe"; Tasks: desktopicon
 
 [Tasks]
 Name: "desktopicon"; Description: "Crear un acceso directo en el Escritorio"; Flags: unchecked

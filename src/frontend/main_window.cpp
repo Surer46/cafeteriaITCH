@@ -29,6 +29,7 @@ MainWindow::MainWindow(const services::ServiceRegistry& services)
       services_(services),
       key_filter_(std::make_unique<FullscreenKeyFilter>(this)),
       update_poll_timer_(this) {
+    Theme::apply_app_icon(this);
     SetClientSize(FromDIP(wxSize(1200, 720)));
     SetMinClientSize(FromDIP(wxSize(960, 600)));
     setup_ui();

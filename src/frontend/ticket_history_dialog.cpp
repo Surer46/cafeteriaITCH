@@ -14,6 +14,7 @@ TicketHistoryDialog::TicketHistoryDialog(
 ) : wxDialog(parent, wxID_ANY, wxT("Historial de Tickets y Reimpresión"),
              wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
     services_(services) {
+    Theme::apply_app_icon(this);
     setup_ui();
     load_tickets();
 }

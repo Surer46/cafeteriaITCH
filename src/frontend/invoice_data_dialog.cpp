@@ -77,6 +77,7 @@ InvoiceDataDialog::InvoiceDataDialog(wxWindow* parent, std::shared_ptr<contracts
 }
 
 void InvoiceDataDialog::build(const wxString& heading) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 48 : 36;

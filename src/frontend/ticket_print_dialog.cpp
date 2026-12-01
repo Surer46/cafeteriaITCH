@@ -66,6 +66,7 @@ TicketPrintDialog::TicketPrintDialog(
     const std::string& drawer_warning
 ) : wxDialog(parent, wxID_ANY, ticket.dialog_title.empty() ? wxString(wxT("Venta Registrada — Cafetería ITCH II")) : wxString::FromUTF8(ticket.dialog_title.c_str()), wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE | wxRESIZE_BORDER),
     ticket_(ticket), config_(print_config) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorBackground);
 
     auto* main_sizer = new wxBoxSizer(wxVERTICAL);

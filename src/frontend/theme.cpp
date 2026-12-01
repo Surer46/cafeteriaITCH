@@ -307,6 +307,33 @@ wxBitmapBundle Theme::get_icon(const std::string& icon_name, const wxSize& size,
     return bundle;
 }
 
+wxIconBundle Theme::get_app_icon_bundle() {
+#ifdef _WIN32
+    wxIconBundle res_bundle(wxT("APP_ICON"), nullptr);
+    if (res_bundle.IsOk() && !res_bundle.IsEmpty()) {
+        return res_bundle;
+    }
+#endif
+    if (!assets_dir_.empty()) {
+        wxString ico_path = wxString::FromUTF8(assets_dir_.c_str()) + "/icono/cafeteria.ico";
+        if (wxFileExists(ico_path)) {
+            wxIconBundle file_bundle(ico_path, wxBITMAP_TYPE_ICO);
+            if (file_bundle.IsOk() && !file_bundle.IsEmpty()) {
+                return file_bundle;
+            }
+        }
+    }
+    return wxIconBundle();
+}
+
+void Theme::apply_app_icon(wxTopLevelWindow* window) {
+    if (!window) return;
+    const wxIconBundle bundle = get_app_icon_bundle();
+    if (bundle.IsOk() && !bundle.IsEmpty()) {
+        window->SetIcons(bundle);
+    }
+}
+
 void Theme::ensure_button_min_size(wxButton* btn, int min_width_logical, int min_height_logical) {
     if (!btn) return;
     btn->InvalidateBestSize();

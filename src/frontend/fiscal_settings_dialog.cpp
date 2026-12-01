@@ -38,6 +38,7 @@ wxListCtrl* make_list(wxWindow* page, const std::vector<std::pair<wxString, int>
 
 FiscalSettingsDialog::FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<contracts::ITaxService> tax_service)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Datos fiscales e impuestos")), tax_service_(std::move(tax_service)) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 48 : 34;

@@ -11,6 +11,7 @@ constexpr int kContentWidth = 420;
 ProductTaxDialog::ProductTaxDialog(wxWindow* parent, std::shared_ptr<contracts::ITaxService> tax_service,
                                    const std::string& product_id, const std::string& product_name)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Impuesto y claves")), tax_service_(std::move(tax_service)), product_id_(product_id) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int field_h = touch ? 48 : 34;

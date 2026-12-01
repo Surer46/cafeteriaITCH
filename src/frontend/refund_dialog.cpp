@@ -30,6 +30,7 @@ RefundDialog::RefundDialog(wxWindow* parent, services::ServiceRegistry services,
       services_(std::move(services)),
       folio_(sale_folio),
       idempotency_key_(make_idempotency_key(sale_folio)) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorBackground);
     if (!services_.refund_service) {
         build_blocked_ui("El servicio de reembolsos no está disponible.");

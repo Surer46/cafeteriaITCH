@@ -32,6 +32,7 @@ wxStaticText* caption(wxWindow* parent, const wxString& text) {
 
 ManualDiscountDialog::ManualDiscountDialog(wxWindow* parent, std::shared_ptr<contracts::ICartService> cart_service)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Descuento a la cuenta")), cart_service_(std::move(cart_service)) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int ctrl_h = touch ? 48 : 34;
@@ -200,6 +201,7 @@ DiscountAuthorizationDialog::DiscountAuthorizationDialog(wxWindow* parent, std::
                                                          contracts::ManualDiscountRequestDto request)
     : wxDialog(parent, wxID_ANY, wxString::FromUTF8("Autorizar descuento")), cart_service_(std::move(cart_service)),
       request_(std::move(request)) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int ctrl_h = touch ? 48 : 34;

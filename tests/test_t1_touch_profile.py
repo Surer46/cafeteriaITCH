@@ -65,6 +65,53 @@ from gui_dpi import (
 
 AUDIT_PATH = os.path.join(REPO_ROOT, "qa_visual", "touch_audit.txt")
 
+WM_GETICON = 0x007F
+ICON_SMALL = 0
+ICON_BIG = 1
+
+_shell32 = ctypes.WinDLL("shell32", use_last_error=True)
+_shell32.ExtractIconExW.argtypes = [
+    wintypes.LPCWSTR,
+    ctypes.c_int,
+    ctypes.POINTER(wintypes.HICON),
+    ctypes.POINTER(wintypes.HICON),
+    wintypes.UINT,
+]
+_shell32.ExtractIconExW.restype = wintypes.UINT
+user32.DestroyIcon.argtypes = [wintypes.HICON]
+user32.DestroyIcon.restype = wintypes.BOOL
+
+
+def check_app_icons(exe_path, hwnd_main, label):
+    """Comprueba que app_desktop.exe contiene al menos 1 icono y que hwnd_main tiene ICON_SMALL y ICON_BIG."""
+    icon_count = _shell32.ExtractIconExW(exe_path, -1, None, None, 0)
+    assert icon_count >= 1, (
+        f"[{label}] ExtractIconExW devolvió {icon_count} iconos para {exe_path} (se esperaba >= 1)"
+    )
+    h_large = wintypes.HICON(0)
+    h_small = wintypes.HICON(0)
+    extracted = _shell32.ExtractIconExW(exe_path, 0, ctypes.byref(h_large), ctypes.byref(h_small), 1)
+    try:
+        assert extracted >= 1 and (h_large.value or h_small.value), (
+            f"[{label}] ExtractIconExW no pudo extraer el icono 0 de {exe_path} "
+            f"(extracted={extracted}, large={h_large.value}, small={h_small.value})"
+        )
+    finally:
+        if h_large.value:
+            user32.DestroyIcon(h_large)
+        if h_small.value:
+            user32.DestroyIcon(h_small)
+
+    hicon_small = send_msg(hwnd_main, WM_GETICON, ICON_SMALL, 0)
+    hicon_big = send_msg(hwnd_main, WM_GETICON, ICON_BIG, 0)
+    assert hicon_small != 0, f"[{label}] WM_GETICON(ICON_SMALL) devolvió 0 en ventana principal"
+    assert hicon_big != 0, f"[{label}] WM_GETICON(ICON_BIG) devolvió 0 en ventana principal"
+    print(
+        f"[OK][T22c] Icono verificado: ExtractIconExW={icon_count}, "
+        f"ICON_SMALL=0x{hicon_small:X}, ICON_BIG=0x{hicon_big:X}",
+        flush=True,
+    )
+
 
 def check_dialog_geometry(hwnd_dlg, is_touch, expected_edits, label):
     dpi = get_window_dpi(hwnd_dlg)
@@ -330,6 +377,7 @@ def run_suite(label, exe_path):
         main_dpi = get_window_dpi(hwnd_main)
         scale = main_dpi / 96.0
         time.sleep(0.4)
+        check_app_icons(exe_path, hwnd_main, label)
 
         # -----------------------------------------------------------------
         # Caso b: BackOffice > Configuracion -> elegir Tactil

@@ -59,6 +59,7 @@ CheckoutDialog::CheckoutDialog(
     sale_service_(std::move(sale_service)),
     selected_method_(initial_method.value_or(contracts::PaymentMethod::Efectivo)),
     cash_received_(total) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorBackground);
     const bool touch = Theme::is_touch();
 

@@ -343,7 +343,7 @@ if(wxWidgets_FOUND)
     target_compile_definitions(app_desktop PRIVATE CAFETERIA_VERSION="${PROJECT_VERSION}")
     set_property(TARGET app_desktop APPEND PROPERTY LINK_DEPENDS ${CMAKE_BINARY_DIR}/generated/cafeteria_version.rc)
     set_source_files_properties(src/frontend/app.rc PROPERTIES
-        OBJECT_DEPENDS ${CMAKE_BINARY_DIR}/generated/cafeteria_version.rc)
+        OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/generated/cafeteria_version.rc;${CMAKE_CURRENT_SOURCE_DIR}/assets/icono/cafeteria.ico")
 
     if(CAFETERIA_TEST_HOOKS)
         target_compile_definitions(app_desktop PRIVATE CAFETERIA_TEST_HOOKS)

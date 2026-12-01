@@ -42,6 +42,7 @@ public:
     UpdateProgressWindow()
         : wxDialog(nullptr, wxID_ANY, wxT("Cafetería ITCH"), wxDefaultPosition, wxDefaultSize,
                    wxCAPTION | wxSTAY_ON_TOP) {
+        Theme::apply_app_icon(this);
         // Aún no corre el bucle principal de la aplicación: se activa uno propio, sin ejecutarlo, solo
         // para poder procesar eventos de pintado.
         if (wxEventLoopBase::GetActive() == nullptr) {

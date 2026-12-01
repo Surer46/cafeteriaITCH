@@ -50,6 +50,7 @@ UpdateNotesDialog::UpdateNotesDialog(
     on_state_changed_(std::move(on_state_changed)),
     on_closed_(std::move(on_closed)),
     poll_timer_(this) {
+    Theme::apply_app_icon(this);
     SetBackgroundColour(Theme::ColorBackground);
     Bind(wxEVT_TIMER, &UpdateNotesDialog::on_poll_timer, this, poll_timer_.GetId());
     Bind(wxEVT_CLOSE_WINDOW, &UpdateNotesDialog::on_close_window, this);

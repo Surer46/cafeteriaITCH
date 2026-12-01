@@ -3,6 +3,7 @@
 
 #include <wx/wx.h>
 #include <wx/bmpbndl.h>
+#include <wx/iconbndl.h>
 #include <string>
 #include <map>
 #include <tuple>
@@ -84,6 +85,10 @@ public:
     // Iconos locales (Material Symbols SVG; size en unidades lógicas a 100%)
     static wxBitmapBundle get_icon(const std::string& icon_name, const wxSize& size = wxSize(20, 20),
                                    const wxColour& tint_color = wxNullColour);
+
+    // Icono de la aplicación (multi-resolución desde recurso APP_ICON o assets/icono/cafeteria.ico)
+    static wxIconBundle get_app_icon_bundle();
+    static void apply_app_icon(wxTopLevelWindow* window);
 
     // Estilos de botones estándar (min_height en unidades lógicas a 100%)
     static void style_button_primary(wxButton* btn, int min_height = -1);
