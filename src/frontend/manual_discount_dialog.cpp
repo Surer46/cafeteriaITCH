@@ -161,7 +161,8 @@ void ManualDiscountDialog::update_preview() {
         return;
     }
     show_message(wxString::FromUTF8("Descuento: ") + from_utf8(preview.value().amount.to_string()) +
-                     wxString::FromUTF8("   ·   Total: ") + from_utf8(preview.value().net_after.to_string()), false);
+                     wxString::FromUTF8("   ·   Total: ") + from_utf8(preview.value().total_after.to_string()) +
+                     (preview.value().added_tax_after.cents() > 0 ? wxString::FromUTF8(" (con impuesto)") : wxString()), false);
 }
 
 void ManualDiscountDialog::on_apply() {

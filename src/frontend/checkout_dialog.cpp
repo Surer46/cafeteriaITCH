@@ -103,14 +103,16 @@ CheckoutDialog::CheckoutDialog(
     wxStaticText* lbl_products_caption = nullptr;
     add_row(lbl_products_caption, lbl_products_val_, wxT("Productos"), Theme::ColorTextSecondary);
     add_row(lbl_discount_caption_, lbl_discount_val_, wxT("Descuento aplicado"), Theme::ColorSuccess);
+    add_row(lbl_tax_caption_, lbl_tax_val_, wxT("Impuesto"), Theme::ColorTextSecondary);
     add_row(lbl_surcharge_caption_, lbl_surcharge_val_, wxT("Cargo por pago con tarjeta"), Theme::ColorTextSecondary);
-    card_sizer->Add(breakdown_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    card_gap_top_ = card_sizer->AddSpacer(FromDIP(16));
+    card_sizer->Add(breakdown_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
 
     lbl_preview_error_ = new wxStaticText(total_card, wxID_ANY, wxEmptyString);
     lbl_preview_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_preview_error_->SetForegroundColour(Theme::ColorError);
     card_sizer->Add(lbl_preview_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
-    card_sizer->AddSpacer(FromDIP(16));
+    card_gap_bottom_ = card_sizer->AddSpacer(FromDIP(16));
 
     total_card->SetSizer(card_sizer);
     main_sizer->Add(total_card, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
@@ -274,7 +276,10 @@ void CheckoutDialog::refresh_preview() {
         total_ = preview_.charged_total;
         discount_ = preview_.discount;
         lbl_total_val_->SetLabel(money_text(total_));
-        lbl_products_val_->SetLabel(money_text(preview_.products_total));
+        // B25: con precios sin impuesto, «Productos» es el importe antes de impuesto y el impuesto va en su renglón.
+        const bool tax_added = preview_.price_mode == contracts::PriceTaxMode::Added && preview_.added_tax.cents() > 0;
+        lbl_products_val_->SetLabel(money_text(tax_added ? preview_.products_net : preview_.products_total));
+        lbl_tax_val_->SetLabel(money_text(preview_.added_tax));
         // B21: un solo renglón de descuentos (promociones y autorizado) para no cambiar la altura del diálogo.
         const contracts::Money all_discounts = preview_.discount + preview_.manual_discount;
         lbl_discount_val_->SetLabel(wxT("-") + money_text(all_discounts));
@@ -302,6 +307,14 @@ void CheckoutDialog::refresh_preview() {
     const bool free_card = preview_ok_ && selected_method_ == contracts::PaymentMethod::Tarjeta &&
                            preview_.products_total.cents() == 0 && (preview_.percent_hundredths > 0 || preview_.fixed.cents() > 0);
     const bool show_surcharge = preview_ok_ && (preview_.card_surcharge.cents() > 0 || free_card);
+    const bool show_tax = preview_ok_ && preview_.price_mode == contracts::PriceTaxMode::Added && preview_.added_tax.cents() > 0;
+    // En Táctil la ventana ya ocupa casi todo el alto permitido (600): con el renglón del impuesto se recortan los espacios
+    // sobre y bajo el desglose para que no crezca.
+    const int gap = FromDIP(show_tax && Theme::is_touch() ? 8 : 16);
+    card_gap_top_->SetMinSize(wxSize(0, gap));
+    card_gap_bottom_->SetMinSize(wxSize(0, gap));
+    lbl_tax_caption_->Show(show_tax);
+    lbl_tax_val_->Show(show_tax);
     lbl_discount_caption_->Show(show_discount);
     lbl_discount_val_->Show(show_discount);
     lbl_surcharge_caption_->Show(show_surcharge);

@@ -82,6 +82,10 @@ private:
     bool has_discount_{false};                     // promociones
     bool has_manual_{false};                       // B21
     bool has_notice_{false};
+    bool has_tax_{false};                          // B25: impuesto sumado (precios sin impuesto)
+    wxSizer* tax_row_{nullptr};                    // el renglón entero (con su margen) se oculta para no ocupar alto
+    wxStaticText* lbl_tax_caption_{nullptr};
+    wxStaticText* lbl_tax_{nullptr};
     wxString discount_text_;
     wxString manual_text_;
     wxStaticText* lbl_discount_caption_{nullptr};

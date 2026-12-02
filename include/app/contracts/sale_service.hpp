@@ -40,12 +40,17 @@ struct SaleConfirmationDto {
     std::string created_at;
     Money products_total{Money::zero()};   // B18: neto de productos (ya con descuentos)
     Money card_surcharge{Money::zero()};   // B18: cargo extra por pago con tarjeta (0 si no es Tarjeta o está desactivado)
+    Money added_tax{Money::zero()};        // B25: impuesto sumado a los precios sin impuesto (ya dentro de products_total)
 };
 
 // B18: lo que se cobraría con el método elegido, para mostrarlo ANTES de confirmar.
 struct CheckoutPreviewDto {
     PaymentMethod payment_method{PaymentMethod::Efectivo};
-    Money products_total{Money::zero()};    // neto de productos del carrito, ya con descuentos
+    Money products_total{Money::zero()};    // neto de productos del carrito, ya con descuentos (B25: con el impuesto agregado)
+    // B25: con precios sin impuesto, products_total = products_net + added_tax. Con el impuesto incluido: added_tax 0.
+    PriceTaxMode price_mode{PriceTaxMode::Included};
+    Money products_net{Money::zero()};      // productos con descuentos, sin el impuesto agregado
+    Money added_tax{Money::zero()};
     Money discount{Money::zero()};          // descuento de promociones incluido en el neto
     Money manual_discount{Money::zero()};   // B21: descuento manual incluido en el neto
     Money card_surcharge{Money::zero()};    // solo con Tarjeta
@@ -150,6 +155,9 @@ struct TicketDto {
     std::string issuer_tax_id;
     std::vector<TicketTaxLineDto> tax_lines;   // de la tasa mayor a la menor
     Money untaxed_total{Money::zero()};        // importe de los conceptos sin impuesto
+    // B25: venta con precios sin impuesto. Las líneas de impuesto son el impuesto sumado por tasa (sin el del cargo por
+    // tarjeta), salen siempre (aunque no haya emisor) y subtotal = suma de las líneas antes de descuentos y de impuesto.
+    bool taxes_added{false};
 
     // Columnas que ocupa el texto en el ticket (B22b): los caracteres anchos (chino, japonés, coreano) valen 2 y las
     // marcas combinantes que no avanzan, 0.
@@ -517,10 +525,15 @@ struct TicketDto {
                 }
             }
         }
+        if (taxes_added) {   // B25: el impuesto se suma al subtotal: va antes del cargo por tarjeta
+            for (const auto& tl : tax_lines) {
+                ss << format_kv_line(keep_left_to_right(tl.name) + " " + format_tax_rate(tl.rate_bp) + ":", tl.tax.to_string());
+            }
+        }
         if (card_surcharge.cents() > 0) {
             ss << format_kv_line("Cargo por pago con tarjeta:", card_surcharge.to_string());
         }
-        if (!issuer_tax_id.empty()) {   // B22: impuestos incluidos, antes del total
+        if (!taxes_added && !issuer_tax_id.empty()) {   // B22: impuestos incluidos, antes del total
             for (const auto& tl : tax_lines) {
                 ss << format_kv_line(keep_left_to_right(tl.name) + " incluido " + format_tax_rate(tl.rate_bp) + ":", tl.tax.to_string());
             }

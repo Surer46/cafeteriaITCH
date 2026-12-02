@@ -69,26 +69,27 @@ contracts::Result<contracts::DailySalesReportDto> SqliteReportService::get_daily
 
     // Ventas del día: [start, end) sobre sales.created_at.
     {
-        auto prep = db_.prepare("SELECT total_cents, discount_cents, card_surcharge_cents, manual_discount_cents FROM sales WHERE created_at >= ? AND created_at < ?;");
+        auto prep = db_.prepare("SELECT total_cents, discount_cents, card_surcharge_cents, manual_discount_cents, tax_added_cents FROM sales WHERE created_at >= ? AND created_at < ?;");
         if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
         auto stmt = std::move(prep.value());
         stmt.bind_text(1, start);
         stmt.bind_text(2, end);
-        std::int64_t total = 0, count = 0, discount = 0, surcharge = 0, manual = 0;
+        std::int64_t total = 0, count = 0, discount = 0, surcharge = 0, manual = 0, added = 0;
         while (true) {
             auto step = stmt.step();
             if (!step.is_success()) return R::fail(step.error_code(), step.error_message());
             if (!step.value()) break;
             if (!checked_add(total, stmt.get_int64(0), total) || !checked_add(count, 1, count) ||
                 !checked_add(discount, stmt.get_int64(1), discount) || !checked_add(surcharge, stmt.get_int64(2), surcharge) ||
-                !checked_add(manual, stmt.get_int64(3), manual)) return overflow_error();
+                !checked_add(manual, stmt.get_int64(3), manual) || !checked_add(added, stmt.get_int64(4), added)) return overflow_error();
         }
         report.card_surcharge_amount = contracts::Money::from_cents(surcharge);
         report.total_sales_count = count;
         report.total_amount = contracts::Money::from_cents(total);
         std::int64_t gross = 0;
-        if (!checked_add(total, discount, gross)) return overflow_error();
+        if (!checked_add(total, discount, gross) || !checked_add(gross, -added, gross)) return overflow_error();
         report.gross_amount = contracts::Money::from_cents(gross);
+        report.added_tax = contracts::Money::from_cents(added);
         report.discount_amount = contracts::Money::from_cents(discount);
         report.manual_discount_amount = contracts::Money::from_cents(manual);
     }
@@ -211,12 +212,13 @@ const char* kind_name(contracts::ReportKind k) {
 // Totales de las cabeceras de venta del rango (una consulta sobre el índice de fecha).
 std::string SqliteReportService::header_totals(const std::string& start, const std::string& end, contracts::SalesTotalsDto& t) {
     std::int64_t count = 0, total = 0, discount = 0;
-    std::int64_t surcharge = 0, refunds = 0, manual = 0;
+    std::int64_t surcharge = 0, refunds = 0, manual = 0, added = 0;
     std::string err = query_rows(db_, "SELECT COUNT(*), COALESCE(SUM(total_cents), 0), COALESCE(SUM(discount_cents), 0), "
-                                      "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0) FROM sales "
+                                      "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0), "
+                                      "COALESCE(SUM(tax_added_cents), 0) FROM sales "
                                       "WHERE created_at >= ? AND created_at < ?;", {start, end}, [&](storage::SqliteStatement& st) {
         count = st.get_int64(0); total = st.get_int64(1); discount = st.get_int64(2); surcharge = st.get_int64(3);
-        manual = st.get_int64(4);
+        manual = st.get_int64(4); added = st.get_int64(5);
     });
     if (!err.empty()) return err;
     err = query_rows(db_, "SELECT COALESCE(SUM(r.amount_cents), 0) FROM refunds r JOIN sales s ON s.id = r.sale_id "
@@ -225,9 +227,10 @@ std::string SqliteReportService::header_totals(const std::string& start, const s
     });
     if (!err.empty()) return err;
     std::int64_t gross = 0;
-    if (!checked_add(total, discount, gross)) return "Desbordamiento numérico al sumar los importes del reporte";
+    if (!checked_add(total, discount, gross) || !checked_add(gross, -added, gross)) return "Desbordamiento numérico al sumar los importes del reporte";
     t.sales_count = count;
     t.gross = Money::from_cents(gross);
+    t.added_tax = Money::from_cents(added);
     t.discount = Money::from_cents(discount);
     t.manual_discount = Money::from_cents(manual);
     t.net = Money::from_cents(total);
@@ -269,7 +272,7 @@ contracts::Result<contracts::SalesByDayReportDto> SqliteReportService::sales_by_
     contracts::SalesByDayReportDto out;
     out.from_date = from_date; out.to_date = to_date;
     std::string err = query_rows(db_, "SELECT substr(created_at, 1, 10), COUNT(*), COALESCE(SUM(total_cents), 0), COALESCE(SUM(discount_cents), 0), "
-                                      "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0) "
+                                      "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0), COALESCE(SUM(tax_added_cents), 0) "
                                       "FROM sales WHERE created_at >= ? AND created_at < ? GROUP BY substr(created_at, 1, 10) ORDER BY 1;",
                                  {start, end}, [&](storage::SqliteStatement& st) {
         contracts::SalesByDayRowDto r;
@@ -279,8 +282,9 @@ contracts::Result<contracts::SalesByDayReportDto> SqliteReportService::sales_by_
         r.discount = Money::from_cents(st.get_int64(3));
         r.card_surcharges = Money::from_cents(st.get_int64(4));
         r.manual_discount = Money::from_cents(st.get_int64(5));
+        r.added_tax = Money::from_cents(st.get_int64(6));
         r.net_after_refunds = r.net;
-        r.gross = Money::from_cents(r.net.cents() + r.discount.cents());
+        r.gross = Money::from_cents(r.net.cents() + r.discount.cents() - r.added_tax.cents());
         out.rows.push_back(r);
     });
     if (!err.empty()) return RT::fail(ErrorCode::StorageFailure, err);
@@ -416,9 +420,9 @@ contracts::Result<contracts::SalesByProductReportDto> SqliteReportService::sales
     REPORT_PRELUDE(RT)
     contracts::SalesByProductReportDto out;
     out.from_date = from_date; out.to_date = to_date;
-    std::string err = query_rows(db_, "SELECT si.product_id, MAX(si.product_name), SUM(si.quantity), SUM(si.subtotal_cents), SUM(si.discount_cents), SUM(si.manual_discount_cents) "
+    std::string err = query_rows(db_, "SELECT si.product_id, MAX(si.product_name), SUM(si.quantity), SUM(si.subtotal_cents), SUM(si.discount_cents), SUM(si.manual_discount_cents), SUM(si.tax_added_cents) "
                                       "FROM sale_items si JOIN sales s ON s.id = si.sale_id WHERE s.created_at >= ? AND s.created_at < ? "
-                                      "GROUP BY si.product_id ORDER BY SUM(si.subtotal_cents) - SUM(si.discount_cents) DESC, MAX(si.product_name);",
+                                      "GROUP BY si.product_id ORDER BY SUM(si.subtotal_cents) - SUM(si.discount_cents) + SUM(si.tax_added_cents) DESC, MAX(si.product_name);",
                                  {start, end}, [&](storage::SqliteStatement& st) {
         contracts::SalesByProductRowDto r;
         r.product_id = st.get_text(0);
@@ -427,7 +431,8 @@ contracts::Result<contracts::SalesByProductReportDto> SqliteReportService::sales
         r.gross = Money::from_cents(st.get_int64(3));
         r.discount = Money::from_cents(st.get_int64(4));
         r.manual_discount = Money::from_cents(st.get_int64(5));
-        r.net = Money::from_cents(r.gross.cents() - r.discount.cents());
+        r.added_tax = Money::from_cents(st.get_int64(6));
+        r.net = Money::from_cents(r.gross.cents() - r.discount.cents() + r.added_tax.cents());
         r.net_after_refunds = r.net;
         out.rows.push_back(r);
     });
@@ -497,7 +502,7 @@ contracts::Result<contracts::SalesByCashierReportDto> SqliteReportService::sales
     out.from_date = from_date; out.to_date = to_date;
     std::string err = query_rows(db_, "SELECT s.user_id, COALESCE(MAX(NULLIF(s.cashier_name, '')), MAX(u.display_name), ''), COUNT(*), "
                                       "COALESCE(SUM(s.total_cents), 0), COALESCE(SUM(s.discount_cents), 0), COALESCE(SUM(s.card_surcharge_cents), 0), "
-                                      "COALESCE(SUM(s.manual_discount_cents), 0) FROM sales s "
+                                      "COALESCE(SUM(s.manual_discount_cents), 0), COALESCE(SUM(s.tax_added_cents), 0) FROM sales s "
                                       "LEFT JOIN users u ON u.id = s.user_id WHERE s.created_at >= ? AND s.created_at < ? "
                                       "GROUP BY s.user_id ORDER BY SUM(s.total_cents) DESC, 2;",
                                  {start, end}, [&](storage::SqliteStatement& st) {
@@ -509,7 +514,8 @@ contracts::Result<contracts::SalesByCashierReportDto> SqliteReportService::sales
         r.discount = Money::from_cents(st.get_int64(4));
         r.card_surcharges = Money::from_cents(st.get_int64(5));
         r.manual_discount = Money::from_cents(st.get_int64(6));
-        r.gross = Money::from_cents(r.net.cents() + r.discount.cents());
+        r.added_tax = Money::from_cents(st.get_int64(7));
+        r.gross = Money::from_cents(r.net.cents() + r.discount.cents() - r.added_tax.cents());
         r.net_after_refunds = r.net;
         out.rows.push_back(r);
     });
@@ -675,6 +681,11 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
                             csv_money(t.card_surcharges.cents()), csv_money(t.refunds.cents()), csv_money(t.net_after_refunds.cents()),
                             csv_money(t.manual_discount.cents()), csv_money(t.tax_base.cents()), csv_money(t.tax_amount.cents()),
                             csv_money(t.untaxed_net.cents()), csv_money(t.surcharge_tax_base.cents()), csv_money(t.surcharge_tax_amount.cents())});
+            if (t.added_tax.cents() > 0) {   // B25: sin ventas con precios sin impuesto en el rango, el archivo es el de siempre
+                header.push_back("Impuesto agregado");
+                for (std::size_t i = 0; i < r.value().rows.size(); ++i) rows[i].push_back(csv_money(r.value().rows[i].added_tax.cents()));
+                rows.back().push_back(csv_money(t.added_tax.cents()));
+            }
             break;
         }
         case contracts::ReportKind::SalesByProduct: {
@@ -693,6 +704,11 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
             rows.push_back({"Total", csv_int(t.pieces), csv_money(t.gross.cents()), csv_money(t.discount.cents()), csv_money(t.net.cents()),
                             csv_int(refunded_pieces), csv_money(t.refunds.cents()), csv_money(t.net_after_refunds.cents()),
                             csv_money(t.manual_discount.cents())});
+            if (t.added_tax.cents() > 0) {   // B25
+                header.push_back("Impuesto agregado");
+                for (std::size_t i = 0; i < r.value().rows.size(); ++i) rows[i].push_back(csv_money(r.value().rows[i].added_tax.cents()));
+                rows.back().push_back(csv_money(t.added_tax.cents()));
+            }
             break;
         }
         case contracts::ReportKind::SalesByPaymentMethod: {
@@ -718,6 +734,11 @@ contracts::Result<contracts::ReportExportResultDto> SqliteReportService::export_
             rows.push_back({"Total", csv_int(t.sales_count), csv_money(t.gross.cents()), csv_money(t.discount.cents()), csv_money(t.net.cents()),
                             csv_money(t.card_surcharges.cents()), csv_money(t.refunds.cents()), csv_money(t.net_after_refunds.cents()),
                             csv_money(t.manual_discount.cents())});
+            if (t.added_tax.cents() > 0) {   // B25
+                header.push_back("Impuesto agregado");
+                for (std::size_t i = 0; i < r.value().rows.size(); ++i) rows[i].push_back(csv_money(r.value().rows[i].added_tax.cents()));
+                rows.back().push_back(csv_money(t.added_tax.cents()));
+            }
             break;
         }
         case contracts::ReportKind::InventoryLosses: {

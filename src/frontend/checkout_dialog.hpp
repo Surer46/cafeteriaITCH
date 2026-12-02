@@ -59,10 +59,14 @@ private:
     wxStaticText* lbl_products_val_{nullptr};
     wxStaticText* lbl_discount_caption_{nullptr};
     wxStaticText* lbl_discount_val_{nullptr};
+    wxStaticText* lbl_tax_caption_{nullptr};   // B25: impuesto sumado (solo con precios sin impuesto)
+    wxStaticText* lbl_tax_val_{nullptr};
     wxStaticText* lbl_surcharge_caption_{nullptr};
     wxStaticText* lbl_surcharge_val_{nullptr};
     wxStaticText* lbl_preview_error_{nullptr};
     wxFlexGridSizer* breakdown_sizer_{nullptr};
+    wxSizerItem* card_gap_top_{nullptr};      // espacio sobre el desglose (se reduce en Táctil si se muestra el impuesto)
+    wxSizerItem* card_gap_bottom_{nullptr};   // espacio bajo el desglose
     wxBoxSizer* cash_details_sizer_{nullptr};
     wxButton* btn_confirm_{nullptr};
     ui::NumericKeypad* keypad_{nullptr};

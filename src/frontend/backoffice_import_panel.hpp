@@ -10,6 +10,7 @@
 #include <vector>
 #include "app/contracts/account_service.hpp"
 #include "app/contracts/import_service.hpp"
+#include "app/contracts/tax_service.hpp"
 
 namespace app::frontend {
 
@@ -21,7 +22,8 @@ class CardPanel;
 class BackofficeImportPanel final : public wxPanel {
 public:
     BackofficeImportPanel(wxWindow* parent, std::shared_ptr<contracts::IImportService> import_service,
-                          std::shared_ptr<contracts::IAccountService> account_service);
+                          std::shared_ptr<contracts::IAccountService> account_service,
+                          std::shared_ptr<contracts::ITaxService> tax_service = nullptr);
     ~BackofficeImportPanel() override;
 
 private:
@@ -57,6 +59,7 @@ private:
 
     std::shared_ptr<contracts::IImportService> import_service_;
     std::shared_ptr<contracts::IAccountService> account_service_;
+    std::shared_ptr<contracts::ITaxService> tax_service_;   // B25: solo para avisar del modo de precios
     bool destroying_{false};
     bool allowed_{false};
     bool validated_ok_{false};

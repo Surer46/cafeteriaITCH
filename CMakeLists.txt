@@ -266,6 +266,8 @@ if(wxWidgets_FOUND)
         src/frontend/toggle_switch.hpp
         src/frontend/backoffice_roles_panel.cpp
         src/frontend/backoffice_roles_panel.hpp
+        src/frontend/confirm_action_dialog.cpp
+        src/frontend/confirm_action_dialog.hpp
         src/frontend/backoffice_backups_panel.cpp
         src/frontend/backoffice_backups_panel.hpp
         src/frontend/backoffice_updates_panel.cpp

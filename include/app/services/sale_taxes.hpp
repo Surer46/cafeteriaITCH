@@ -15,6 +15,9 @@ namespace app::services {
 
 contracts::FiscalDataDto read_fiscal_data(storage::SqliteDatabase& db);
 
+// B25: modo de precios vigente (Included si no hay fila).
+contracts::PriceTaxMode read_price_tax_mode(storage::SqliteDatabase& db);
+
 // Instantánea de impuesto de un concepto de `amount` centavos (impuesto incluido).
 struct TaxSnapshot {
     bool has_tax{false};
@@ -22,13 +25,17 @@ struct TaxSnapshot {
     std::int64_t rate_bp{0};
     std::int64_t base{0};
     std::int64_t tax{0};
+    std::int64_t added{0};   // B25: impuesto SUMADO al neto (modo agregado); 0 con el impuesto incluido
     std::string product_key;
     std::string unit_key;
 };
 
 // Impuesto vigente del producto: el propio o, si no tiene, el de su categoría. Las claves se toman del producto.
+// Con el impuesto incluido (por omisión) `amount` ya lo trae: base + tax = amount. Con precios sin impuesto (B25)
+// `amount` es el neto de la línea: base = amount, tax = added = impuesto sumado y el importe de la línea es amount + tax.
 // Devuelve "" si salió bien (con o sin impuesto) o el mensaje de error.
-std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string& product_id, std::int64_t amount, TaxSnapshot& out);
+std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string& product_id, std::int64_t amount, TaxSnapshot& out,
+                                 contracts::PriceTaxMode mode = contracts::PriceTaxMode::Included);
 // Impuesto y claves configurados para el cargo por tarjeta.
 std::string snapshot_surcharge_tax(storage::SqliteDatabase& db, std::int64_t amount, TaxSnapshot& out);
 

@@ -6,6 +6,7 @@
 #include <optional>
 #include <cstdint>
 #include "app/contracts/money.hpp"
+#include "app/contracts/price_tax_mode.hpp"
 
 namespace app::contracts {
 
@@ -210,6 +211,10 @@ struct ManualDiscountPreviewDto {
     Money net_before{Money::zero()};   // neto de productos con promociones
     Money amount{Money::zero()};
     Money net_after{Money::zero()};
+    // B25: con precios sin impuesto, el impuesto que se sumaría tras el descuento y el total final (net_after + impuesto).
+    // Con el impuesto incluido: 0 y net_after.
+    Money added_tax_after{Money::zero()};
+    Money total_after{Money::zero()};
 };
 
 struct CartSummaryDto {
@@ -217,7 +222,10 @@ struct CartSummaryDto {
     std::int64_t total_items{0};
     Money subtotal{Money::zero()};
     Money discount{Money::zero()};     // descuento de promociones (suma de line_discount)
-    Money total{Money::zero()};        // neto: subtotal - discount - manual_discount
+    Money total{Money::zero()};        // neto: subtotal - discount - manual_discount (B25, impuesto agregado: más added_tax)
+    // B25: modo de precios vigente y, con precios sin impuesto, el impuesto que se suma al cobrar (ya dentro de total).
+    PriceTaxMode price_mode{PriceTaxMode::Included};
+    Money added_tax{Money::zero()};
     // B21: descuento manual aplicado a la cuenta (has_manual_discount falso = no hay).
     bool has_manual_discount{false};
     ManualDiscountKind manual_discount_kind{ManualDiscountKind::Amount};

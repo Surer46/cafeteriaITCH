@@ -197,7 +197,8 @@ std::string to_json(const InvoiceDataDto& d) {
         const auto& s = d.sales[i];
         out += i == 0 ? "\n" : ",\n";
         out += "    {\"folio\": " + json_string(s.folio) + ", \"fecha\": " + json_string(s.created_at) +
-               ", \"forma_pago\": " + json_string(s.payment_method) + ", \"desglose\": " + json_string(breakdown_text(s.breakdown)) + ",\n";
+               ", \"forma_pago\": " + json_string(s.payment_method) + ", \"desglose\": " + json_string(breakdown_text(s.breakdown)) +
+               (s.taxes_added ? ", \"modo_precios\": \"sin_impuesto\"" : "") + ",\n";
         out += "     \"emisor\": " + json_issuer(s.issuer_origin, s.issuer) + ",\n";
         if (s.has_receiver) out += "     \"receptor\": " + json_receiver(s.receiver) + ",\n";   // B24: solo si existe
         out += "     \"conceptos\": [";
@@ -234,6 +235,9 @@ std::string to_csv(const InvoiceDataDto& d) {
         "Dirección", "Código postal", "Origen del emisor", "Tipo de concepto", "Descripción", "Clave de producto", "Clave de unidad",
         "Cantidad", "Precio unitario", "Importe bruto", "Descuento", "Importe", "Impuesto", "Tasa (%)", "Base", "Importe del impuesto",
         "Desglose", "Piezas reembolsadas", "Importe reembolsado", "Base reembolsada", "Impuesto reembolsado", "Neto después de reembolsos"};
+    // B25: la columna «Modo de precios» solo existe si alguna venta del archivo se hizo con precios sin impuesto.
+    const bool with_modes = std::any_of(d.sales.begin(), d.sales.end(), [](const InvoiceSaleDto& s) { return s.taxes_added; });
+    if (with_modes) header.push_back("Modo de precios");
     // B24: las columnas del receptor solo existen si alguna venta del archivo lo tiene (sin él, el CSV es el de B22).
     const bool with_receivers = std::any_of(d.sales.begin(), d.sales.end(), [](const InvoiceSaleDto& s) { return s.has_receiver; });
     if (with_receivers) {
@@ -244,6 +248,7 @@ std::string to_csv(const InvoiceDataDto& d) {
     }
     std::vector<std::vector<std::string>> rows;
     auto push = [&](std::vector<std::string> row, const InvoiceSaleDto* sale) {
+        if (with_modes) row.push_back(sale && sale->taxes_added ? "sin_impuesto" : "");
         if (with_receivers) {
             const bool has = sale && sale->has_receiver;
             const contracts::InvoiceReceiverDto r = has ? sale->receiver : contracts::InvoiceReceiverDto{};
@@ -321,7 +326,8 @@ std::string SqliteInvoiceDataService::load_sales(const std::string& where, const
     std::string err = each_row(db_,
         "SELECT s.id, s.folio, s.created_at, COALESCE(p.payment_method, 'EFECTIVO'), s.issuer_tax_id_label, s.issuer_tax_id, "
         "s.issuer_legal_name, s.issuer_tax_regime, s.issuer_address, s.issuer_postal_code, s.card_surcharge_cents, s.surcharge_tax_name, "
-        "s.surcharge_tax_rate_bp, s.surcharge_tax_base_cents, s.surcharge_tax_cents, s.surcharge_product_key, s.surcharge_unit_key "
+        "s.surcharge_tax_rate_bp, s.surcharge_tax_base_cents, s.surcharge_tax_cents, s.surcharge_product_key, s.surcharge_unit_key, "
+        "s.price_tax_mode "
         "FROM sales s LEFT JOIN payment_records p ON p.sale_id = s.id WHERE " + where + " ORDER BY s.created_at, s.rowid;",
         params, [&](storage::SqliteStatement& st) {
             InvoiceSaleDto sale;
@@ -352,6 +358,7 @@ std::string SqliteInvoiceDataService::load_sales(const std::string& where, const
             if (x.surcharge_taxed) { x.rate = st.get_int64(12); x.base = st.get_int64(13); x.tax = st.get_int64(14); }
             x.surcharge_product_key = st.get_text(15);
             x.surcharge_unit_key = st.get_text(16);
+            sale.taxes_added = st.get_text(17) == "ADDED";
             out.push_back(std::move(sale));
             extras.push_back(std::move(x));
         });
@@ -366,7 +373,7 @@ std::string SqliteInvoiceDataService::load_sales(const std::string& where, const
             "COALESCE((SELECT SUM(r.quantity) FROM refund_items r WHERE r.sale_item_id = si.id), 0), "
             "COALESCE((SELECT SUM(r.amount_cents) FROM refund_items r WHERE r.sale_item_id = si.id), 0), "
             "COALESCE((SELECT SUM(r.tax_base_cents) FROM refund_items r WHERE r.sale_item_id = si.id), 0), "
-            "COALESCE((SELECT SUM(r.tax_cents) FROM refund_items r WHERE r.sale_item_id = si.id), 0) "
+            "COALESCE((SELECT SUM(r.tax_cents) FROM refund_items r WHERE r.sale_item_id = si.id), 0), si.tax_added_cents "
             "FROM sale_items si WHERE si.sale_id = ? ORDER BY si.rowid;",
             {x.id}, [&](storage::SqliteStatement& st) {
                 InvoiceConceptDto c;
@@ -375,7 +382,7 @@ std::string SqliteInvoiceDataService::load_sales(const std::string& where, const
                 c.unit_price = Money::from_cents(st.get_int64(2));
                 c.gross = Money::from_cents(st.get_int64(3));
                 c.discount = Money::from_cents(st.get_int64(4));
-                c.amount = c.gross - c.discount;
+                c.amount = c.gross - c.discount + Money::from_cents(st.get_int64(15));   // B25: más el impuesto agregado
                 c.has_tax = !st.is_null(6);
                 if (c.has_tax) {
                     c.tax = InvoiceTaxDto{st.get_text(5), st.get_int64(6), Money::from_cents(st.get_int64(7)), Money::from_cents(st.get_int64(8))};

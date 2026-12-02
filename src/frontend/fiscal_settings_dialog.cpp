@@ -1,4 +1,5 @@
 #include "src/frontend/fiscal_settings_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/numeric_keypad.hpp"
 
 namespace app::frontend {
@@ -45,8 +46,8 @@ FiscalSettingsDialog::FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<con
 
     auto* root = new wxBoxSizer(wxVERTICAL);
     auto* tab_row = new wxBoxSizer(wxHORIZONTAL);
-    const wxString names[3] = {wxT("Negocio"), wxT("Impuestos"), wxString::FromUTF8("Por categoría")};
-    for (int i = 0; i < 3; ++i) {
+    const wxString names[4] = {wxT("Negocio"), wxT("Impuestos"), wxString::FromUTF8("Por categoría"), wxT("Precios")};
+    for (int i = 0; i < 4; ++i) {
         tabs_[i] = ui::dialog_action(this, names[i], btn_h, i == 0);
         tabs_[i]->Bind(wxEVT_BUTTON, [this, i](wxCommandEvent&) { show_page(i); });
         tab_row->Add(tabs_[i], 0, wxRIGHT, FromDIP(8));
@@ -58,6 +59,7 @@ FiscalSettingsDialog::FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<con
     pages_[0] = build_business_page(this);
     pages_[1] = build_taxes_page(this);
     pages_[2] = build_categories_page(this);
+    pages_[3] = build_prices_page(this);
     for (auto* page : pages_) root->Add(page, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
 
     lbl_message_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
@@ -70,6 +72,7 @@ FiscalSettingsDialog::FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<con
     load_business();
     reload_taxes("");
     reload_categories("");
+    load_prices();
     show_page(0);
     CentreOnParent();
 }
@@ -184,10 +187,107 @@ wxPanel* FiscalSettingsDialog::build_categories_page(wxWindow* parent) {
     return page;
 }
 
+// B25: modo de precios de todo el negocio. El servicio calcula el ejemplo y decide si se puede cambiar (turno cerrado).
+wxPanel* FiscalSettingsDialog::build_prices_page(wxWindow* parent) {
+    const bool touch = Theme::is_touch();
+    auto* page = new wxPanel(parent, wxID_ANY);
+    page->SetBackgroundColour(Theme::ColorSurface);
+    auto* s = new wxBoxSizer(wxVERTICAL);
+    auto* hint = new wxStaticText(page, wxID_ANY, wxString::FromUTF8(
+        "Elige cómo están escritos los precios del catálogo. Aplica a todo el negocio y solo se puede cambiar sin turno abierto."));
+    hint->SetFont(Theme::get_font_body());
+    hint->SetForegroundColour(Theme::ColorTextSecondary);
+    hint->Wrap(page->FromDIP(kDialogWidth - 48));
+    s->Add(hint, 0, wxBOTTOM, page->FromDIP(10));
+    lbl_price_current_ = new wxStaticText(page, wxID_ANY, wxEmptyString);
+    lbl_price_current_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+    lbl_price_current_->SetForegroundColour(Theme::ColorText);
+    s->Add(lbl_price_current_, 0, wxBOTTOM, page->FromDIP(10));
+    s->Add(ui::dialog_caption(page, wxString::FromUTF8("Modo de precios")), 0, wxBOTTOM, page->FromDIP(4));
+    price_mode_choice_ = ui::make_choice_field(page, field_height(), 460);
+    price_mode_choice_.set(wxArrayString(), -1);
+    wxArrayString modes;
+    modes.Add(wxString::FromUTF8("Precios con el impuesto incluido (como siempre)"));
+    modes.Add(wxString::FromUTF8("Precios sin impuesto: el impuesto se suma al cobrar"));
+    price_mode_choice_.set(modes, 0);
+    s->Add(price_mode_choice_.window, 0, wxBOTTOM, page->FromDIP(10));
+    lbl_price_example_ = new wxStaticText(page, wxID_ANY, wxEmptyString);
+    lbl_price_example_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
+    lbl_price_example_->SetForegroundColour(Theme::ColorText);
+    s->Add(lbl_price_example_, 0, wxBOTTOM, page->FromDIP(10));
+    auto* save = ui::dialog_action(page, wxString::FromUTF8("Guardar modo de precios"), touch ? 48 : 36, true);
+    s->Add(save, 0);
+    page->SetSizer(s);
+    // Estándar usa wxChoice y Táctil el combo de filas altas: cada uno avisa con su propio evento.
+    price_mode_choice_.window->Bind(wxEVT_CHOICE, [this](wxCommandEvent&) { update_price_example(); });
+    price_mode_choice_.window->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent&) { update_price_example(); });
+    save->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { save_prices(); });
+    return page;
+}
+
+void FiscalSettingsDialog::load_prices() {
+    auto res = tax_service_->get_price_tax_mode();
+    if (!res.is_success()) {
+        lbl_price_current_->SetLabel(from_utf8(res.error_message()));
+        return;
+    }
+    saved_price_mode_ = res.value();
+    lbl_price_current_->SetLabel(wxString::FromUTF8("Modo actual: ") + from_utf8(contracts::price_tax_mode_label(saved_price_mode_)));
+    price_mode_choice_.items->SetSelection(saved_price_mode_ == contracts::PriceTaxMode::Added ? 1 : 0);
+    update_price_example();
+}
+
+void FiscalSettingsDialog::update_price_example() {
+    const auto target = price_mode_choice_.selected() == 1 ? contracts::PriceTaxMode::Added : contracts::PriceTaxMode::Included;
+    auto res = tax_service_->preview_price_tax_mode(target);
+    if (!res.is_success()) {
+        lbl_price_example_->SetLabel(from_utf8(res.error_message()));
+    } else if (!res.value().available) {
+        lbl_price_example_->SetLabel(target == saved_price_mode_ ? wxString()
+                                                                 : wxString::FromUTF8("Aún no hay un producto con impuesto para mostrar un ejemplo."));
+    } else {
+        const auto& ex = res.value();
+        lbl_price_example_->SetLabel(wxString::FromUTF8("Ejemplo: ") + from_utf8(ex.product_name) + wxString::FromUTF8(" (") +
+                                     from_utf8(ex.tax_label) + wxString::FromUTF8("): hoy se cobra ") + from_utf8(ex.before.to_string()) +
+                                     wxString::FromUTF8("; después se cobraría ") + from_utf8(ex.after.to_string()) + wxT("."));
+    }
+    lbl_price_example_->Wrap(FromDIP(kDialogWidth - 48));
+    lbl_price_example_->GetParent()->Layout();
+    Layout();
+}
+
+void FiscalSettingsDialog::save_prices() {
+    const auto target = price_mode_choice_.selected() == 1 ? contracts::PriceTaxMode::Added : contracts::PriceTaxMode::Included;
+    if (target == saved_price_mode_) {
+        show_message(wxString::FromUTF8("El modo de precios ya es ese. No hay nada que cambiar."), false);
+        return;
+    }
+    wxString text = wxString::FromUTF8("Vas a cambiar a: ") + from_utf8(contracts::price_tax_mode_label(target)) + wxT(".\n\n");
+    auto ex = tax_service_->preview_price_tax_mode(target);
+    if (ex.is_success() && ex.value().available) {
+        text += wxString::FromUTF8("Ejemplo: ") + from_utf8(ex.value().product_name) + wxString::FromUTF8(" pasaría de ") +
+                from_utf8(ex.value().before.to_string()) + wxString::FromUTF8(" a ") + from_utf8(ex.value().after.to_string()) +
+                wxString::FromUTF8(" al cobrar.\n\n");
+    }
+    text += wxString::FromUTF8("Las ventas ya hechas no cambian.");
+    {
+        ConfirmActionDialog confirm(this, wxString::FromUTF8("Modo de precios"), wxString::FromUTF8("¿Cambiar el modo de precios?"), text,
+                                    wxString::FromUTF8("Cancelar"), wxString::FromUTF8("Cambiar"), false);
+        if (confirm.ShowModal() != wxID_OK) return;
+    }
+    auto res = tax_service_->set_price_tax_mode(target);
+    if (!res.is_success()) {
+        show_message(from_utf8(res.error_message()), true);
+        return;
+    }
+    load_prices();
+    show_message(wxString::FromUTF8("Modo de precios guardado. Se usa desde la siguiente venta."), false);
+}
+
 void FiscalSettingsDialog::show_page(int index) {
     if (keypad_) keypad_->hide_keypad(false);
     const int btn_h = Theme::is_touch() ? 48 : 34;
-    for (int i = 0; i < 3; ++i) {
+    for (int i = 0; i < 4; ++i) {
         pages_[i]->Show(i == index);
         if (i == index) Theme::style_button_primary(tabs_[i], btn_h);
         else Theme::style_button_secondary(tabs_[i], btn_h);

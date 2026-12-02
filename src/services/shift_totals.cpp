@@ -17,7 +17,7 @@ std::string compute_shift_totals(storage::SqliteDatabase& db, const std::string&
     out = ShiftCashTotals{};
     {
         auto prep = db.prepare("SELECT COUNT(*), COALESCE(SUM(total_cents), 0), COALESCE(SUM(discount_cents), 0), "
-                               "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0) FROM sales WHERE shift_id = ?;");
+                               "COALESCE(SUM(card_surcharge_cents), 0), COALESCE(SUM(manual_discount_cents), 0), COALESCE(SUM(tax_added_cents), 0) FROM sales WHERE shift_id = ?;");
         if (!prep.is_success()) return prep.error_message();
         auto st = std::move(prep.value());
         st.bind_text(1, shift_id);
@@ -29,9 +29,12 @@ std::string compute_shift_totals(storage::SqliteDatabase& db, const std::string&
             out.discount = st.get_int64(2);
             out.card_surcharges = st.get_int64(3);
             out.manual_discount = st.get_int64(4);
+            out.tax_added = st.get_int64(5);
         }
     }
-    if (!add_checked(out.net, out.discount, out.gross)) return "Desbordamiento numérico al sumar las ventas del turno";
+    if (!add_checked(out.net, out.discount, out.gross) || !add_checked(out.gross, -out.tax_added, out.gross)) {
+        return "Desbordamiento numérico al sumar las ventas del turno";
+    }
     {
         auto prep = db.prepare(
             "SELECT p.payment_method, COALESCE(SUM(p.amount_cents), 0) FROM payment_records p "

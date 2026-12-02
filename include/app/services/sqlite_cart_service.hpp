@@ -56,6 +56,9 @@ private:
     contracts::OperationResult apply_manual_discount(const std::string& cart_id, contracts::CartSummaryDto& summary);
     contracts::OperationResult reset_manual_discount(const std::string& cart_id, const std::string& notice);
     void audit_removed_discount(const std::string& why, const std::string& authorized_name);
+    // B25: impuesto que se suma a los precios sin impuesto, línea por línea sobre su neto con el descuento manual
+    // (`manual_cents`) repartido como al cobrar. Solo tiene sentido con el modo agregado.
+    contracts::OperationResult added_tax_of(const contracts::CartSummaryDto& summary, std::int64_t manual_cents, std::int64_t& tax_total);
 
     storage::SqliteDatabase& db_;
     std::shared_ptr<contracts::IAccountService> account_service_;

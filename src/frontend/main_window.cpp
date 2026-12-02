@@ -387,7 +387,7 @@ void MainWindow::update_content_view() {
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Respaldos") {
         current_view_ = new BackofficeBackupsPanel(content_container_, services_);
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Importar datos") {
-        current_view_ = new BackofficeImportPanel(content_container_, services_.import_service, services_.account_service);
+        current_view_ = new BackofficeImportPanel(content_container_, services_.import_service, services_.account_service, services_.tax_service);
     } else if (current_section_ == SectionId::BackOffice && current_subsection_ == "Actualizaciones") {
         updates_panel_ = new BackofficeUpdatesPanel(
             content_container_,
