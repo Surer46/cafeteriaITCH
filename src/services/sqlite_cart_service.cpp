@@ -1,6 +1,7 @@
 #include "app/services/sqlite_cart_service.hpp"
 #include "app/domain/manual_discount.hpp"
 #include "app/services/identifiers.hpp"
+#include "app/services/sale_taxes.hpp"
 #include "app/services/operating_context.hpp"
 #include "app/domain/clock.hpp"
 #include <chrono>
@@ -312,6 +313,21 @@ contracts::Result<contracts::CartSummaryDto> SqliteCartService::get_cart() {
     auto manual = apply_manual_discount(cart_id, summary);
     if (!manual.is_success()) {
         return contracts::Result<contracts::CartSummaryDto>::fail(manual.error_code(), manual.error_message());
+    }
+    // B25: con precios sin impuesto, el impuesto se suma al neto (la misma cuenta que hace confirm_sale al cobrar).
+    summary.price_mode = read_price_tax_mode(db_);
+    if (summary.price_mode == contracts::PriceTaxMode::Added) {
+        std::int64_t tax = 0, total = 0;
+        auto taxed = added_tax_of(summary, summary.manual_discount.cents(), tax);
+        if (!taxed.is_success()) {
+            return contracts::Result<contracts::CartSummaryDto>::fail(taxed.error_code(), taxed.error_message());
+        }
+        if (!safe_add(summary.total.cents(), tax, total)) {
+            return contracts::Result<contracts::CartSummaryDto>::fail(
+                contracts::ErrorCode::InvalidInput, "Desbordamiento numérico al sumar el impuesto al total");
+        }
+        summary.added_tax = contracts::Money::from_cents(tax);
+        summary.total = contracts::Money::from_cents(total);
     }
     {
         auto prep_prev = db_.prepare("UPDATE carts SET last_preview_total_cents = ? WHERE id = ?;");
@@ -950,6 +966,25 @@ void SqliteCartService::audit_removed_discount(const std::string& why, const std
     }
 }
 
+contracts::OperationResult SqliteCartService::added_tax_of(const contracts::CartSummaryDto& summary, std::int64_t manual_cents,
+                                                           std::int64_t& tax_total) {
+    tax_total = 0;
+    std::vector<std::int64_t> line_nets;
+    line_nets.reserve(summary.items.size());
+    for (const auto& it : summary.items) line_nets.push_back(it.subtotal.cents() - it.line_discount.cents());
+    const auto shares = domain::distribute_discount(line_nets, manual_cents);
+    for (std::size_t i = 0; i < summary.items.size(); ++i) {
+        TaxSnapshot snap;
+        const std::string error = snapshot_product_tax(db_, summary.items[i].product_id, line_nets[i] - shares[i], snap,
+                                                       contracts::PriceTaxMode::Added);
+        if (!error.empty()) return contracts::OperationResult::fail(contracts::ErrorCode::StorageFailure, error);
+        if (!safe_add(tax_total, snap.added, tax_total)) {
+            return contracts::OperationResult::fail(contracts::ErrorCode::InvalidInput, "Desbordamiento numérico al calcular el impuesto");
+        }
+    }
+    return contracts::OperationResult::ok();
+}
+
 contracts::OperationResult SqliteCartService::apply_manual_discount(const std::string& cart_id, contracts::CartSummaryDto& summary) {
     std::string kind, reason, applied_by, authorized_by, authorized_name, notice;
     std::int64_t value = 0, base_net = 0;
@@ -1046,6 +1081,14 @@ contracts::Result<contracts::ManualDiscountPreviewDto> SqliteCartService::previe
     }
     dto.amount = contracts::Money::from_cents(amount);
     dto.net_after = contracts::Money::from_cents(net - amount);
+    dto.total_after = dto.net_after;
+    if (cart.value().price_mode == contracts::PriceTaxMode::Added) {   // B25: el total final lleva el impuesto
+        std::int64_t tax = 0;
+        auto taxed = added_tax_of(cart.value(), amount, tax);
+        if (!taxed.is_success()) return R::fail(taxed.error_code(), taxed.error_message());
+        dto.added_tax_after = contracts::Money::from_cents(tax);
+        dto.total_after = contracts::Money::from_cents(net - amount + tax);
+    }
     return R::ok(dto);
 }
 

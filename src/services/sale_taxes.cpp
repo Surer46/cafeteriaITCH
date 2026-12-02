@@ -22,11 +22,17 @@ std::string each_row(storage::SqliteDatabase& db, const char* sql, const std::ve
     }
 }
 
-void apply_rate(TaxSnapshot& out, const std::string& name, std::int64_t rate_bp, std::int64_t amount) {
-    const auto split = domain::split_included_tax(amount, rate_bp);
+void apply_rate(TaxSnapshot& out, const std::string& name, std::int64_t rate_bp, std::int64_t amount, contracts::PriceTaxMode mode) {
     out.has_tax = true;
     out.name = name;
     out.rate_bp = rate_bp;
+    if (mode == contracts::PriceTaxMode::Added) {
+        out.base = amount;
+        out.tax = domain::added_tax(amount, rate_bp);
+        out.added = out.tax;
+        return;
+    }
+    const auto split = domain::split_included_tax(amount, rate_bp);
     out.base = split.base;
     out.tax = split.tax;
 }
@@ -59,7 +65,16 @@ contracts::FiscalDataDto read_fiscal_data(storage::SqliteDatabase& db) {
     return out;
 }
 
-std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string& product_id, std::int64_t amount, TaxSnapshot& out) {
+contracts::PriceTaxMode read_price_tax_mode(storage::SqliteDatabase& db) {
+    contracts::PriceTaxMode mode = contracts::PriceTaxMode::Included;
+    each_row(db, "SELECT price_tax_mode FROM tax_settings WHERE id = 1;", {}, [&](storage::SqliteStatement& st) {
+        if (st.get_text(0) == "ADDED") mode = contracts::PriceTaxMode::Added;
+    });
+    return mode;
+}
+
+std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string& product_id, std::int64_t amount, TaxSnapshot& out,
+                                 contracts::PriceTaxMode mode) {
     out = TaxSnapshot{};
     return each_row(db,
         "SELECT p.tax_product_key, p.tax_unit_key, t.name, t.rate_bp FROM products p "
@@ -68,7 +83,7 @@ std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string&
         {product_id}, [&](storage::SqliteStatement& st) {
             out.product_key = st.get_text(0);
             out.unit_key = st.get_text(1);
-            if (!st.is_null(2)) apply_rate(out, st.get_text(2), st.get_int64(3), amount);
+            if (!st.is_null(2)) apply_rate(out, st.get_text(2), st.get_int64(3), amount, mode);
         });
 }
 
@@ -80,7 +95,8 @@ std::string snapshot_surcharge_tax(storage::SqliteDatabase& db, std::int64_t amo
         {}, [&](storage::SqliteStatement& st) {
             out.product_key = st.get_text(0);
             out.unit_key = st.get_text(1);
-            if (!st.is_null(2)) apply_rate(out, st.get_text(2), st.get_int64(3), amount);
+            // El cargo por tarjeta es un monto final con su impuesto incluido en ambos modos.
+            if (!st.is_null(2)) apply_rate(out, st.get_text(2), st.get_int64(3), amount, contracts::PriceTaxMode::Included);
         });
 }
 

@@ -80,6 +80,11 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
     card_sizer_->Add(make_summary_row(wxT("Autorizado:"), &lbl_manual_, false, &lbl_manual_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
     lbl_manual_caption_->Hide();
     lbl_manual_->Hide();
+    tax_row_ = make_summary_row(wxT("Impuesto:"), &lbl_tax_, false, &lbl_tax_caption_);
+    card_sizer_->Add(tax_row_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Show(tax_row_, false);
+    lbl_tax_caption_->Hide();
+    lbl_tax_->Hide();
     lbl_notice_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_notice_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_notice_->SetForegroundColour(Theme::ColorError);
@@ -212,6 +217,11 @@ void CartSummaryCard::apply_compact() {
     lbl_discount_->Show(show_discount);
     lbl_manual_caption_->Show(show_manual);
     lbl_manual_->Show(show_manual);
+    // B25: el impuesto sumado explica la diferencia entre el subtotal y el total; sale con el subtotal.
+    const bool show_tax_row = has_tax_ && show_subtotal;
+    card_sizer_->Show(tax_row_, show_tax_row);
+    lbl_tax_caption_->Show(show_tax_row);
+    lbl_tax_->Show(show_tax_row);
 }
 
 void CartSummaryCard::update_shift(const services::ServiceRegistry& services) {
@@ -230,6 +240,9 @@ void CartSummaryCard::update_shift(const services::ServiceRegistry& services) {
 
 void CartSummaryCard::update(const contracts::CartSummaryDto& cart) {
     has_discount_ = cart.discount.cents() > 0;
+    has_tax_ = cart.price_mode == contracts::PriceTaxMode::Added && cart.added_tax.cents() > 0;
+    lbl_tax_->SetLabel(wxString::FromUTF8(cart.added_tax.to_string().c_str()));
+    lbl_tax_->InvalidateBestSize();
     lbl_count_->SetLabel(wxString::Format(wxT("%lld artículos en carrito"), static_cast<long long>(cart.total_items)));
     lbl_subtotal_->SetLabel(wxString::FromUTF8(cart.subtotal.to_string().c_str()));
     discount_text_ = wxString::Format(wxT("-%s"), wxString::FromUTF8(cart.discount.to_string().c_str()));

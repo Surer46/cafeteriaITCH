@@ -14,7 +14,8 @@ struct ShiftCashTotals {
     std::int64_t net{0};             // neto de productos (sales.total_cents)
     std::int64_t discount{0};
     std::int64_t manual_discount{0}; // B21: parte autorizada a mano, incluida en discount
-    std::int64_t gross{0};           // net + discount
+    std::int64_t tax_added{0};       // B25: impuesto sumado a los precios sin impuesto (incluido en net)
+    std::int64_t gross{0};           // net + discount - tax_added: suma de los subtotales a precio de lista
     std::int64_t cash_sales{0};      // pagos en efectivo
     std::int64_t card_sales{0};      // pagos con tarjeta (incluyen el cargo por tarjeta)
     std::int64_t transfer_sales{0};

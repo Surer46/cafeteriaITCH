@@ -71,6 +71,9 @@ struct SqliteRefundService::LineRow {
     std::int64_t refunded_qty{0}, refunded_amount{0};
     bool has_tax{false};        // B22: la línea de venta guardó desglose
     std::int64_t tax_base{0};
+    std::int64_t tax_added{0};  // B25: impuesto sumado al precio de lista (0 con el impuesto incluido)
+    // Lo que pagó el cliente por la línea: neto con descuentos más el impuesto agregado.
+    std::int64_t charged() const { return subtotal - discount + tax_added; }
 };
 
 namespace {
@@ -191,7 +194,7 @@ contracts::Result<contracts::SaleDetailDto> SqliteRefundService::get_sale_for_re
             "SELECT si.id, si.product_id, si.product_name, si.quantity, si.unit_price_cents, si.subtotal_cents, si.discount_cents, "
             "si.promotion_name, COALESCE(p.is_prepared, 0), COALESCE(p.is_combo, 0), "
             "COALESCE((SELECT SUM(ri.quantity) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0), "
-            "COALESCE((SELECT SUM(ri.amount_cents) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0) "
+            "COALESCE((SELECT SUM(ri.amount_cents) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0), si.tax_added_cents "
             "FROM sale_items si LEFT JOIN products p ON p.id = si.product_id WHERE si.sale_id = ? ORDER BY si.rowid;");
         if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
         auto st = std::move(prep.value());
@@ -214,7 +217,7 @@ contracts::Result<contracts::SaleDetailDto> SqliteRefundService::get_sale_for_re
             l.has_prepared_parts = l.is_prepared;
             l.quantity_refunded = st.get_int64(10);
             l.quantity_refundable = l.quantity_sold - l.quantity_refunded;
-            l.net_paid = Money::from_cents(st.get_int64(5) - st.get_int64(6));
+            l.net_paid = Money::from_cents(st.get_int64(5) - st.get_int64(6) + st.get_int64(12));   // B25: con el impuesto agregado
             l.net_refunded = Money::from_cents(st.get_int64(11));
             d.lines.push_back(std::move(l));
         }
@@ -343,7 +346,7 @@ contracts::Result<contracts::RefundDto> SqliteRefundService::run(const contracts
             "SELECT si.id, si.product_id, si.product_name, si.quantity, si.unit_price_cents, si.subtotal_cents, si.discount_cents, "
             "COALESCE(p.is_prepared, 0), COALESCE(p.is_combo, 0), "
             "COALESCE((SELECT SUM(ri.quantity) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0), "
-            "COALESCE((SELECT SUM(ri.amount_cents) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0), si.tax_base_cents "
+            "COALESCE((SELECT SUM(ri.amount_cents) FROM refund_items ri WHERE ri.sale_item_id = si.id), 0), si.tax_base_cents, si.tax_added_cents "
             "FROM sale_items si LEFT JOIN products p ON p.id = si.product_id WHERE si.sale_id = ? ORDER BY si.rowid;");
         if (!prep.is_success()) return fail(prep.error_code(), prep.error_message());
         auto st = std::move(prep.value());
@@ -359,6 +362,7 @@ contracts::Result<contracts::RefundDto> SqliteRefundService::run(const contracts
             l.refunded_qty = st.get_int64(9); l.refunded_amount = st.get_int64(10);
             l.has_tax = !st.is_null(11);
             if (l.has_tax) l.tax_base = st.get_int64(11);
+            l.tax_added = st.get_int64(12);
             lines.push_back(std::move(l));
         }
     }
@@ -376,7 +380,7 @@ contracts::Result<contracts::RefundDto> SqliteRefundService::run(const contracts
                         "No se pueden reembolsar " + std::to_string(qty) + " pieza(s) de " + found->product_name + ": " +
                             (refundable > 0 ? "solo quedan " + std::to_string(refundable) + " por reembolsar." : "ya se reembolsó todo lo vendido."));
         }
-        const std::int64_t net = found->subtotal - found->discount;
+        const std::int64_t net = found->charged();   // B25: lo que pagó el cliente (con el impuesto agregado, si lo hay)
         const std::int64_t amount = cumulative_refund(net, found->quantity, found->refunded_qty + qty) -
                                     cumulative_refund(net, found->quantity, found->refunded_qty);
         refund_total += amount;
@@ -459,7 +463,7 @@ contracts::Result<contracts::RefundDto> SqliteRefundService::run(const contracts
         st.bind_int64(8, c.prepared ? 1 : 0);
         if (c.line->has_tax) {
             // B22: base e impuesto devueltos en la misma proporción que el importe; al devolver toda la línea cuadran exacto.
-            const std::int64_t net = c.line->subtotal - c.line->discount;
+            const std::int64_t net = c.line->charged();
             const std::int64_t base = domain::refunded_base_cumulative(c.line->tax_base, net, c.line->refunded_amount + c.amount) -
                                       domain::refunded_base_cumulative(c.line->tax_base, net, c.line->refunded_amount);
             st.bind_int64(9, base);

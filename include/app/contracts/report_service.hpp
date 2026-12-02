@@ -14,9 +14,10 @@ struct DailySalesReportDto {
     std::string date;
     std::int64_t total_sales_count{0};
     // total_amount es el NETO cobrado (ya con descuentos): coincide con los pagos. B14: gross_amount es la suma de
-    // los subtotales sin descuento y discount_amount la suma de descuentos; gross_amount - discount_amount == total_amount.
+    // los subtotales sin descuento y discount_amount la suma de descuentos; gross_amount - discount_amount + added_tax == total_amount.
     Money total_amount{Money::zero()};
     Money gross_amount{Money::zero()};
+    Money added_tax{Money::zero()};   // B25: impuesto sumado a los precios sin impuesto (ya dentro de total_amount)
     Money discount_amount{Money::zero()};
     Money manual_discount_amount{Money::zero()};   // B21: parte autorizada a mano, incluida en discount_amount
     Money cash_amount{Money::zero()};
@@ -45,6 +46,7 @@ struct SalesTotalsDto {
     Money gross{Money::zero()};
     Money discount{Money::zero()};
     Money manual_discount{Money::zero()};   // B21: incluida en discount
+    Money added_tax{Money::zero()};         // B25: impuesto sumado a los precios sin impuesto, dentro de net: gross - discount + added_tax = net
     Money net{Money::zero()};
     Money cash{Money::zero()};
     Money card{Money::zero()};
@@ -69,6 +71,7 @@ struct SalesByDayRowDto {
     Money gross{Money::zero()};
     Money discount{Money::zero()};
     Money manual_discount{Money::zero()};   // B21: incluida en discount
+    Money added_tax{Money::zero()};         // B25
     Money net{Money::zero()};
     Money cash{Money::zero()};
     Money card{Money::zero()};
@@ -91,6 +94,7 @@ struct SalesByProductRowDto {
     Money gross{Money::zero()};
     Money discount{Money::zero()};
     Money manual_discount{Money::zero()};   // B21: incluida en discount
+    Money added_tax{Money::zero()};         // B25
     Money net{Money::zero()};
     std::int64_t pieces_refunded{0};   // B18
     Money refunds{Money::zero()};      // B18: importe reembolsado de este producto
@@ -113,6 +117,7 @@ struct SalesByCashierRowDto {
     Money gross{Money::zero()};
     Money discount{Money::zero()};
     Money manual_discount{Money::zero()};   // B21: incluida en discount
+    Money added_tax{Money::zero()};         // B25
     Money net{Money::zero()};
     Money card_surcharges{Money::zero()};   // B18
     Money refunds{Money::zero()};           // B18

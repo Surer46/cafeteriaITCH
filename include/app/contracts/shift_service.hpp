@@ -33,7 +33,8 @@ struct ShiftTaxRowDto {
 // B15: conciliación de un turno. La misma estructura sirve para la vista previa (turno abierto: is_closed = false,
 // counted_cash/difference sin significado) y para la instantánea guardada al cerrar (is_closed = true).
 // expected_cash = initial_cash + cash_sales + cash_inflows - cash_outflows - cash_refunds (B18).
-// gross_sales - discount_total = net_sales; net_sales + card_surcharges = cash_sales + card_sales + transfer_sales (si no, payments_mismatch_cents != 0).
+// gross_sales - discount_total + added_tax = net_sales (B25: added_tax es el impuesto sumado a los precios sin impuesto; 0 con
+// el impuesto incluido); net_sales + card_surcharges = cash_sales + card_sales + transfer_sales (si no, payments_mismatch_cents != 0).
 struct ShiftCloseoutDto {
     std::string shift_id;
     std::string register_name;
@@ -52,6 +53,7 @@ struct ShiftCloseoutDto {
     Money discount_total{Money::zero()};
     Money manual_discount_total{Money::zero()};   // B21: parte autorizada a mano, incluida en discount_total
     Money net_sales{Money::zero()};
+    Money added_tax{Money::zero()};   // B25: impuesto sumado a los precios sin impuesto, incluido en net_sales
     Money cash_sales{Money::zero()};
     Money card_sales{Money::zero()};
     Money transfer_sales{Money::zero()};

@@ -29,6 +29,9 @@ public:
                                                const std::string& product_key, const std::string& unit_key) override;
     contracts::Result<contracts::SurchargeTaxDto> get_surcharge_tax() override;
     contracts::OperationResult set_surcharge_tax(const contracts::SurchargeTaxDto& data) override;
+    contracts::Result<contracts::PriceTaxMode> get_price_tax_mode() override;
+    contracts::Result<contracts::PriceModeExampleDto> preview_price_tax_mode(contracts::PriceTaxMode target) override;
+    contracts::OperationResult set_price_tax_mode(contracts::PriceTaxMode mode) override;
 
 private:
     contracts::OperationResult require(const char* permission, const char* message) const;

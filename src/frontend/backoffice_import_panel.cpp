@@ -37,8 +37,10 @@ const char* template_file_name(contracts::ImportKind kind) {
 } // namespace
 
 BackofficeImportPanel::BackofficeImportPanel(wxWindow* parent, std::shared_ptr<contracts::IImportService> import_service,
-                                             std::shared_ptr<contracts::IAccountService> account_service)
-    : wxPanel(parent, wxID_ANY), import_service_(std::move(import_service)), account_service_(std::move(account_service)) {
+                                             std::shared_ptr<contracts::IAccountService> account_service,
+                                             std::shared_ptr<contracts::ITaxService> tax_service)
+    : wxPanel(parent, wxID_ANY), import_service_(std::move(import_service)), account_service_(std::move(account_service)),
+      tax_service_(std::move(tax_service)) {
     SetBackgroundColour(Theme::ColorBackground);
     allowed_ = import_service_ && account_service_ && account_service_->has_permission("inventory.manage_products");
     build_ui();
@@ -412,10 +414,18 @@ void BackofficeImportPanel::on_validate() {
 
 void BackofficeImportPanel::on_import() {
     if (!validated_ok_) return;
+    // B25: con precios sin impuesto, los precios del archivo se toman como precios antes de impuesto.
+    wxString price_notice;
+    if (tax_service_) {
+        auto mode = tax_service_->get_price_tax_mode();
+        if (mode.is_success() && mode.value() == contracts::PriceTaxMode::Added) {
+            price_notice = wxString::FromUTF8("\nLos precios del archivo se toman sin impuesto: el impuesto se sumará al cobrar.");
+        }
+    }
     const int answer = wxMessageBox(
         wxString::Format(wxString::FromUTF8(rows_to_create_ == 1
             ? "Se importará %zu fila. Antes se guarda una copia de seguridad.\n¿Continuar?"
-            : "Se importarán %zu filas. Antes se guarda una copia de seguridad.\n¿Continuar?"), rows_to_create_),
+            : "Se importarán %zu filas. Antes se guarda una copia de seguridad.\n¿Continuar?"), rows_to_create_) + price_notice,
         wxString::FromUTF8("Importar datos"), wxYES_NO | wxICON_QUESTION, this);
     if (answer != wxYES || destroying_) return;
     btn_import_->Enable(false);

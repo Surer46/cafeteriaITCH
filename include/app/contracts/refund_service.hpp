@@ -131,7 +131,7 @@ struct SaleLineDetailDto {
     Money subtotal{Money::zero()};            // cantidad × precio, sin descuento
     Money discount{Money::zero()};            // descuento de la promoción de la línea
     std::string promotion_name;
-    Money net_paid{Money::zero()};            // subtotal − descuento
+    Money net_paid{Money::zero()};            // lo que pagó el cliente: subtotal − descuento (B25: más el impuesto agregado)
     Money net_refunded{Money::zero()};        // ya devuelto de esta línea
 };
 

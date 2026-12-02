@@ -150,15 +150,19 @@ struct Env {
     }
     std::int64_t num(const std::string& sql) { return std::stoll("0" + text(sql)); }
     std::int64_t events() { return num("SELECT COUNT(*) FROM audit_events WHERE event_type LIKE 'INVOICE_RECEIVER_%'"); }
-    // Todas las filas de una tabla, columna por columna.
+    // Todas las filas de una tabla, columna por columna. Sin las columnas que añadió la migración 029 (B25): esta prueba
+    // comprueba que la migración 028 y las siguientes no cambian lo que ya había; la 029 se prueba en test_b25.
     std::string dump(const std::string& table) {
-        const std::string columns = text("SELECT group_concat('quote(' || name || ')', ' || ''|'' || ') FROM pragma_table_info('" + table + "')");
+        const std::string columns = text("SELECT group_concat('quote(' || name || ')', ' || ''|'' || ') FROM pragma_table_info('" + table + "') "
+                                         "WHERE name NOT IN ('price_tax_mode', 'tax_added_cents', 'snap_tax_added_cents')");
         return text("SELECT group_concat(" + columns + ", char(10)) FROM " + table);
     }
     std::string frozen() { return dump("sales") + dump("sale_items") + dump("payment_records") + dump("cash_movements"); }
 
     // Dos ventas: un café con impuesto con tarjeta y un regalo sin impuesto en efectivo.
-    void sales() {
+    // `legacy_schema`: la base es anterior a la migración 029 y el servicio de ventas ya no puede escribir en ella; las
+    // dos ventas se insertan con SQL (como las que ya había antes de migrar).
+    void sales(bool legacy_schema = false) {
         auto product = [&](const std::string& sku, const std::string& name, std::int64_t price) {
             CreateProductDto p;
             p.sku = sku; p.name = name; p.category = "Bebidas"; p.price = Money::from_cents(price); p.track_stock = false;
@@ -179,8 +183,27 @@ struct Env {
             TEST_CHECK(r.is_success(), "Vender: " + r.error_message());
             return r.value().folio;
         };
-        first = sell(coffee, 2, PaymentMethod::Tarjeta, "b24-1");
-        second = sell(gift, 1, PaymentMethod::Efectivo, "b24-2");
+        if (legacy_schema) {
+            const std::string shift_id = text("SELECT id FROM shifts"), user_id = account->current_user().value().id;
+            auto insert = [&](const std::string& id, const std::string& folio, const std::string& product, const std::string& name,
+                              int qty, std::int64_t price, const std::string& method, std::int64_t surcharge) {
+                exec("INSERT INTO sales (id, folio, shift_id, user_id, total_cents, created_at, cashier_name, card_surcharge_cents) VALUES ('" +
+                     id + "', '" + folio + "', '" + shift_id + "', '" + user_id + "', " + std::to_string(qty * price) + ", '2026-05-10 08:00:00', "
+                     "'Dueño B24', " + std::to_string(surcharge) + ")");
+                exec("INSERT INTO sale_items (id, sale_id, product_id, product_name, quantity, unit_price_cents, subtotal_cents) VALUES ('" +
+                     id + "-i', '" + id + "', '" + product + "', '" + name + "', " + std::to_string(qty) + ", " + std::to_string(price) + ", " +
+                     std::to_string(qty * price) + ")");
+                exec("INSERT INTO payment_records (id, sale_id, payment_method, amount_cents, cash_received_cents, change_cents, created_at) VALUES ('" +
+                     id + "-p', '" + id + "', '" + method + "', " + std::to_string(qty * price + surcharge) + ", 0, 0, '2026-05-10 08:00:00')");
+            };
+            insert("old-1", "V-C1-00001", coffee, "Café", 2, 3500, "TARJETA", 500);
+            insert("old-2", "V-C1-00002", gift, "Regalo", 1, 1000, "EFECTIVO", 0);
+            first = "V-C1-00001";
+            second = "V-C1-00002";
+        } else {
+            first = sell(coffee, 2, PaymentMethod::Tarjeta, "b24-1");
+            second = sell(gift, 1, PaymentMethod::Efectivo, "b24-2");
+        }
         exec("UPDATE sales SET created_at = '2026-05-10 09:00:00' WHERE folio = '" + first + "'");
         exec("UPDATE sales SET created_at = '2026-05-10 10:00:00' WHERE folio = '" + second + "'");
     }
@@ -537,7 +560,7 @@ void print_golden() {
 void test_migration() {
     Env e(27);
     TEST_CHECK(e.num("SELECT COUNT(*) FROM schema_migrations") == 27, "Base en la versión 27");
-    e.sales();
+    e.sales(true);
     const std::string frozen = e.frozen();
     const std::string fiscal = e.dump("business_fiscal") + e.dump("taxes") + e.dump("products");
     e.migrate(fs::u8path(SOURCE_MIGRATIONS_DIR));

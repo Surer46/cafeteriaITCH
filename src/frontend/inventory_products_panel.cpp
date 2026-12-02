@@ -422,6 +422,14 @@ void InventoryProductsPanel::build_ui() {
     lbl_price_ = new wxStaticText(detail_scroll_, wxID_ANY, wxT("Precio ($):"));
     lbl_price_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_price_->SetForegroundColour(Theme::ColorText);
+    // B25: la etiqueta dice cómo se escribe el precio según el modo del negocio (solo cambia con precios sin impuesto).
+    if (tax_service_) {
+        auto mode = tax_service_->get_price_tax_mode();
+        if (mode.is_success() && mode.value() == contracts::PriceTaxMode::Added) {
+            lbl_price_->SetLabel(wxString::FromUTF8("Precio sin imp. ($):"));
+            lbl_price_->SetToolTip(wxString::FromUTF8("Precio antes de impuesto: el impuesto se suma al cobrar."));
+        }
+    }
     col_price_sizer_->Add(lbl_price_, 0, wxEXPAND);
     price_box_ = ui::make_text_field(detail_scroll_, txt_price_, field_h_logical, 80, Theme::get_font_body());
     col_price_sizer_->Add(price_box_, 0, wxEXPAND | wxTOP, FromDIP(6));

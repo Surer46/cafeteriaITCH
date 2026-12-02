@@ -349,6 +349,7 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         std::int64_t discount_cents{0};          // total de la línea (promoción + parte del manual)
         std::int64_t manual_cents{0};            // B21: parte del descuento manual incluida
         std::string promotion_id, promotion_name, promotion_kind, promotion_params;
+        TaxSnapshot tax;                         // B22/B25: instantánea de impuesto de la línea
     };
     std::vector<ItemToConfirm> items;
 
@@ -572,6 +573,29 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         }
     }
     calculated_total_cents = gross_total_cents - discount_total_cents;
+
+    // 7d. B25: modo de precios e impuesto de cada línea sobre su neto (promociones y descuento manual ya repartidos).
+    // Con el impuesto incluido (por omisión) es la misma instantánea de siempre; con precios sin impuesto el impuesto se
+    // suma al total, que es lo que se compara con el último que mostró el carrito.
+    const contracts::PriceTaxMode price_mode = read_price_tax_mode(db_);
+    std::int64_t tax_added_total = 0;
+    for (auto& it : items) {
+        const std::string tax_error = snapshot_product_tax(db_, it.product_id, it.subtotal_cents - it.discount_cents, it.tax, price_mode);
+        if (!tax_error.empty()) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::StorageFailure, tax_error);
+        }
+        if (!safe_add(tax_added_total, it.tax.added, tax_added_total)) {
+            db_.execute("ROLLBACK;");
+            return contracts::Result<contracts::SaleConfirmationDto>::fail(
+                contracts::ErrorCode::InvalidInput, "Desbordamiento numérico al calcular el impuesto de la venta");
+        }
+    }
+    if (!safe_add(calculated_total_cents, tax_added_total, calculated_total_cents)) {
+        db_.execute("ROLLBACK;");
+        return contracts::Result<contracts::SaleConfirmationDto>::fail(
+            contracts::ErrorCode::InvalidInput, "Desbordamiento numérico al sumar el impuesto al total de la venta");
+    }
     {
         auto prep_prev = db_.prepare("SELECT last_preview_total_cents FROM carts WHERE id = ?;");
         if (prep_prev.is_success()) {
@@ -785,8 +809,8 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
             "manual_discount_value, manual_discount_reason, manual_discount_applied_by, manual_discount_authorized_by, "
             "manual_discount_authorized_name, issuer_tax_id_label, issuer_tax_id, issuer_legal_name, issuer_tax_regime, issuer_address, "
             "issuer_postal_code, surcharge_tax_name, surcharge_tax_rate_bp, surcharge_tax_base_cents, surcharge_tax_cents, "
-            "surcharge_product_key, surcharge_unit_key) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "surcharge_product_key, surcharge_unit_key, price_tax_mode, tax_added_cents) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_sale.is_success()) {
             db_.execute("ROLLBACK;");
@@ -835,6 +859,8 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         }
         stmt_s.bind_text(31, surcharge_tax.product_key);
         stmt_s.bind_text(32, surcharge_tax.unit_key);
+        stmt_s.bind_text(33, contracts::price_tax_mode_code(price_mode));
+        stmt_s.bind_int64(34, tax_added_total);
 
         auto step = stmt_s.step();
         if (!step.is_success()) {
@@ -846,20 +872,13 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     // 10.2 Inserción de líneas de venta (instantánea inmutable)
     for (const auto& it : items) {
         std::string item_id = generate_id("sitem");
-        // B22: desglose del neto pagado de la línea (con promoción y descuento autorizado ya repartidos).
-        TaxSnapshot line_tax;
-        {
-            const std::string tax_error = snapshot_product_tax(db_, it.product_id, it.subtotal_cents - it.discount_cents, line_tax);
-            if (!tax_error.empty()) {
-                db_.execute("ROLLBACK;");
-                return contracts::Result<contracts::SaleConfirmationDto>::fail(contracts::ErrorCode::StorageFailure, tax_error);
-            }
-        }
+        // B22: desglose de la línea (con promoción y descuento autorizado ya repartidos), calculado antes en 7d.
+        const TaxSnapshot& line_tax = it.tax;
         auto prep_item = db_.prepare(
             "INSERT INTO sale_items (id, sale_id, product_id, product_name, quantity, unit_price_cents, subtotal_cents, notes, "
             "discount_cents, promotion_id, promotion_name, promotion_kind, promotion_params, manual_discount_cents, "
-            "tax_name, tax_rate_bp, tax_base_cents, tax_cents, tax_product_key, tax_unit_key) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
+            "tax_name, tax_rate_bp, tax_base_cents, tax_cents, tax_product_key, tax_unit_key, tax_added_cents) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);"
         );
         if (!prep_item.is_success()) {
             db_.execute("ROLLBACK;");
@@ -892,6 +911,7 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
         }
         stmt_it.bind_text(19, line_tax.product_key);
         stmt_it.bind_text(20, line_tax.unit_key);
+        stmt_it.bind_int64(21, line_tax.added);
 
         auto step = stmt_it.step();
         if (!step.is_success()) {
@@ -1089,6 +1109,7 @@ contracts::Result<contracts::SaleConfirmationDto> SqliteSaleService::confirm_sal
     result.folio = folio;
     result.total = charged;
     result.products_total = total;
+    result.added_tax = contracts::Money::from_cents(tax_added_total);
     result.card_surcharge = contracts::Money::from_cents(surcharge_cents);
     result.cash_received = cash_received;
     result.change = change;
@@ -1185,7 +1206,8 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         "    WHEN s.user_id IS NOT NULL AND LENGTH(s.user_id) > 0 THEN ('Nombre histórico no disponible (' || s.user_id || ')') "
         "    ELSE 'Nombre histórico no disponible' "
         "END, s.discount_cents, s.card_surcharge_cents, s.manual_discount_cents, s.manual_discount_reason, "
-        "s.issuer_tax_id_label, s.issuer_tax_id, s.surcharge_tax_name, s.surcharge_tax_rate_bp, s.surcharge_tax_cents "
+        "s.issuer_tax_id_label, s.issuer_tax_id, s.surcharge_tax_name, s.surcharge_tax_rate_bp, s.surcharge_tax_cents, "
+        "s.price_tax_mode, s.tax_added_cents "
         "FROM sales s "
         "LEFT JOIN payment_records p ON s.id = p.sale_id "
         "WHERE s.folio = ? LIMIT 1;";
@@ -1226,6 +1248,9 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
     ticket.total = ticket.products_total + ticket.card_surcharge;   // B18: lo cobrado
     ticket.discount = contracts::Money(stmt_s.get_int64(8));
     ticket.subtotal = ticket.products_total + ticket.discount;
+    // B25: con precios sin impuesto, products_total ya trae el impuesto sumado: el subtotal es antes de impuesto.
+    ticket.taxes_added = stmt_s.get_text(17) == "ADDED";
+    if (ticket.taxes_added) ticket.subtotal = ticket.subtotal - contracts::Money(stmt_s.get_int64(18));
     ticket.manual_discount = contracts::Money(stmt_s.get_int64(10));
     ticket.manual_discount_reason = stmt_s.get_text(11);
     // B22: emisor guardado en la venta e impuestos por (nombre, tasa).
@@ -1284,7 +1309,7 @@ contracts::Result<contracts::TicketDto> SqliteSaleService::get_ticket(const std:
         }
         ticket.items.push_back(std::move(it));
     }
-    if (ticket_surcharge > 0) {
+    if (ticket_surcharge > 0 && !ticket.taxes_added) {   // con precios sin impuesto el cargo ya trae el suyo y no se suma a las líneas
         if (surcharge_taxed) add_tax(surcharge_tax_name, surcharge_rate, surcharge_tax_cents);
         else untaxed_cents += ticket_surcharge;
     }
@@ -1398,6 +1423,9 @@ contracts::Result<contracts::CheckoutPreviewDto> SqliteSaleService::preview_chec
     dto.products_total = cart.value().total;
     dto.discount = cart.value().discount;
     dto.manual_discount = cart.value().manual_discount;
+    dto.price_mode = cart.value().price_mode;   // B25
+    dto.added_tax = cart.value().added_tax;
+    dto.products_net = cart.value().total - cart.value().added_tax;
     dto.charged_total = dto.products_total;
     if (payment_method == contracts::PaymentMethod::Tarjeta) {
         const auto cfg = read_card_surcharge_config(db_);

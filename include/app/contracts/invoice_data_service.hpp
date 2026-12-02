@@ -84,6 +84,9 @@ struct InvoiceSaleDto {
     std::string created_at;
     std::string payment_method;   // EFECTIVO, TARJETA o TRANSFERENCIA
     BreakdownStatus breakdown{BreakdownStatus::None};
+    // B25: la venta se hizo con precios sin impuesto. Entonces bruto y descuento de cada concepto son a precio de lista
+    // (antes de impuesto) y importe = bruto − descuento + impuesto agregado; en el modo incluido, importe = bruto − descuento.
+    bool taxes_added{false};
     IssuerOrigin issuer_origin{IssuerOrigin::None};
     FiscalDataDto issuer;
     bool has_receiver{false};       // B24

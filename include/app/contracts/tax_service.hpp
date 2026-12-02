@@ -4,6 +4,8 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "app/contracts/money.hpp"
+#include "app/contracts/price_tax_mode.hpp"
 #include "app/contracts/result.hpp"
 #include "app/contracts/tax_rate.hpp"
 
@@ -70,6 +72,15 @@ struct SurchargeTaxDto {
     std::string unit_key;
 };
 
+// Ejemplo con un producto real del catálogo de lo que pagaría el cliente al cambiar de modo (lo calcula el servicio).
+struct PriceModeExampleDto {
+    bool available{false};         // false: no hay un producto activo con impuesto que mostrar
+    std::string product_name;
+    std::string tax_label;         // «IVA 16 %»
+    Money before{Money::zero()};   // lo que paga el cliente con el modo actual
+    Money after{Money::zero()};    // lo que pagaría con el modo nuevo
+};
+
 class ITaxService {
 public:
     virtual ~ITaxService() = default;
@@ -99,6 +110,13 @@ public:
     // Impuesto y claves del cargo por tarjeta: config.manage.
     virtual Result<SurchargeTaxDto> get_surcharge_tax() = 0;
     virtual OperationResult set_surcharge_tax(const SurchargeTaxDto& data) = 0;
+
+    // B25: modo de precios. Leerlo: cualquier sesión (la venta y los precios lo muestran). Cambiarlo y ver el ejemplo:
+    // config.manage. El cambio se rechaza con un turno abierto; los precios de lista no se ajustan solos; las ventas
+    // hechas no cambian. Bitácora PRICE_TAX_MODE_SET (de qué modo a cuál, nada más).
+    virtual Result<PriceTaxMode> get_price_tax_mode() = 0;
+    virtual Result<PriceModeExampleDto> preview_price_tax_mode(PriceTaxMode target) = 0;
+    virtual OperationResult set_price_tax_mode(PriceTaxMode mode) = 0;
 };
 
 } // namespace app::contracts

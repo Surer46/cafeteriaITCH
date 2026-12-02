@@ -13,8 +13,8 @@ namespace app::frontend {
 
 namespace ui { class NumericKeypad; }
 
-// B22: «Datos fiscales e impuestos» (Configuración, config.manage). Tres páginas: Negocio, Impuestos (incluye el del
-// cargo por tarjeta) y Por categoría. Las reglas son del servicio; aquí solo se capturan y se muestran sus mensajes.
+// B22: «Datos fiscales e impuestos» (Configuración, config.manage). Cuatro páginas: Negocio, Impuestos (incluye el del
+// cargo por tarjeta), Por categoría y (B25) Precios: si los precios del catálogo ya traen el impuesto o se le suma al cobrar. Las reglas son del servicio; aquí solo se capturan y se muestran sus mensajes.
 class FiscalSettingsDialog : public wxDialog {
 public:
     FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<contracts::ITaxService> tax_service);
@@ -23,6 +23,7 @@ private:
     wxPanel* build_business_page(wxWindow* parent);
     wxPanel* build_taxes_page(wxWindow* parent);
     wxPanel* build_categories_page(wxWindow* parent);
+    wxPanel* build_prices_page(wxWindow* parent);
     void show_page(int index);
     void load_business();
     void reload_taxes(const std::string& keep_id);
@@ -33,6 +34,9 @@ private:
     void toggle_tax();
     void save_surcharge();
     void save_category();
+    void load_prices();
+    void update_price_example();
+    void save_prices();
     void show_message(const wxString& text, bool is_error);
     // Impuestos activos para elegir; la primera opción es «ninguno».
     void fill_tax_choice(ui::ChoiceField& field, const wxString& none_label, const std::string& selected_id);
@@ -44,8 +48,8 @@ private:
     std::vector<contracts::CategoryTaxDto> categories_;
     std::string editing_tax_id_;
 
-    wxButton* tabs_[3]{nullptr, nullptr, nullptr};
-    wxPanel* pages_[3]{nullptr, nullptr, nullptr};
+    wxButton* tabs_[4]{nullptr, nullptr, nullptr, nullptr};
+    wxPanel* pages_[4]{nullptr, nullptr, nullptr, nullptr};
     wxStaticText* lbl_message_{nullptr};
     wxTextCtrl* txt_label_{nullptr};
     wxTextCtrl* txt_id_{nullptr};
@@ -64,6 +68,10 @@ private:
     wxListCtrl* list_categories_{nullptr};
     ui::ChoiceField category_choice_;
     ui::NumericKeypad* keypad_{nullptr};
+    ui::ChoiceField price_mode_choice_;
+    wxStaticText* lbl_price_current_{nullptr};
+    wxStaticText* lbl_price_example_{nullptr};
+    contracts::PriceTaxMode saved_price_mode_{contracts::PriceTaxMode::Included};
 };
 
 } // namespace app::frontend

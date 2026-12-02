@@ -1414,6 +1414,13 @@ contracts::Result<contracts::SurchargeTaxDto> MockTaxService::get_surcharge_tax(
     return contracts::Result<contracts::SurchargeTaxDto>::ok({});
 }
 contracts::OperationResult MockTaxService::set_surcharge_tax(const contracts::SurchargeTaxDto&) { return demo_write(); }
+contracts::Result<contracts::PriceTaxMode> MockTaxService::get_price_tax_mode() {
+    return contracts::Result<contracts::PriceTaxMode>::ok(contracts::PriceTaxMode::Included);
+}
+contracts::Result<contracts::PriceModeExampleDto> MockTaxService::preview_price_tax_mode(contracts::PriceTaxMode) {
+    return contracts::Result<contracts::PriceModeExampleDto>::ok({});
+}
+contracts::OperationResult MockTaxService::set_price_tax_mode(contracts::PriceTaxMode) { return demo_write(); }
 
 contracts::Result<contracts::InvoiceDataDto> MockInvoiceDataService::get_sale_invoice_data(const std::string&) {
     return demo_fail<contracts::InvoiceDataDto>();

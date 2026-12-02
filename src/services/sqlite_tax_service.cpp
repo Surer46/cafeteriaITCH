@@ -2,6 +2,7 @@
 
 #include <vector>
 #include "app/domain/clock.hpp"
+#include "app/domain/tax_breakdown.hpp"
 #include "app/services/catalog_writes.hpp"
 #include "app/services/fiscal_text.hpp"
 #include "app/services/identifiers.hpp"
@@ -437,6 +438,69 @@ OperationResult SqliteTaxService::set_surcharge_tax(const contracts::SurchargeTa
         auto step = st.step();
         if (!step.is_success()) return OperationResult::fail(step.error_code(), step.error_message());
         details = "Cargo por tarjeta: impuesto " + label + "; clave de producto «" + product_key + "»; clave de unidad «" + unit_key + "»";
+        return OperationResult::ok();
+    });
+}
+
+contracts::Result<contracts::PriceTaxMode> SqliteTaxService::get_price_tax_mode() {
+    using R = contracts::Result<contracts::PriceTaxMode>;
+    if (!account_service_ || !account_service_->is_authenticated()) return R::fail(ErrorCode::Forbidden, "Se requiere inicio de sesión");
+    return R::ok(read_price_tax_mode(db_));
+}
+
+contracts::Result<contracts::PriceModeExampleDto> SqliteTaxService::preview_price_tax_mode(contracts::PriceTaxMode target) {
+    using R = contracts::Result<contracts::PriceModeExampleDto>;
+    auto perm = require("config.manage", kNoConfig);
+    if (!perm.is_success()) return R::fail(perm.error_code(), perm.error_message());
+    contracts::PriceModeExampleDto out;
+    const contracts::PriceTaxMode current = read_price_tax_mode(db_);
+    if (current == target) return R::ok(out);
+    // El primer producto activo (por nombre) con precio e impuesto con tasa mayor que 0.
+    auto prep = db_.prepare(
+        "SELECT p.name, p.price_cents, t.name, t.rate_bp FROM products p "
+        "LEFT JOIN category_tax_defaults c ON c.category = p.category JOIN taxes t ON t.id = COALESCE(p.tax_id, c.tax_id) "
+        "WHERE p.is_active = 1 AND p.price_cents > 0 AND t.is_active = 1 AND t.rate_bp > 0 "
+        "ORDER BY p.name COLLATE NOCASE, p.rowid LIMIT 1;");
+    if (!prep.is_success()) return R::fail(prep.error_code(), prep.error_message());
+    auto st = std::move(prep.value());
+    auto step = st.step();
+    if (!step.is_success()) return R::fail(step.error_code(), step.error_message());
+    if (!step.value()) return R::ok(out);
+    const std::int64_t price = st.get_int64(1), tax = domain::added_tax(price, st.get_int64(3));
+    out.available = true;
+    out.product_name = st.get_text(0);
+    out.tax_label = contracts::tax_label(st.get_text(2), st.get_int64(3));
+    // Incluido -> agregado: el cliente pasa de pagar el precio a pagar precio + impuesto; al revés, al contrario.
+    out.before = contracts::Money::from_cents(target == contracts::PriceTaxMode::Added ? price : price + tax);
+    out.after = contracts::Money::from_cents(target == contracts::PriceTaxMode::Added ? price + tax : price);
+    return R::ok(out);
+}
+
+OperationResult SqliteTaxService::set_price_tax_mode(contracts::PriceTaxMode mode) {
+    auto perm = require("config.manage", kNoConfig);
+    if (!perm.is_success()) return perm;
+    auto user = account_service_->current_user();
+    if (!user.is_success()) return OperationResult::fail(ErrorCode::Forbidden, "No hay usuario activo");
+    return write("PRICE_TAX_MODE_SET", [&](std::string& details) {
+        const contracts::PriceTaxMode before = read_price_tax_mode(db_);
+        if (before == mode) return OperationResult::ok();   // sin cambios
+        auto open = db_.prepare("SELECT COUNT(*) FROM shifts WHERE is_open = 1;");
+        if (!open.is_success()) return OperationResult::fail(open.error_code(), open.error_message());
+        auto open_st = std::move(open.value());
+        auto open_step = open_st.step();
+        if (!open_step.is_success()) return OperationResult::fail(open_step.error_code(), open_step.error_message());
+        if (open_step.value() && open_st.get_int64(0) > 0) {
+            return OperationResult::fail(ErrorCode::InvalidState,
+                "No se puede cambiar el modo de precios con un turno abierto. Cierra el turno primero y vuelve a intentarlo.");
+        }
+        const auto ts = domain::now();
+        auto saved = run(db_, "UPDATE tax_settings SET price_tax_mode = ?, updated_at = ?, updated_by = ? WHERE id = 1;",
+                         {contracts::price_tax_mode_code(mode), ts.local, user.value().id});
+        if (!saved.is_success()) return saved;
+        // Las cuentas abiertas siguen; sus totales se recalculan con el modo nuevo y la última vista previa ya no vale.
+        saved = run(db_, "UPDATE carts SET last_preview_total_cents = NULL;", {});
+        if (!saved.is_success()) return saved;
+        details = std::string("Modo de precios: de ") + contracts::price_tax_mode_label(before) + " a " + contracts::price_tax_mode_label(mode);
         return OperationResult::ok();
     });
 }
