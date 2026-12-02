@@ -79,7 +79,8 @@ private:
     void on_type_direct(wxCommandEvent& event);
     void on_enable_direct_stock(wxCommandEvent& event);
     void on_pick_image(wxCommandEvent& event);
-    void on_product_tax();   // B22
+    void on_product_tax();
+    void set_price_plus_tax(bool plus_tax);   // B22
     void on_remove_image(wxCommandEvent& event);
     void on_save_product(wxCommandEvent& event);
     void on_toggle_active_product(wxCommandEvent& event);
@@ -159,6 +160,7 @@ private:
     wxBoxSizer* col_price_sizer_{nullptr};
     wxStaticText* lbl_name_{nullptr};
     wxStaticText* lbl_price_{nullptr};
+    bool price_added_mode_{false};   // B25/B26: modo de precios con impuesto agregado al abrir el panel
     wxWindow* name_box_{nullptr};
     wxWindow* price_box_{nullptr};
     wxBoxSizer* row_sb_sizer_{nullptr};

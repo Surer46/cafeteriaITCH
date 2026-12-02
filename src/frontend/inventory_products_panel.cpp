@@ -426,6 +426,7 @@ void InventoryProductsPanel::build_ui() {
     if (tax_service_) {
         auto mode = tax_service_->get_price_tax_mode();
         if (mode.is_success() && mode.value() == contracts::PriceTaxMode::Added) {
+            price_added_mode_ = true;
             lbl_price_->SetLabel(wxString::FromUTF8("Precio sin imp. ($):"));
             lbl_price_->SetToolTip(wxString::FromUTF8("Precio antes de impuesto: el impuesto se suma al cobrar."));
         }
@@ -919,7 +920,7 @@ void InventoryProductsPanel::reload_product_list(const std::string& keep_product
         if (is_combo_product(p)) continue;
         const long idx = list_->InsertItem(static_cast<long>(products_.size()), wxString::FromUTF8(p.name));
         list_->SetItem(idx, 1, wxString::FromUTF8(p.category));
-        list_->SetItem(idx, 2, wxString::FromUTF8(p.price.to_string()));
+        list_->SetItem(idx, 2, wxString::FromUTF8(ui::price_text(p)));
         list_->SetItem(idx, 3, wxString::FromUTF8(p.is_prepared ? "Preparado" : "Directo"));
         list_->SetItem(idx, 4, wxString::FromUTF8(p.is_active ? "Activo" : "Dado de baja"));
 
@@ -998,7 +999,7 @@ void InventoryProductsPanel::update_list_column_widths() {
     for (const auto& p : products_) {
         max_name = std::max(max_name, dc.GetTextExtent(wxString::FromUTF8(p.name)).GetWidth());
         max_cat = std::max(max_cat, dc.GetTextExtent(wxString::FromUTF8(p.category)).GetWidth());
-        max_price = std::max(max_price, dc.GetTextExtent(wxString::FromUTF8(p.price.to_string())).GetWidth());
+        max_price = std::max(max_price, dc.GetTextExtent(wxString::FromUTF8(ui::price_text(p))).GetWidth());
         max_type = std::max(
             max_type,
             dc.GetTextExtent(p.is_prepared ? wxT("Preparado") : wxT("Directo")).GetWidth()
@@ -1190,8 +1191,14 @@ void InventoryProductsPanel::update_detail_scroll_layout() {
     auto run_pass = [&](int inner_w) {
         // Regla de fila 1: Nombre y Precio con etiquetas inline cuando caben con campo amplio (umbral calculado)
         if (col_name_sizer_ && col_price_sizer_ && lbl_name_ && lbl_price_ && name_box_ && price_box_) {
+            // B26: la etiqueta del precio puede cambiar por producto ("+ imp."); el umbral usa la más ancha para que
+            // el diseño no salte al elegir otro producto.
+            int price_lbl_w = lbl_price_->GetBestSize().GetWidth();
+            if (price_added_mode_) {
+                price_lbl_w = std::max(price_lbl_w, lbl_price_->GetTextExtent(wxString::FromUTF8("Precio ($) + imp.:")).GetWidth());
+            }
             const int np_min_w = lbl_name_->GetBestSize().GetWidth() + FromDIP(8) + FromDIP(160) +
-                                 FromDIP(8) + lbl_price_->GetBestSize().GetWidth() + FromDIP(8) + FromDIP(80);
+                                 FromDIP(8) + price_lbl_w + FromDIP(8) + FromDIP(80);
             const bool want_inline = inner_w >= np_min_w;
             if (want_inline != np_inline_active_) {
                 np_inline_active_ = want_inline;
@@ -1458,7 +1465,17 @@ void InventoryProductsPanel::on_product_tax() {
     }
     if (keypad_) keypad_->hide_keypad(false);
     ProductTaxDialog dlg(this, tax_service_, editing_product_id_, product.value().name);
-    if (dlg.ShowModal() == wxID_OK) set_feedback("Impuesto y claves guardados.", false);
+    if (dlg.ShowModal() == wxID_OK) {
+        refresh_all(editing_product_id_);   // B26: la etiqueta "+ imp." depende del impuesto recién guardado
+        set_feedback("Impuesto y claves guardados.", false);
+    }
+}
+
+// B26: en el modo agregado, un producto con impuesto lleva "+ imp." en la etiqueta del precio (la decide el servicio).
+void InventoryProductsPanel::set_price_plus_tax(bool plus_tax) {
+    if (!price_added_mode_ || !lbl_price_) return;
+    lbl_price_->SetLabel(wxString::FromUTF8(plus_tax ? "Precio ($) + imp.:" : "Precio sin imp. ($):"));
+    if (detail_scroll_) detail_scroll_->Layout();
 }
 
 void InventoryProductsPanel::start_new_product() {
@@ -1485,6 +1502,7 @@ void InventoryProductsPanel::start_new_product() {
     lbl_detail_title_->SetLabel(wxT("Producto nuevo"));
     txt_name_->ChangeValue(wxEmptyString);
     txt_price_->ChangeValue(wxEmptyString);
+    set_price_plus_tax(false);
     txt_sku_->ChangeValue(wxEmptyString);
     txt_barcode_->ChangeValue(wxEmptyString);
     txt_category_->ChangeValue(wxEmptyString);
@@ -1523,6 +1541,7 @@ void InventoryProductsPanel::load_product_into_form(const std::string& product_i
     lbl_detail_title_->SetLabel(wxT("Detalle del producto"));
     txt_name_->ChangeValue(wxString::FromUTF8(p.name));
     txt_price_->ChangeValue(wxString::FromUTF8(format_pesos_plain(p.price)));
+    set_price_plus_tax(p.price_plus_tax);
     txt_sku_->ChangeValue(wxString::FromUTF8(p.sku));
     txt_barcode_->ChangeValue(wxString::FromUTF8(p.barcode));
     int cat_sel = static_cast<int>(categories_.size());
