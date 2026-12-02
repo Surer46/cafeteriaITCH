@@ -1,6 +1,7 @@
 #include "src/frontend/visual_catalog_panel.hpp"
 #include "src/frontend/cart_summary_card.hpp"
 #include "src/frontend/checkout_flow.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/manual_discount_dialog.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <wx/dcmemory.h>
@@ -783,8 +784,8 @@ void VisualCatalogPanel::on_card_add(std::size_t slot) {
     auto res = services_.cart_service->add_item(p.id, 1, "");
     if (!res.is_success()) {
         // El mensaje es el del servicio, tal cual; después se recarga la página para no mostrar «disponible».
-        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("No se pudo agregar"),
-                     wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("No se pudo agregar"),
+                                         wxString::FromUTF8(res.error_message().c_str()), true);
         if (destroying_) return;
         reload_page();
         refresh_cart();
@@ -800,8 +801,8 @@ void VisualCatalogPanel::on_line_minus(const contracts::CartItemDto& item) {
         ? services_.cart_service->remove_item(item.line_id)
         : services_.cart_service->update_quantity(item.line_id, item.quantity - 1);
     if (!res.is_success()) {
-        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("No se pudo quitar"),
-                     wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("No se pudo quitar"),
+                                         wxString::FromUTF8(res.error_message().c_str()), true);
         return;
     }
     idempotency_key_.clear();
@@ -812,8 +813,8 @@ void VisualCatalogPanel::on_line_plus(const contracts::CartItemDto& item) {
     if (!services_.cart_service) return;
     auto res = services_.cart_service->update_quantity(item.line_id, item.quantity + 1);
     if (!res.is_success()) {
-        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("No se pudo agregar"),
-                     wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("No se pudo agregar"),
+                                         wxString::FromUTF8(res.error_message().c_str()), true);
         if (destroying_) return;
         reload_page();
         refresh_cart();
@@ -827,8 +828,8 @@ void VisualCatalogPanel::on_line_remove(const contracts::CartItemDto& item) {
     if (!services_.cart_service) return;
     auto res = services_.cart_service->remove_item(item.line_id);
     if (!res.is_success()) {
-        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("No se pudo quitar"),
-                     wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("No se pudo quitar"),
+                                         wxString::FromUTF8(res.error_message().c_str()), true);
         return;
     }
     idempotency_key_.clear();
@@ -853,8 +854,8 @@ void VisualCatalogPanel::on_manual_discount() {
     if (!services_.cart_service) return;
     auto cart = services_.cart_service->get_cart();
     if (!cart.is_success() || cart.value().items.empty()) {
-        wxMessageBox(wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), wxString::FromUTF8("Descuento"),
-                     wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxString::FromUTF8("Descuento"),
+                                         wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), false);
         return;
     }
     {

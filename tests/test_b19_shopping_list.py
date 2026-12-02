@@ -316,7 +316,8 @@ def pass_55mm_missing_printer(exe_path, work_dir, env, data_dir):
         time.sleep(0.3)
         labels = sorted(t for (h, c, t) in enum_children(warn) if c.lower() == "button" and user32.IsWindowVisible(h))
         assert "Continuar" in labels and "Cancelar" in labels and not any("Aceptar" in t for t in labels), f"Botones del aviso de T15: {labels}"
-        # El texto del aviso es un cuadro nativo y no expone sus textos por enum_children; aquí se comprueban sus botones.
+        statics = "\n".join(t for (h, c, t) in enum_children(warn) if c.lower() == "static" and user32.IsWindowVisible(h) and t)
+        assert "Impresora B19 inexistente" in statics, f"Texto del aviso de T15: {statics}"
         click_button(next(h for (h, c, t) in enum_children(warn) if c.lower() == "button" and t == "Cancelar"))
         time.sleep(0.5)
         close_print_dialog(dlg)

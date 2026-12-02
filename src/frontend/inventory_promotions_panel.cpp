@@ -1,4 +1,5 @@
 #include "src/frontend/inventory_promotions_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/product_tax_dialog.hpp"
 
 #include "src/frontend/theme.hpp"
@@ -2736,10 +2737,7 @@ void InventoryPromotionsPanel::on_promo_toggle_active(wxCommandEvent&) {
     const wxString q = next_active
         ? wxString::Format(wxT("¿Seguro que deseas activar la promoción \"%s\"?"), wxString::FromUTF8(name))
         : wxString::Format(wxT("¿Seguro que deseas desactivar la promoción \"%s\"?"), wxString::FromUTF8(name));
-    wxMessageDialog dlg(
-        this, q, wxT("Confirmar estado de promoción"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
-    );
-    if (dlg.ShowModal() != wxID_YES) return;
+    if (!ConfirmActionDialog::ask_yes_no(this, wxT("Confirmar estado de promoción"), q, false, false)) return;
 
     auto res = promotion_service_->set_promotion_active(editing_promo_id_, next_active);
     if (!res.is_success()) {
@@ -2942,10 +2940,7 @@ void InventoryPromotionsPanel::on_combo_toggle_active(wxCommandEvent&) {
     const wxString q = editing_combo_active_
         ? wxString::Format(wxT("¿Seguro que deseas dar de baja el combo \"%s\"?"), wxString::FromUTF8(name))
         : wxString::Format(wxT("¿Seguro que deseas reactivar el combo \"%s\"?"), wxString::FromUTF8(name));
-    wxMessageDialog dlg(
-        this, q, wxT("Confirmar cambio de estado"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
-    );
-    if (dlg.ShowModal() != wxID_YES) return;
+    if (!ConfirmActionDialog::ask_yes_no(this, wxT("Confirmar cambio de estado"), q, false, false)) return;
 
     auto res = editing_combo_active_
         ? catalog_service_->deactivate_product(editing_combo_id_)

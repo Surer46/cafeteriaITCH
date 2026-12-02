@@ -1,4 +1,5 @@
 #include "src/frontend/reports_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/invoice_data_dialog.hpp"
 
 #include "src/frontend/theme.hpp"
@@ -919,14 +920,20 @@ void ReportsPanel::on_export_clicked(wxCommandEvent&) {
 
     auto res = report_service_->export_report_csv(kind, from, to, path_utf8, false);
     if (!res.is_success() && res.error_code() == contracts::ErrorCode::Conflict) {
-        wxMessageDialog ask(
+        ConfirmActionDialog ask(
             this,
-            wxString::FromUTF8("El archivo ya existe:\n" + path_utf8 + "\n\n¿Deseas reemplazarlo?"),
             wxT("Archivo existente"),
-            wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
+            wxT("Archivo existente"),
+            wxString::FromUTF8("El archivo ya existe:\n" + path_utf8 + "\n\n¿Deseas reemplazarlo?"),
+            wxT("Cancelar"),
+            wxT("Reemplazar"),
+            false,
+            wxEmptyString,
+            wxEmptyString,
+            wxEmptyString,
+            false
         );
-        ask.SetYesNoLabels(wxT("Reemplazar"), wxT("Cancelar"));
-        if (ask.ShowModal() != wxID_YES) {
+        if (ask.ShowModal() != wxID_OK) {
             return;
         }
         res = report_service_->export_report_csv(kind, from, to, path_utf8, true);

@@ -1,6 +1,6 @@
 #include "src/frontend/invoice_data_dialog.hpp"
 #include <wx/filedlg.h>
-#include <wx/msgdlg.h>
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/dialog_controls.hpp"
 #include "src/frontend/invoice_receiver_dialog.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
@@ -177,10 +177,20 @@ void InvoiceDataDialog::on_save(contracts::InvoiceFormat format) {
     };
     auto res = save(false);
     if (!res.is_success() && res.error_code() == contracts::ErrorCode::Conflict) {
-        wxMessageDialog ask(this, from_utf8("El archivo ya existe:\n" + path + "\n\n¿Deseas reemplazarlo?"), wxT("Archivo existente"),
-                            wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-        ask.SetYesNoLabels(wxT("Reemplazar"), wxT("Cancelar"));
-        if (ask.ShowModal() != wxID_YES) return;
+        ConfirmActionDialog ask(
+            this,
+            wxT("Archivo existente"),
+            wxT("Archivo existente"),
+            from_utf8("El archivo ya existe:\n" + path + "\n\n¿Deseas reemplazarlo?"),
+            wxT("Cancelar"),
+            wxT("Reemplazar"),
+            false,
+            wxEmptyString,
+            wxEmptyString,
+            wxEmptyString,
+            false
+        );
+        if (ask.ShowModal() != wxID_OK) return;
         res = save(true);
     }
     if (!res.is_success()) {

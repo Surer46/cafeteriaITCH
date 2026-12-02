@@ -770,7 +770,7 @@ def run_suite(label, exe_path):
             post_click_button(btn_conf2)
             hwnd_warn, _ = wait_for_window(p2.pid, "Promociones Actualizadas", timeout=8.0)
             warn_statics = read_dialog_texts(hwnd_warn)
-            assert any("Las promociones cambiaron desde que se armó la cuenta. Revise el total antes de cobrar." in s for s in warn_statics), warn_statics
+            assert any("Las promociones cambiaron desde que se armó la cuenta. Revise el total antes de cobrar." in " ".join(s.split()) for s in warn_statics), warn_statics
 
             con = sqlite3.connect(db_path)
             try:
@@ -779,7 +779,7 @@ def run_suite(label, exe_path):
                 con.close()
             assert sales_mid == sales_before, "Conflict no debe guardar la venta ni reintentar automáticamente"
 
-            click_button(next(h for (h, c, _t) in enum_children(hwnd_warn) if c.lower() == "button"))
+            click_button(next(h for (h, c, t) in enum_children(hwnd_warn) if c.lower() == "button" and t == "Aceptar"))
             time.sleep(0.35)
 
             pos_after = find_pos_controls(hwnd_main)

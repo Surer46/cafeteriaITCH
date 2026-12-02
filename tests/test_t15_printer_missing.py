@@ -75,6 +75,17 @@ def read_dialog_buttons(hwnd_dlg):
 
 
 def assert_missing_printer_buttons(hwnd_dlg):
+    statics = [
+        txt for (h, cls, txt) in i2.get_child_controls(hwnd_dlg)
+        if cls.lower() == "static" and i2.user32.IsWindowVisible(h) and txt.strip()
+    ]
+    joined = "\n".join(statics)
+    assert PRINTER_NAME_MISSING in joined, (
+        f"El diálogo 'Impresora No Encontrada' no expone el nombre de impresora '{PRINTER_NAME_MISSING}': {statics}"
+    )
+    assert "impresora predeterminada" in joined, (
+        f"El diálogo 'Impresora No Encontrada' no expone el texto de opciones esperado: {statics}"
+    )
     buttons = read_dialog_buttons(hwnd_dlg)
     labels = [clean for (_h, clean, _raw) in buttons]
     assert "Aceptar" not in labels, f"El diálogo 'Impresora No Encontrada' mostró 'Aceptar' en lugar de 'Continuar': {labels}"

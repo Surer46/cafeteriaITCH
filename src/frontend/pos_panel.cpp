@@ -1,6 +1,7 @@
 #include "src/frontend/pos_panel.hpp"
 #include "src/frontend/checkout_dialog.hpp"
 #include "src/frontend/checkout_flow.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/manual_discount_dialog.hpp"
 #include "src/frontend/cart_summary_card.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
@@ -788,8 +789,8 @@ void PosPanel::on_more_actions(wxCommandEvent&) {
 void PosPanel::on_manual_discount() {
     if (!services_.cart_service) return;
     if (current_cart_items_.empty()) {
-        wxMessageBox(wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), wxString::FromUTF8("Descuento"),
-                     wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxString::FromUTF8("Descuento"),
+                                         wxString::FromUTF8("Agregue productos antes de aplicar un descuento."), false);
         return;
     }
     {
@@ -955,7 +956,7 @@ void PosPanel::on_search_enter(wxCommandEvent&) {
 void PosPanel::on_add_item(wxCommandEvent&) {
     int sel = choice_products_->GetSelection();
     if (sel < 0 || sel >= static_cast<int>(loaded_products_.size())) {
-        wxMessageBox(wxT("Seleccione un producto del catálogo para agregar."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Aviso"), wxT("Seleccione un producto del catálogo para agregar."), false);
         return;
     }
 
@@ -964,25 +965,25 @@ void PosPanel::on_add_item(wxCommandEvent&) {
     long qty = 1;
     txt_qty_->GetValue().ToLong(&qty);
     if (qty <= 0) {
-        wxMessageBox(wxT("La cantidad debe ser mayor a 0."), wxT("Cantidad Inválida"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("Cantidad Inválida"), wxT("La cantidad debe ser mayor a 0."), true);
         txt_qty_->SetFocus();
         return;
     }
 
     std::string notes = std::string(txt_notes_->GetValue().ToUTF8().data());
     if (notes.length() > 250) {
-        wxMessageBox(wxT("La nota de preparación no puede exceder 250 caracteres."), wxT("Nota demasiado larga"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("Nota demasiado larga"), wxT("La nota de preparación no puede exceder 250 caracteres."), true);
         txt_notes_->SetFocus();
         return;
     }
 
     auto res = services_.cart_service->add_item(prod.id, qty, notes);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al agregar artículo: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error de Carrito"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al agregar artículo: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -1033,18 +1034,18 @@ void PosPanel::refresh_cart() {
 void PosPanel::on_remove_selected_item(wxCommandEvent&) {
     long sel = list_items_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
     if (sel < 0 || sel >= static_cast<long>(current_cart_items_.size())) {
-        wxMessageBox(wxT("Seleccione una línea de la tabla para quitarla."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Aviso"), wxT("Seleccione una línea de la tabla para quitarla."), false);
         return;
     }
 
     const auto& item = current_cart_items_[sel];
     auto res = services_.cart_service->remove_item(item.line_id);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al quitar artículo: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al quitar artículo: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -1056,7 +1057,7 @@ void PosPanel::on_remove_selected_item(wxCommandEvent&) {
 void PosPanel::on_edit_quantity(wxCommandEvent&) {
     long sel = list_items_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
     if (sel < 0 || sel >= static_cast<long>(current_cart_items_.size())) {
-        wxMessageBox(wxT("Seleccione una línea de la tabla para editar su cantidad."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Aviso"), wxT("Seleccione una línea de la tabla para editar su cantidad."), false);
         return;
     }
 
@@ -1118,17 +1119,17 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
 
     long new_qty = 0;
     if (!entered_val.ToLong(&new_qty) || new_qty < 0) {
-        wxMessageBox(wxT("La cantidad debe ser un número entero mayor o igual a 0."), wxT("Valor Inválido"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("Valor Inválido"), wxT("La cantidad debe ser un número entero mayor o igual a 0."), true);
         return;
     }
 
     auto res = services_.cart_service->update_quantity(item.line_id, new_qty);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al actualizar cantidad: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al actualizar cantidad: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -1141,7 +1142,7 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
 void PosPanel::on_edit_notes(wxCommandEvent&) {
     long sel = list_items_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
     if (sel < 0 || sel >= static_cast<long>(current_cart_items_.size())) {
-        wxMessageBox(wxT("Seleccione una línea de la tabla para editar su nota."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Aviso"), wxT("Seleccione una línea de la tabla para editar su nota."), false);
         return;
     }
 
@@ -1158,11 +1159,11 @@ void PosPanel::on_edit_notes(wxCommandEvent&) {
     std::string new_notes = std::string(dlg.GetValue().Trim().Trim(false).ToUTF8());
     auto res = services_.cart_service->update_item_notes(item.line_id, new_notes);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al actualizar nota: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al actualizar nota: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -1201,11 +1202,11 @@ void PosPanel::on_step_selected_quantity(int delta) {
         ? services_.cart_service->remove_item(item.line_id)
         : services_.cart_service->update_quantity(item.line_id, new_qty);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al actualizar cantidad: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al actualizar cantidad: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }

@@ -1,4 +1,5 @@
 #include "src/frontend/inventory_products_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/product_tax_dialog.hpp"
 
 #include "src/frontend/inventory_ingredients_panel.hpp"
@@ -1972,10 +1973,7 @@ void InventoryProductsPanel::on_toggle_active_product(wxCommandEvent&) {
     const wxString q = editing_is_active_
         ? wxString::Format(wxT("¿Seguro que deseas dar de baja \"%s\"?"), wxString::FromUTF8(name))
         : wxString::Format(wxT("¿Seguro que deseas reactivar \"%s\"?"), wxString::FromUTF8(name));
-    wxMessageDialog dlg(
-        this, q, wxT("Confirmar cambio de estado"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION
-    );
-    if (dlg.ShowModal() != wxID_YES) return;
+    if (!ConfirmActionDialog::ask_yes_no(this, wxT("Confirmar cambio de estado"), q, false, false)) return;
 
     auto res = editing_is_active_
         ? catalog_service_->deactivate_product(editing_product_id_)

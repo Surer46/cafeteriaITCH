@@ -1,5 +1,5 @@
 #include "src/frontend/invoice_receiver_dialog.hpp"
-#include <wx/msgdlg.h>
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/dialog_controls.hpp"
 
 namespace app::frontend {
@@ -126,12 +126,21 @@ void InvoiceReceiverDialog::on_save() {
 }
 
 void InvoiceReceiverDialog::on_remove() {
-    wxMessageDialog ask(this,
-                        wxString::FromUTF8("¿Quitar los datos del cliente de la venta ") + from_utf8(folio_) +
-                            wxString::FromUTF8("?\nLos respaldos y archivos ya guardados los conservan."),
-                        wxT("Quitar datos del cliente"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION);
-    ask.SetYesNoLabels(wxT("Quitar"), wxT("Cancelar"));
-    if (ask.ShowModal() != wxID_YES) return;
+    ConfirmActionDialog ask(
+        this,
+        wxT("Quitar datos del cliente"),
+        wxT("Quitar datos del cliente"),
+        wxString::FromUTF8("¿Quitar los datos del cliente de la venta ") + from_utf8(folio_) +
+            wxString::FromUTF8("?\nLos respaldos y archivos ya guardados los conservan."),
+        wxT("Cancelar"),
+        wxT("Quitar"),
+        false,
+        wxEmptyString,
+        wxEmptyString,
+        wxEmptyString,
+        false
+    );
+    if (ask.ShowModal() != wxID_OK) return;
     auto res = service_->delete_sale_receiver(folio_);
     if (!res.is_success()) {
         show_error(res.error_message());

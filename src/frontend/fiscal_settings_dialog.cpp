@@ -418,11 +418,21 @@ void FiscalSettingsDialog::save_tax() {
                                               static_cast<long long>(u.products), static_cast<long long>(u.categories),
                                               static_cast<long long>(u.combos));
             if (u.card_surcharge) where += wxString::FromUTF8(" · Cargo por tarjeta");
-            wxMessageDialog ask(this, wxString::FromUTF8("Este impuesto está en uso.\n") + where +
-                                          wxString::FromUTF8("\n\nLa tasa nueva solo se aplicará a las ventas futuras; las ya hechas no cambian.\n¿Guardar?"),
-                                wxString::FromUTF8("Cambiar la tasa"), wxYES_NO | wxNO_DEFAULT | wxICON_WARNING);
-            ask.SetYesNoLabels(wxT("Guardar"), wxT("Cancelar"));
-            if (ask.ShowModal() != wxID_YES) return;
+            ConfirmActionDialog ask(
+                this,
+                wxString::FromUTF8("Cambiar la tasa"),
+                wxString::FromUTF8("Cambiar la tasa"),
+                wxString::FromUTF8("Este impuesto está en uso.\n") + where +
+                    wxString::FromUTF8("\n\nLa tasa nueva solo se aplicará a las ventas futuras; las ya hechas no cambian.\n¿Guardar?"),
+                wxT("Cancelar"),
+                wxT("Guardar"),
+                true,
+                wxEmptyString,
+                wxEmptyString,
+                wxEmptyString,
+                false
+            );
+            if (ask.ShowModal() != wxID_OK) return;
         }
     }
     const std::string id = editing_tax_id_;

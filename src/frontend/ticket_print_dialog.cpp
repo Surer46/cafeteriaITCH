@@ -204,8 +204,10 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
         if (is_printer_installed(config_.printer_name)) {
             use_custom_printer = true;
         } else {
-            wxMessageDialog dlg(
+            ConfirmActionDialog dlg(
                 this,
+                wxT("Impresora No Encontrada"),
+                wxT("Impresora No Encontrada"),
                 wxString::Format(
                     wxT("La impresora configurada «%s» no se encontró entre las impresoras instaladas.\n\n")
                     wxT("Opciones:\n")
@@ -216,12 +218,16 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
                     ticket_.outcome_note.empty() ? wxString(wxT("La venta no se revierte ni se duplica en ningún caso."))
                                                  : wxString::FromUTF8(ticket_.outcome_note.c_str())
                 ),
-                wxT("Impresora No Encontrada"),
-                wxOK | wxCANCEL | wxICON_WARNING
+                wxT("Cancelar"),
+                wxT("Continuar"),
+                true,
+                wxEmptyString,
+                wxEmptyString,
+                wxEmptyString,
+                true
             );
-            dlg.SetOKCancelLabels(wxT("Continuar"), wxT("Cancelar"));
             const int ans = dlg.ShowModal();
-            if (ans == wxID_CANCEL || ans != wxID_OK) {
+            if (ans != wxID_OK) {
                 printed_ = false;
                 return;
             }
