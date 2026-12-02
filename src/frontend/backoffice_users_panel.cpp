@@ -1,4 +1,5 @@
 #include "src/frontend/backoffice_users_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <algorithm>
@@ -672,7 +673,7 @@ void BackofficeUsersPanel::on_change_password(wxCommandEvent&) {
 
     ChangePasswordDialog dlg(this, account_service_, u.id, u.username);
     if (dlg.ShowModal() == wxID_OK) {
-        wxMessageBox(wxT("Contraseña actualizada exitosamente."), wxT("Éxito"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Éxito"), wxT("Contraseña actualizada exitosamente."), false);
     }
 }
 
@@ -684,23 +685,26 @@ void BackofficeUsersPanel::on_toggle_active(wxCommandEvent&) {
         // Comprobar si puede desactivarse
         auto can_res = account_service_->can_deactivate_user(u.id);
         if (can_res.is_success() && !can_res.value()) {
-            wxMessageBox(wxT("No se puede desactivar a la última cuenta Dueño activa del sistema."),
-                         wxT("Operación Denegada"), wxOK | wxICON_WARNING, this);
+            ConfirmActionDialog::show_notice(this, wxT("Operación Denegada"),
+                                             wxT("No se puede desactivar a la última cuenta Dueño activa del sistema."), true);
             return;
         }
 
-        int answer = wxMessageBox(
+        const bool confirmed = ConfirmActionDialog::ask_yes_no(
+            this,
+            wxT("Confirmar Desactivación"),
             wxString::Format(wxT("¿Está seguro de que desea desactivar al usuario '%s'?"), wxString::FromUTF8(u.username.c_str())),
-            wxT("Confirmar Desactivación"), wxYES_NO | wxICON_QUESTION, this
+            false,
+            true
         );
-        if (answer != wxYES) return;
+        if (!confirmed) return;
 
         contracts::UpdateUserDto upd;
         upd.user_id = u.id;
         upd.is_active = false;
         auto res = account_service_->update_user(upd);
         if (!res.is_success()) {
-            wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("Error"), wxOK | wxICON_ERROR, this);
+            ConfirmActionDialog::show_notice(this, wxT("Error"), wxString::FromUTF8(res.error_message().c_str()), true);
         }
     } else {
         contracts::UpdateUserDto upd;
@@ -708,7 +712,7 @@ void BackofficeUsersPanel::on_toggle_active(wxCommandEvent&) {
         upd.is_active = true;
         auto res = account_service_->update_user(upd);
         if (!res.is_success()) {
-            wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxT("Error"), wxOK | wxICON_ERROR, this);
+            ConfirmActionDialog::show_notice(this, wxT("Error"), wxString::FromUTF8(res.error_message().c_str()), true);
         }
     }
 
@@ -721,7 +725,7 @@ void BackofficeUsersPanel::on_view_avatar(wxCommandEvent&) {
 
     auto av_res = account_service_->get_user_avatar(u.id);
     if (!av_res.is_success()) {
-        wxMessageBox(wxString::FromUTF8(av_res.error_message().c_str()), wxT("Avatar"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Avatar"), wxString::FromUTF8(av_res.error_message().c_str()), false);
         return;
     }
 
@@ -729,7 +733,7 @@ void BackofficeUsersPanel::on_view_avatar(wxCommandEvent&) {
     wxMemoryInputStream mis(bytes.data(), bytes.size());
     wxImage img;
     if (!img.LoadFile(mis)) {
-        wxMessageBox(wxT("No se pudo decodificar el formato de imagen del avatar."), wxT("Error"), wxOK | wxICON_ERROR, this);
+        ConfirmActionDialog::show_notice(this, wxT("Error"), wxT("No se pudo decodificar el formato de imagen del avatar."), true);
         return;
     }
 

@@ -14,7 +14,8 @@ ConfirmActionDialog::ConfirmActionDialog(
     bool destructive,
     const wxString& info_box_title,
     const wxString& info_box_body,
-    const wxString& warning_box_text
+    const wxString& warning_box_text,
+    bool default_confirm
 
 ) : wxDialog(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize,
                  wxDEFAULT_DIALOG_STYLE) {
@@ -107,12 +108,58 @@ ConfirmActionDialog::ConfirmActionDialog(
     if (GetSize().GetWidth() > FromDIP(880)) {
         SetClientSize(wxSize(FromDIP(880), GetClientSize().GetHeight()));
     }
-    if (btn_cancel) {
+    if (btn_cancel && !default_confirm) {
         btn_cancel->SetFocus();
     } else {
+        btn_confirm->SetDefault();
         btn_confirm->SetFocus();
     }
-    CentreOnParent();
+    if (parent) {
+        CentreOnParent();
+    } else {
+        CentreOnScreen();
+    }
+}
+
+void ConfirmActionDialog::show_notice(
+    wxWindow* parent,
+    const wxString& title,
+    const wxString& body,
+    bool destructive
+) {
+    ConfirmActionDialog dlg(
+        parent,
+        title,
+        title,
+        body,
+        wxEmptyString,
+        wxT("Aceptar"),
+        destructive
+    );
+    dlg.ShowModal();
+}
+
+bool ConfirmActionDialog::ask_yes_no(
+    wxWindow* parent,
+    const wxString& title,
+    const wxString& body,
+    bool destructive,
+    bool default_yes
+) {
+    ConfirmActionDialog dlg(
+        parent,
+        title,
+        title,
+        body,
+        wxT("No"),
+        wxT("Sí"),
+        destructive,
+        wxEmptyString,
+        wxEmptyString,
+        wxEmptyString,
+        default_yes
+    );
+    return dlg.ShowModal() == wxID_OK;
 }
 
 } // namespace app::frontend

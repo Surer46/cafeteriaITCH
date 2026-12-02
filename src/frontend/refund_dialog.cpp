@@ -1,4 +1,5 @@
 #include "src/frontend/refund_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include "src/frontend/ui_helpers.hpp"
@@ -362,13 +363,16 @@ void RefundDialog::on_confirm(wxCommandEvent&) {
         show_error(utf8(pv.error_message()));
         return;
     }
-    const int answer = wxMessageBox(
+    const bool confirmed = ConfirmActionDialog::ask_yes_no(
+        this,
+        wxT("Confirmar reembolso"),
         wxString::Format(wxT("¿Reembolsar %s de la venta %s?\n\n%s"), money_text(pv.value().amount), utf8(detail_.folio),
                          detail_.payment_method == contracts::PaymentMethod::Efectivo
                              ? wxT("El efectivo sale de la caja del turno abierto.")
                              : wxT("La devolución real se hace por Mercado Pago; aquí solo se registra.")),
-        wxT("Confirmar reembolso"), wxYES_NO | wxNO_DEFAULT | wxICON_QUESTION, this);
-    if (answer != wxYES) return;
+        false,
+        false);
+    if (!confirmed) return;
 
     refunding_ = true;
     btn_confirm_->Enable(false);
@@ -398,9 +402,11 @@ void RefundDialog::on_confirm(wxCommandEvent&) {
         }
     }
 
-    wxMessageBox(
+    ConfirmActionDialog::show_notice(
+        this,
+        wxT("Reembolso registrado"),
         wxString::Format(wxT("Reembolso %s registrado por %s."), utf8(res.value().refund_folio), money_text(res.value().amount)),
-        wxT("Reembolso registrado"), wxOK | wxICON_INFORMATION, this);
+        false);
 
     contracts::PrinterStationConfig print_cfg;
     if (services_.print_config_service) {

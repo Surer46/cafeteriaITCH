@@ -1,4 +1,5 @@
 #include "src/frontend/checkout_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <wx/statline.h>
@@ -459,11 +460,11 @@ void CheckoutDialog::on_confirm(wxCommandEvent&) {
     if (selected_method_ == contracts::PaymentMethod::Efectivo) {
         update_cash_calculations();
         if (!cash_is_valid_ || cash_received_ < total_) {
-            wxMessageBox(
-                wxT("El monto en efectivo recibido es inválido o menor al total de la cuenta."),
+            ConfirmActionDialog::show_notice(
+                this,
                 wxT("Importe Inválido o Insuficiente"),
-                wxOK | wxICON_WARNING,
-                this
+                wxT("El monto en efectivo recibido es inválido o menor al total de la cuenta."),
+                true
             );
             txt_cash_received_->SetFocus();
             return;

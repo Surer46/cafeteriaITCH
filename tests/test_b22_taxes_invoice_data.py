@@ -180,13 +180,75 @@ def goto(hwnd, section, sub):
     time.sleep(0.8)
 
 
+def wait_until(cond, desc, timeout=8.0, interval=0.05):
+    t0 = time.time()
+    last = None
+    while time.time() - t0 < timeout:
+        last = cond()
+        if last:
+            return last
+        time.sleep(interval)
+    raise AssertionError(f"Tiempo agotado ({timeout}s) esperando: {desc}")
+
+
+def add_product_from_catalog(hwnd, name, expected_count, timeout=8.0):
+    """Busca `name`, espera a que la única tarjeta visible corresponda a `name`, toca «Agregar» y espera el conteo."""
+    field = wait_until(lambda: next((h for (h, c, _t) in visible(hwnd) if c.lower() == "edit"), None),
+                       f"campo de búsqueda en Catálogo visual ({name})", timeout=timeout)
+    set_edit_text(field, name)
+
+    def matching_add_button():
+        adds = t18.buttons_list(hwnd, "Agregar")
+        if len(adds) != 1:
+            return None
+        card = user32.GetParent(adds[0])
+        card_texts = [t for (_h, c, t) in visible(card) if c.lower() == "static" and t]
+        if any(name in t for t in card_texts):
+            return adds[0]
+        return None
+
+    btn_add = wait_until(matching_add_button, f"tarjeta única de «{name}»", timeout=timeout)
+    click_button(btn_add)
+
+    def cart_updated():
+        try:
+            return t18.count_text(hwnd) == expected_count
+        except AssertionError:
+            return False
+
+    wait_until(cart_updated, f"conteo del carrito == {expected_count} tras agregar «{name}»", timeout=timeout)
+
+
 def sell(pid, hwnd, names, method):
     goto(hwnd, "Punto de Venta", "Catálogo visual")
-    for name in names:
-        add_from_card(hwnd, name)
+    wait_until(lambda: t18.buttons_list(hwnd, "Agregar"), "tarjetas iniciales en Catálogo visual", timeout=8.0)
+    for idx, name in enumerate(names, 1):
+        add_product_from_catalog(hwnd, name, idx, timeout=8.0)
     set_edit_text(search_field(hwnd), "")
-    time.sleep(0.6)
-    return b21.confirm_checkout(pid, b21.checkout(pid, hwnd, method))
+    wait_until(lambda: len(t18.buttons_list(hwnd, "Agregar")) >= 2, "restaurar catálogo tras limpiar búsqueda", timeout=8.0)
+    hwnd_chk = b21.checkout(pid, hwnd, method)
+    btn = wait_until(
+        lambda: next((h for (h, c, t) in visible(hwnd_chk) if c.lower() == "button" and t.startswith("Confirmar Venta")), None),
+        "botón Confirmar Venta",
+        timeout=8.0,
+    )
+    post_click_button(btn)
+    hwnd_tkt, _ = wait_for_window(pid, "Venta Registrada", timeout=8.0)
+    text = wait_until(
+        lambda: (lambda s: s if "TOTAL:" in s else None)(
+            "\n".join(get_edit_text(h) for (h, c, _t) in enum_children(hwnd_tkt) if c.lower() == "edit")
+        ),
+        "texto completo del ticket en Venta Registrada",
+        timeout=8.0,
+    )
+    btn_close = wait_until(
+        lambda: next((h for (h, c, t) in enum_children(hwnd_tkt) if c.lower() == "button" and "Ahora no" in t and user32.IsWindowVisible(h)), None),
+        "botón Ahora no en Venta Registrada",
+        timeout=8.0,
+    )
+    click_button(btn_close)
+    closed(pid, "Venta Registrada")
+    return text
 
 
 def save_with_native_dialog(pid, hwnd_dialog, button, target):
@@ -583,13 +645,21 @@ def main():
     dpi, _scale = ensure_supported_system_dpi()
     print(f"Sistema verificado con {format_dpi_info(dpi)}", flush=True)
     ensure_no_app_running()
-    for label, exe in (("Release", RELEASE_EXE), ("Debug", DEBUG_EXE)):
+    targets = (("Release", RELEASE_EXE), ("Debug", DEBUG_EXE))
+    if "--release-only" in sys.argv:
+        targets = (("Release", RELEASE_EXE),)
+    elif "--debug-only" in sys.argv:
+        targets = (("Debug", DEBUG_EXE),)
+    for label, exe in targets:
         for touch in (False, True):
             ensure_no_app_running()
             run_profile(label, exe, touch)
-        if "--release-only" in sys.argv:
-            print("\n[EXITO] Prueba B22 superada en Release (sin Debug por --release-only).", flush=True)
-            return
+    if "--release-only" in sys.argv:
+        print("\n[EXITO] Prueba B22 superada en Release (sin Debug por --release-only).", flush=True)
+        return
+    if "--debug-only" in sys.argv:
+        print("\n[EXITO] Prueba B22 superada en Debug (sin Release por --debug-only).", flush=True)
+        return
     print("\n[EXITO TOTAL] Prueba B22 superada en Release y Debug.", flush=True)
 
 

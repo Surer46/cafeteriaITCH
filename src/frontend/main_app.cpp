@@ -7,6 +7,7 @@
 #include <iostream>
 #include <optional>
 #include "src/frontend/main_window.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/initial_owner_dialog.hpp"
 #include "src/frontend/login_dialog.hpp"
 #include "src/frontend/theme.hpp"
@@ -328,10 +329,11 @@ public:
         // 5. Verificar si existe cuenta Dueño (primer inicio obligatorio)
         auto has_owner_res = account_service->has_owner();
         if (!has_owner_res.is_success()) {
-            wxMessageBox(
-                wxString::FromUTF8(has_owner_res.error_message().c_str()),
+            ConfirmActionDialog::show_notice(
+                nullptr,
                 wxT("Error de Verificación"),
-                wxOK | wxICON_ERROR
+                wxString::FromUTF8(has_owner_res.error_message().c_str()),
+                true
             );
             return false;
         }

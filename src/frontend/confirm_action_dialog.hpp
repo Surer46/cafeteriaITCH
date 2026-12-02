@@ -23,8 +23,26 @@ public:
     bool destructive,
     const wxString& info_box_title = wxEmptyString,
     const wxString& info_box_body = wxEmptyString,
-    const wxString& warning_box_text = wxEmptyString
+    const wxString& warning_box_text = wxEmptyString,
+    bool default_confirm = false
 
+    );
+
+    // Aviso de un solo botón ("Aceptar") con el estilo de la aplicación.
+    static void show_notice(
+        wxWindow* parent,
+        const wxString& title,
+        const wxString& body,
+        bool destructive = false
+    );
+
+    // Pregunta Sí/No con el estilo de la aplicación. Escape y el botón de cerrar devuelven false.
+    static bool ask_yes_no(
+        wxWindow* parent,
+        const wxString& title,
+        const wxString& body,
+        bool destructive = false,
+        bool default_yes = true
     );
 };
 

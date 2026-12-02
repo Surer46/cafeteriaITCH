@@ -758,7 +758,7 @@ def run_suite(label, exe_path):
                 f"Mensaje exacto de rechazo al cerrar turno ajeno no coincide: {sh_caj_after['statics']}"
             )
             if err_other.strip():
-                assert expected_other in err_other, err_other
+                assert expected_other in " ".join(err_other.split()), err_other
             con = sqlite3.connect(db_path)
             still_open = con.execute("SELECT is_open FROM shifts ORDER BY opened_at DESC LIMIT 1").fetchone()[0]
             con.close()

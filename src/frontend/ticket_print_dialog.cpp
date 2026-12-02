@@ -1,4 +1,5 @@
 #include "src/frontend/ticket_print_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/ticket_layout.hpp"
 #include "src/frontend/theme.hpp"
 #include <wx/statline.h>
@@ -253,38 +254,38 @@ void TicketPrintDialog::on_print(wxCommandEvent&) {
     if (!ok) {
         if (printer.GetLastError() == wxPRINTER_CANCELLED) {
             printed_ = false;
-            wxMessageBox(
+            ConfirmActionDialog::show_notice(
+                this,
+                wxT("Impresión Cancelada"),
                 ticket_.outcome_note.empty()
                     ? wxString(wxT("Impresión cancelada por el usuario en el diálogo del sistema.\n\n")
                                wxT("• La venta permanece debidamente guardada y confirmada en la base de datos local.\n")
                                wxT("• El inventario y el turno de caja ya fueron actualizados de forma atómica.\n")
                                wxT("• El ticket podrá reimprimirse posteriormente desde el historial de tickets."))
                     : wxString(wxT("Impresión cancelada por el usuario en el diálogo del sistema.\n\n")) + wxString::FromUTF8(ticket_.outcome_note.c_str()),
-                wxT("Impresión Cancelada"),
-                wxOK | wxICON_INFORMATION,
-                this
+                false
             );
         } else {
             printed_ = false;
-            wxMessageBox(
+            ConfirmActionDialog::show_notice(
+                this,
+                wxT("Aviso del Subsistema de Impresión"),
                 ticket_.outcome_note.empty()
                     ? wxString(wxT("No se pudo enviar el documento al subsistema de impresión (error de spooler o impresora no disponible).\n\n")
                                wxT("• La venta no se revierte ni se duplica: permanece confirmada en SQLite.\n")
                                wxT("• El ticket podrá reimprimirse desde el historial una vez resuelta la conexión con la impresora."))
                     : wxString(wxT("No se pudo enviar el documento al subsistema de impresión (error de spooler o impresora no disponible).\n\n")) + wxString::FromUTF8(ticket_.outcome_note.c_str()),
-                wxT("Aviso del Subsistema de Impresión"),
-                wxOK | wxICON_WARNING,
-                this
+                true
             );
         }
     } else {
         printed_ = true;
-        wxMessageBox(
+        ConfirmActionDialog::show_notice(
+            this,
+            wxT("Envío a Impresión Exitoso"),
             wxT("Ticket enviado con éxito al subsistema nativo de impresión (spooler del sistema operativo).\n\n")
             wxT("Aviso operativo: Compruebe la salida física del papel en la impresora térmica del punto de venta."),
-            wxT("Envío a Impresión Exitoso"),
-            wxOK | wxICON_INFORMATION,
-            this
+            false
         );
         EndModal(wxID_OK);
     }

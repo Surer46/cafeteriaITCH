@@ -1,4 +1,5 @@
 #include "src/frontend/backoffice_import_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include <wx/dcclient.h>
@@ -299,7 +300,7 @@ void BackofficeImportPanel::on_browse(std::size_t index) {
 void BackofficeImportPanel::on_save_template(std::size_t index) {
     auto text = import_service_->get_template(files_[index].kind);
     if (!text.is_success()) {
-        wxMessageBox(from_utf8(text.error_message()), wxString::FromUTF8("Guardar plantilla"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxString::FromUTF8("Guardar plantilla"), from_utf8(text.error_message()), true);
         return;
     }
     wxFileDialog dlg(this, wxString::FromUTF8("Guardar plantilla"), wxEmptyString,
@@ -328,8 +329,8 @@ void BackofficeImportPanel::on_save_template(std::size_t index) {
     }
     if (!ok) {
         fs::remove(tmp, ec);
-        wxMessageBox(wxString::FromUTF8("No se pudo guardar la plantilla en esa carpeta."),
-                     wxString::FromUTF8("Guardar plantilla"), wxOK | wxICON_ERROR, this);
+        ConfirmActionDialog::show_notice(this, wxString::FromUTF8("Guardar plantilla"),
+                                         wxString::FromUTF8("No se pudo guardar la plantilla en esa carpeta."), true);
         return;
     }
     set_summary(wxString::FromUTF8("Plantilla guardada: ") + dlg.GetFilename(), false);
@@ -422,19 +423,22 @@ void BackofficeImportPanel::on_import() {
             price_notice = wxString::FromUTF8("\nLos precios del archivo se toman sin impuesto: el impuesto se sumará al cobrar.");
         }
     }
-    const int answer = wxMessageBox(
+    const bool confirmed = ConfirmActionDialog::ask_yes_no(
+        this,
+        wxString::FromUTF8("Importar datos"),
         wxString::Format(wxString::FromUTF8(rows_to_create_ == 1
             ? "Se importará %zu fila. Antes se guarda una copia de seguridad.\n¿Continuar?"
             : "Se importarán %zu filas. Antes se guarda una copia de seguridad.\n¿Continuar?"), rows_to_create_) + price_notice,
-        wxString::FromUTF8("Importar datos"), wxYES_NO | wxICON_QUESTION, this);
-    if (answer != wxYES || destroying_) return;
+        false,
+        true);
+    if (!confirmed || destroying_) return;
     btn_import_->Enable(false);
     auto res = import_service_->import_batch(current_batch());
     if (!res.is_success()) {
         validated_ok_ = false;
         set_summary(from_utf8(res.error_message()), true);
         on_resize();
-        wxMessageBox(from_utf8(res.error_message()), wxString::FromUTF8("No se importó"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxString::FromUTF8("No se importó"), from_utf8(res.error_message()), true);
         return;
     }
     const auto& r = res.value();
@@ -453,7 +457,7 @@ void BackofficeImportPanel::on_import() {
     clear_preview(wxString::FromUTF8("Importación terminada. Para importar más, elige otros archivos."));
     set_summary(done, false);
     on_resize();
-    wxMessageBox(done, wxString::FromUTF8("Importación terminada"), wxOK | wxICON_INFORMATION, this);
+    ConfirmActionDialog::show_notice(this, wxString::FromUTF8("Importación terminada"), done, false);
 }
 
 void BackofficeImportPanel::update_columns() {

@@ -1,4 +1,5 @@
 #include "src/frontend/backoffice_print_config_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
 #include "app/contracts/sale_service.hpp"
@@ -428,7 +429,7 @@ void BackofficePrintConfigPanel::on_drawer_toggled(wxCommandEvent&) {
 
 void BackofficePrintConfigPanel::on_save_clicked(wxCommandEvent&) {
     if (!services_.print_config_service) {
-        wxMessageBox(wxT("Servicio de configuración de impresión no disponible."), wxT("Error"), wxOK | wxICON_ERROR, this);
+        ConfirmActionDialog::show_notice(this, wxT("Error"), wxT("Servicio de configuración de impresión no disponible."), true);
         return;
     }
 
@@ -473,7 +474,9 @@ void BackofficePrintConfigPanel::on_save_clicked(wxCommandEvent&) {
         lbl_status_->SetLabel(wxT("¡Configuración guardada exitosamente en esta estación!"));
         lbl_status_->SetForegroundColour(Theme::ColorSuccess);
         lbl_status_->GetParent()->Layout();
-        wxMessageBox(
+        ConfirmActionDialog::show_notice(
+            this,
+            wxT("Configuración Guardada"),
             wxString::Format(wxT("Configuración de impresión actualizada:\n")
                              wxT("• Perfil: %d mm (%d columnas nominales)\n")
                              wxT("• Impresora: %s\n\n")
@@ -481,19 +484,17 @@ void BackofficePrintConfigPanel::on_save_clicked(wxCommandEvent&) {
                              wxT("Verifique que el papel configurado en el controlador coincida con el perfil elegido."),
                              new_cfg.nominal_width_mm, new_cfg.characters_per_line,
                              printer_label),
-            wxT("Configuración Guardada"),
-            wxOK | wxICON_INFORMATION,
-            this
+            false
         );
     } else {
         lbl_status_->SetLabel(wxString::FromUTF8(res.error_message().c_str()));
         lbl_status_->SetForegroundColour(Theme::ColorError);
         lbl_status_->GetParent()->Layout();
-        wxMessageBox(
-            wxString::FromUTF8(res.error_message().c_str()),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error al Guardar"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::FromUTF8(res.error_message().c_str()),
+            true
         );
     }
 }

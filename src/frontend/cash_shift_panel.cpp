@@ -1,4 +1,5 @@
 #include "src/frontend/cash_shift_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/ui_helpers.hpp"
 
 #include <wx/datetime.h>
@@ -1332,18 +1333,18 @@ void CashShiftPanel::on_open_shift_clicked(wxCommandEvent&) {
     wxString str = txt_initial_cash_->GetValue().Trim().Trim(false);
     std::string s = std::string(str.ToUTF8());
     if (s.empty()) {
-        wxMessageBox(wxT("Debe ingresar un monto válido para el fondo inicial."), wxT("Monto Vacío"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("Monto Vacío"), wxT("Debe ingresar un monto válido para el fondo inicial."), true);
         txt_initial_cash_->SetFocus();
         return;
     }
 
     auto parse_res = contracts::Money::try_parse(s, false);
     if (!parse_res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Monto de fondo inicial inválido: %s"), wxString::FromUTF8(parse_res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Monto Inválido"),
-            wxOK | wxICON_WARNING,
-            this
+            wxString::Format(wxT("Monto de fondo inicial inválido: %s"), wxString::FromUTF8(parse_res.error_message().c_str())),
+            true
         );
         txt_initial_cash_->SetFocus();
         return;
@@ -1352,11 +1353,11 @@ void CashShiftPanel::on_open_shift_clicked(wxCommandEvent&) {
     contracts::Money initial_cash = parse_res.value();
     auto res = services_.shift_service->open_shift("reg-01", initial_cash);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al abrir turno: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error de Apertura"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al abrir turno: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -1365,11 +1366,11 @@ void CashShiftPanel::on_open_shift_clicked(wxCommandEvent&) {
     if (txt_final_cash_) txt_final_cash_->ChangeValue(wxEmptyString);
     if (txt_close_reason_) txt_close_reason_->ChangeValue(wxEmptyString);
     if (lbl_close_feedback_) lbl_close_feedback_->Hide();
-    wxMessageBox(
-        wxString::Format(wxT("¡Turno abierto exitosamente!\nFondo inicial: %s"), wxString::FromUTF8(initial_cash.to_string().c_str())),
+    ConfirmActionDialog::show_notice(
+        this,
         wxT("Turno Abierto"),
-        wxOK | wxICON_INFORMATION,
-        this
+        wxString::Format(wxT("¡Turno abierto exitosamente!\nFondo inicial: %s"), wxString::FromUTF8(initial_cash.to_string().c_str())),
+        false
     );
 
     refresh_status();
@@ -1428,31 +1429,32 @@ void CashShiftPanel::on_close_shift_clicked(wxCommandEvent&) {
     wxString str = txt_final_cash_->GetValue().Trim().Trim(false);
     std::string s = std::string(str.ToUTF8());
     if (s.empty()) {
-        wxMessageBox(wxT("Debe ingresar el importe contado en el arqueo de cierre."), wxT("Monto Vacío"), wxOK | wxICON_WARNING, this);
+        ConfirmActionDialog::show_notice(this, wxT("Monto Vacío"), wxT("Debe ingresar el importe contado en el arqueo de cierre."), true);
         txt_final_cash_->SetFocus();
         return;
     }
 
     auto parse_res = contracts::Money::try_parse(s, false);
     if (!parse_res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Monto de arqueo final inválido: %s"), wxString::FromUTF8(parse_res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Monto Inválido"),
-            wxOK | wxICON_WARNING,
-            this
+            wxString::Format(wxT("Monto de arqueo final inválido: %s"), wxString::FromUTF8(parse_res.error_message().c_str())),
+            true
         );
         txt_final_cash_->SetFocus();
         return;
     }
 
     contracts::Money final_cash = parse_res.value();
-    int confirm = wxMessageBox(
-        wxString::Format(wxT("¿Está seguro de cerrar el turno de caja con efectivo contado de %s?"), wxString::FromUTF8(final_cash.to_string().c_str())),
+    const bool confirmed = ConfirmActionDialog::ask_yes_no(
+        this,
         wxT("Confirmar Cierre de Turno"),
-        wxYES_NO | wxICON_QUESTION,
-        this
+        wxString::Format(wxT("¿Está seguro de cerrar el turno de caja con efectivo contado de %s?"), wxString::FromUTF8(final_cash.to_string().c_str())),
+        false,
+        true
     );
-    if (confirm != wxYES) return;
+    if (!confirmed) return;
 
     const std::string shift_id = has_open_preview_ ? open_preview_.shift_id : "";
     const std::string reason = txt_close_reason_
@@ -1467,11 +1469,11 @@ void CashShiftPanel::on_close_shift_clicked(wxCommandEvent&) {
         lbl_close_feedback_->Show();
         closeout_card_->Layout();
         pnl_open_wrap_->Layout();
-        wxMessageBox(
-            wxString::FromUTF8(res.error_message()),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error de Cierre"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::FromUTF8(res.error_message()),
+            true
         );
         return;
     }
@@ -1494,7 +1496,7 @@ void CashShiftPanel::on_close_shift_clicked(wxCommandEvent&) {
         }
     }
 
-    wxMessageBox(closed_msg, wxT("Turno Cerrado"), wxOK | wxICON_INFORMATION, this);
+    ConfirmActionDialog::show_notice(this, wxT("Turno Cerrado"), closed_msg, false);
 
     refresh_status();
     if (on_shift_changed_) {

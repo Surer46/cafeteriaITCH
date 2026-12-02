@@ -1,4 +1,5 @@
 #include "src/frontend/backoffice_roles_panel.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/toggle_switch.hpp"
 #include "src/frontend/ui_helpers.hpp"
@@ -1270,11 +1271,11 @@ void BackofficeRolesPanel::on_save_role(wxCommandEvent&) {
         auto res = account_service_->create_role(dto);
         if (!res.is_success()) {
             set_form_feedback(wxString::FromUTF8(res.error_message().c_str()), Theme::ColorError);
-            wxMessageBox(
-                wxString::FromUTF8(res.error_message().c_str()),
+            ConfirmActionDialog::show_notice(
+                this,
                 wxT("Error al Crear Rol"),
-                wxOK | wxICON_ERROR,
-                this
+                wxString::FromUTF8(res.error_message().c_str()),
+                true
             );
             return;
         }
@@ -1285,11 +1286,11 @@ void BackofficeRolesPanel::on_save_role(wxCommandEvent&) {
         if (selected_index_ < 0 || selected_index_ >= static_cast<long>(roles_.size())) return;
         const auto& r = roles_[selected_index_];
         if (r.is_system && r.id != "role-cashier") {
-            wxMessageBox(
-                wxT("Los roles protegidos de sistema no pueden ser modificados."),
+            ConfirmActionDialog::show_notice(
+                this,
                 wxT("Operación Denegada"),
-                wxOK | wxICON_WARNING,
-                this
+                wxT("Los roles protegidos de sistema no pueden ser modificados."),
+                true
             );
             return;
         }
@@ -1308,11 +1309,11 @@ void BackofficeRolesPanel::on_save_role(wxCommandEvent&) {
         auto res = account_service_->update_role(dto);
         if (!res.is_success()) {
             set_form_feedback(wxString::FromUTF8(res.error_message().c_str()), Theme::ColorError);
-            wxMessageBox(
-                wxString::FromUTF8(res.error_message().c_str()),
+            ConfirmActionDialog::show_notice(
+                this,
                 wxT("Error al Modificar Rol"),
-                wxOK | wxICON_ERROR,
-                this
+                wxString::FromUTF8(res.error_message().c_str()),
+                true
             );
             return;
         }
@@ -1327,36 +1328,37 @@ void BackofficeRolesPanel::on_delete_role(wxCommandEvent&) {
     const auto& r = roles_[selected_index_];
 
     if (r.is_system) {
-        wxMessageBox(
-            wxT("No se pueden eliminar roles protegidos del sistema."),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Operación Denegada"),
-            wxOK | wxICON_WARNING,
-            this
+            wxT("No se pueden eliminar roles protegidos del sistema."),
+            true
         );
         return;
     }
 
-    int ans = wxMessageBox(
+    const bool confirmed = ConfirmActionDialog::ask_yes_no(
+        this,
+        wxT("Confirmar Eliminación"),
         wxString::Format(
             wxT("¿Está seguro de eliminar el rol '%s'? Esta acción no se puede deshacer."),
             wxString::FromUTF8(r.name.c_str())
         ),
-        wxT("Confirmar Eliminación"),
-        wxYES_NO | wxNO_DEFAULT | wxICON_WARNING,
-        this
+        true,
+        false
     );
-    if (ans != wxYES) {
+    if (!confirmed) {
         return;
     }
 
     auto res = account_service_->delete_role(r.id);
     if (!res.is_success()) {
         set_form_feedback(wxString::FromUTF8(res.error_message().c_str()), Theme::ColorError);
-        wxMessageBox(
-            wxString::FromUTF8(res.error_message().c_str()),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error al Eliminar Rol"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::FromUTF8(res.error_message().c_str()),
+            true
         );
         return;
     }

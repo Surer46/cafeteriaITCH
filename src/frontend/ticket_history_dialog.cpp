@@ -1,4 +1,5 @@
 #include "src/frontend/ticket_history_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/invoice_data_dialog.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include "src/frontend/refund_dialog.hpp"
@@ -154,11 +155,11 @@ void TicketHistoryDialog::load_tickets() {
 
     auto res = services_.sale_service->get_recent_tickets(50);
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al consultar historial de tickets: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al consultar historial de tickets: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return;
     }
@@ -189,11 +190,11 @@ void TicketHistoryDialog::on_search(wxCommandEvent&) {
     std::string folio = std::string(folio_query.ToUTF8());
     auto ticket_res = services_.sale_service->get_ticket(folio);
     if (!ticket_res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("No se encontró ninguna venta registrada con el folio '%s'."), wxString::FromUTF8(folio.c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Ticket No Encontrado"),
-            wxOK | wxICON_INFORMATION,
-            this
+            wxString::Format(wxT("No se encontró ninguna venta registrada con el folio '%s'."), wxString::FromUTF8(folio.c_str())),
+            false
         );
         return;
     }
@@ -213,18 +214,18 @@ void TicketHistoryDialog::on_search(wxCommandEvent&) {
 void TicketHistoryDialog::on_view_reprint(wxCommandEvent&) {
     long sel = list_tickets_->GetNextItem(-1, wxLIST_NEXT_ALL, wxLIST_STATE_SELECTED);
     if (sel < 0 || sel >= static_cast<long>(tickets_.size())) {
-        wxMessageBox(wxT("Seleccione un ticket de la lista para ver o reimprimir."), wxT("Aviso"), wxOK | wxICON_INFORMATION, this);
+        ConfirmActionDialog::show_notice(this, wxT("Aviso"), wxT("Seleccione un ticket de la lista para ver o reimprimir."), false);
         return;
     }
 
     const auto& item = tickets_[sel];
     auto ticket_res = services_.sale_service->get_ticket(item.folio);
     if (!ticket_res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al recuperar el ticket: %s"), wxString::FromUTF8(ticket_res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            this,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            this
+            wxString::Format(wxT("Error al recuperar el ticket: %s"), wxString::FromUTF8(ticket_res.error_message().c_str())),
+            true
         );
         return;
     }

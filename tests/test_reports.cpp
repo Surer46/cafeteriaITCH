@@ -21,9 +21,9 @@
     do { \
         if (!(condition)) { \
             std::cerr << "\n[FALLO DE PRUEBA DE REPORTES] " << (message) \
-                      << "\n  CondiciÃ³n: " << #condition \
+                      << "\n  Condición: " << #condition \
                       << "\n  Archivo:   " << __FILE__ \
-                      << "\n  LÃ­nea:     " << __LINE__ << "\n" << std::endl; \
+                      << "\n  Línea:     " << __LINE__ << "\n" << std::endl; \
             std::exit(1); \
         } \
     } while (0)
@@ -78,8 +78,8 @@ struct Env {
         sale = std::make_shared<SqliteSaleService>(db, account, cart, shift);
         report = std::make_shared<SqliteReportService>(db, account);
 
-        TEST_CHECK(account->create_initial_owner("dueno_b2", "DueÃ±o B2", kOwnerPwd, "dueno@cafeteria-itch.edu.mx").is_success(),
-                   "Alta del DueÃ±o");
+        TEST_CHECK(account->create_initial_owner("dueno_b2", "Dueño B2", kOwnerPwd, "dueno@cafeteria-itch.edu.mx").is_success(),
+                   "Alta del Dueño");
         CreateUserDto c{"cajero_b2", "Cajero B2", kCashierPwd, "role-cashier", "cajero@cafeteria-itch.edu.mx"};
         TEST_CHECK(account->create_user(c).is_success(), "Alta del cajero");
 
@@ -167,35 +167,35 @@ void check_day(const DailySalesReportDto& r, std::int64_t count, std::int64_t to
 }
 
 void test_days_boundaries_and_cross_midnight(Env& e) {
-    std::cout << "[TEST] B2: tres mÃ©todos, bordes 23:59:59 y 00:00:00, pago a medianoche..." << std::endl;
+    std::cout << "[TEST] B2: tres métodos, bordes 23:59:59 y 00:00:00, pago a medianoche..." << std::endl;
     e.login("dueno_b2", kOwnerPwd);
-    // DÃ­a 2026-03-14 (excluido del 15)
+    // Día 2026-03-14 (excluido del 15)
     e.sell({e.p_1250}, PaymentMethod::Tarjeta, "2026-03-14 23:59:59", "2026-03-14 23:59:59");
-    // DÃ­a 2026-03-15: cuatro ventas, tres mÃ©todos; D en el borde inferior 00:00:00
+    // Día 2026-03-15: cuatro ventas, tres métodos; D en el borde inferior 00:00:00
     e.sell({e.p_799, e.p_3399}, PaymentMethod::Transferencia, "2026-03-15 00:00:00", "2026-03-15 00:00:00"); // 4198
     e.sell({e.p_1250}, PaymentMethod::Efectivo, "2026-03-15 08:00:00", "2026-03-15 08:00:00");              // 1250
     e.sell({e.p_799, e.p_799}, PaymentMethod::Efectivo, "2026-03-15 12:30:00", "2026-03-15 12:30:00");      // 1598
     e.sell({e.p_3399}, PaymentMethod::Tarjeta, "2026-03-15 23:59:59", "2026-03-15 23:59:59");              // 3399
-    // DÃ­a 2026-03-16: una venta a 00:00:00 (no cuenta el 15) y una a 23:59:59 con pago registrado el 17 a 00:00:00
+    // Día 2026-03-16: una venta a 00:00:00 (no cuenta el 15) y una a 23:59:59 con pago registrado el 17 a 00:00:00
     e.sell({e.p_799}, PaymentMethod::Efectivo, "2026-03-16 00:00:00", "2026-03-16 00:00:00");              // 799
     e.sell({e.p_1250}, PaymentMethod::Transferencia, "2026-03-16 23:59:59", "2026-03-17 00:00:00");        // 1250
 
     auto d15 = e.day("2026-03-15");
     TEST_CHECK(d15.is_success(), "Reporte del 15: " + d15.error_message());
-    check_day(d15.value(), 4, 4198 + 1250 + 1598 + 3399, 1250 + 1598, 3399, 4198, 0, "dÃ­a 15");
+    check_day(d15.value(), 4, 4198 + 1250 + 1598 + 3399, 1250 + 1598, 3399, 4198, 0, "día 15");
     TEST_CHECK(d15.value().date == "2026-03-15", "El reporte repite la fecha");
 
     auto d14 = e.day("2026-03-14");
-    check_day(d14.value(), 1, 1250, 0, 1250, 0, 0, "dÃ­a 14");
+    check_day(d14.value(), 1, 1250, 0, 1250, 0, 0, "día 14");
 
-    // DÃ­a 16: la venta de 23:59:59 cuenta completa con su pago aunque este se registre el 17
+    // Día 16: la venta de 23:59:59 cuenta completa con su pago aunque este se registre el 17
     auto d16 = e.day("2026-03-16");
-    check_day(d16.value(), 2, 799 + 1250, 799, 0, 1250, 0, "dÃ­a 16 (pago a medianoche atribuido a su venta)");
-    // DÃ­a 17: sin ventas, y el pago de la medianoche no genera discrepancia
+    check_day(d16.value(), 2, 799 + 1250, 799, 0, 1250, 0, "día 16 (pago a medianoche atribuido a su venta)");
+    // Día 17: sin ventas, y el pago de la medianoche no genera discrepancia
     auto d17 = e.day("2026-03-17");
-    check_day(d17.value(), 0, 0, 0, 0, 0, 0, "dÃ­a 17 (sin ventas, sin discrepancia)");
+    check_day(d17.value(), 0, 0, 0, 0, 0, 0, "día 17 (sin ventas, sin discrepancia)");
 
-    // Cambio de mes y de aÃ±o
+    // Cambio de mes y de año
     e.sell({e.p_1250}, PaymentMethod::Efectivo, "2026-12-31 23:59:59", "2026-12-31 23:59:59");
     e.sell({e.p_799}, PaymentMethod::Efectivo, "2027-01-01 00:00:00", "2027-01-01 00:00:00");
     check_day(e.day("2026-12-31").value(), 1, 1250, 1250, 0, 0, 0, "31 de diciembre");
@@ -207,15 +207,15 @@ void test_days_boundaries_and_cross_midnight(Env& e) {
 }
 
 void test_empty_day(Env& e) {
-    std::cout << "[TEST] B2: dÃ­a sin ventas en cero..." << std::endl;
+    std::cout << "[TEST] B2: día sin ventas en cero..." << std::endl;
     e.login("dueno_b2", kOwnerPwd);
     auto r = e.day("2026-04-01");
-    TEST_CHECK(r.is_success(), "DÃ­a sin ventas debe ser Ã©xito");
-    check_day(r.value(), 0, 0, 0, 0, 0, 0, "dÃ­a vacÃ­o");
+    TEST_CHECK(r.is_success(), "Día sin ventas debe ser éxito");
+    check_day(r.value(), 0, 0, 0, 0, 0, 0, "día vacío");
 }
 
 void test_invalid_dates(Env& e) {
-    std::cout << "[TEST] B2: fechas invÃ¡lidas..." << std::endl;
+    std::cout << "[TEST] B2: fechas inválidas..." << std::endl;
     e.login("dueno_b2", kOwnerPwd);
     const char* bad[] = {"2026-02-30", "2026-13-01", "2026-00-10", "2026-04-31", "2026-02-29", "2100-02-29",
                          "hola", "", "2026-1-5", "2026-01-01 ", "2026/01/01", "26-01-01", "2026-01-0a",
@@ -224,30 +224,30 @@ void test_invalid_dates(Env& e) {
         auto r = e.day(b);
         TEST_CHECK(!r.is_success() && r.error_code() == ErrorCode::InvalidInput, std::string("Debe ser InvalidInput: '") + b + "'");
     }
-    TEST_CHECK(e.day("2028-02-29").is_success(), "29 de febrero de aÃ±o bisiesto es vÃ¡lido");
-    TEST_CHECK(e.day("2000-02-29").is_success(), "29 de febrero de 2000 (bisiesto por 400) es vÃ¡lido");
-    TEST_CHECK(e.day("1970-01-01").is_success(), "1970-01-01 es vÃ¡lido");
+    TEST_CHECK(e.day("2028-02-29").is_success(), "29 de febrero de año bisiesto es válido");
+    TEST_CHECK(e.day("2000-02-29").is_success(), "29 de febrero de 2000 (bisiesto por 400) es válido");
+    TEST_CHECK(e.day("1970-01-01").is_success(), "1970-01-01 es válido");
 }
 
 void test_permissions(Env& e) {
     std::cout << "[TEST] B2: permisos reports.view dentro del servicio..." << std::endl;
     e.account->logout();
     auto none = e.day("2026-03-15");
-    TEST_CHECK(!none.is_success() && none.error_code() == ErrorCode::Forbidden, "Sin sesiÃ³n = Forbidden");
+    TEST_CHECK(!none.is_success() && none.error_code() == ErrorCode::Forbidden, "Sin sesión = Forbidden");
 
     e.login("cajero_b2", kCashierPwd);
     TEST_CHECK(!e.account->has_permission("reports.view"), "El cajero no tiene reports.view");
     auto c = e.day("2026-03-15");
     TEST_CHECK(!c.is_success() && c.error_code() == ErrorCode::Forbidden, "Cajero = Forbidden");
     auto c2 = e.day("hola");
-    TEST_CHECK(!c2.is_success() && c2.error_code() == ErrorCode::Forbidden, "Cajero con fecha invÃ¡lida = Forbidden, no InvalidInput");
+    TEST_CHECK(!c2.is_success() && c2.error_code() == ErrorCode::Forbidden, "Cajero con fecha inválida = Forbidden, no InvalidInput");
 
     e.login("dueno_b2", kOwnerPwd);
-    TEST_CHECK(e.day("2026-03-15").is_success(), "DueÃ±o sÃ­ puede");
+    TEST_CHECK(e.day("2026-03-15").is_success(), "Dueño sí puede");
 }
 
 void test_overflow(Env& e) {
-    std::cout << "[TEST] B2: desbordamiento y lÃ­mites de int64..." << std::endl;
+    std::cout << "[TEST] B2: desbordamiento y límites de int64..." << std::endl;
     e.login("dueno_b2", kOwnerPwd);
     const std::int64_t half_plus = INT64_MAX / 2 + 1;  // 2 x half_plus desborda
 
@@ -258,19 +258,19 @@ void test_overflow(Env& e) {
     TEST_CHECK(!a.is_success() && a.error_code() == ErrorCode::InvalidInput, "Ventas que desbordan = error");
     TEST_CHECK(a.error_message().find("Desbordamiento") != std::string::npos, "El mensaje indica desbordamiento");
 
-    // Pagos de un mismo mÃ©todo desbordan
+    // Pagos de un mismo método desbordan
     e.insert_raw("ovf-b1", 1, "TARJETA", half_plus, "2026-05-11 10:00:00");
     e.insert_raw("ovf-b2", 1, "TARJETA", half_plus, "2026-05-11 11:00:00");
     auto b = e.day("2026-05-11");
-    TEST_CHECK(!b.is_success() && b.error_code() == ErrorCode::InvalidInput, "Pagos del mismo mÃ©todo que desbordan = error");
+    TEST_CHECK(!b.is_success() && b.error_code() == ErrorCode::InvalidInput, "Pagos del mismo método que desbordan = error");
 
-    // Cada mÃ©todo cabe, pero la suma de pagos desborda
+    // Cada método cabe, pero la suma de pagos desborda
     e.insert_raw("ovf-c1", 1, "EFECTIVO", half_plus, "2026-05-12 10:00:00");
     e.insert_raw("ovf-c2", 1, "TARJETA", half_plus, "2026-05-12 11:00:00");
     auto c = e.day("2026-05-12");
     TEST_CHECK(!c.is_success() && c.error_code() == ErrorCode::InvalidInput, "Suma total de pagos que desborda = error");
 
-    // Exactamente INT64_MAX es vÃ¡lido y exacto
+    // Exactamente INT64_MAX es válido y exacto
     e.insert_raw("ovf-d1", INT64_MAX, "TRANSFERENCIA", INT64_MAX, "2026-05-13 10:00:00");
     auto d = e.day("2026-05-13");
     TEST_CHECK(d.is_success(), "INT64_MAX exacto no desborda: " + d.error_message());
@@ -278,7 +278,7 @@ void test_overflow(Env& e) {
 }
 
 void test_mismatch_and_orphan(Env& e) {
-    std::cout << "[TEST] B2: discrepancia pagos/total y pago huÃ©rfano..." << std::endl;
+    std::cout << "[TEST] B2: discrepancia pagos/total y pago huérfano..." << std::endl;
     e.login("dueno_b2", kOwnerPwd);
 
     // Pagos de menos
@@ -288,24 +288,24 @@ void test_mismatch_and_orphan(Env& e) {
     TEST_CHECK(r1.is_success(), "Con discrepancia el reporte se devuelve igual");
     check_day(r1.value(), 1, 1250, 1000, 0, 0, 250, "pagos de menos");
 
-    // Pagos de mÃ¡s
+    // Pagos de más
     std::string f2 = e.sell({e.p_1250}, PaymentMethod::Tarjeta, "2026-06-02 09:00:00", "2026-06-02 09:00:00");
     e.exec("UPDATE payment_records SET amount_cents = 1500 WHERE sale_id = (SELECT id FROM sales WHERE folio = '" + f2 + "');");
-    check_day(e.day("2026-06-02").value(), 1, 1250, 0, 1500, 0, -250, "pagos de mÃ¡s");
+    check_day(e.day("2026-06-02").value(), 1, 1250, 0, 1500, 0, -250, "pagos de más");
 
     // Venta sin pago registrado
     std::string f3 = e.sell({e.p_799}, PaymentMethod::Efectivo, "2026-06-04 09:00:00", "2026-06-04 09:00:00");
     e.exec("DELETE FROM payment_records WHERE sale_id = (SELECT id FROM sales WHERE folio = '" + f3 + "');");
     check_day(e.day("2026-06-04").value(), 1, 799, 0, 0, 0, 799, "venta sin pago");
 
-    // Pago huÃ©rfano (sin venta): no pertenece a ningÃºn dÃ­a y no se suma
+    // Pago huérfano (sin venta): no pertenece a ningún día y no se suma
     e.exec("PRAGMA foreign_keys = OFF;");
     e.exec("INSERT INTO payment_records (id, sale_id, payment_method, amount_cents, created_at) "
            "VALUES ('pay-huerfano', 'venta-inexistente', 'EFECTIVO', 999, '2026-06-03 10:00:00');");
     e.exec("PRAGMA foreign_keys = ON;");
     auto o = e.day("2026-06-03");
-    TEST_CHECK(o.is_success(), "DÃ­a con solo un pago huÃ©rfano");
-    check_day(o.value(), 0, 0, 0, 0, 0, 0, "pago huÃ©rfano ignorado");
+    TEST_CHECK(o.is_success(), "Día con solo un pago huérfano");
+    check_day(o.value(), 0, 0, 0, 0, 0, 0, "pago huérfano ignorado");
 }
 
 } // namespace

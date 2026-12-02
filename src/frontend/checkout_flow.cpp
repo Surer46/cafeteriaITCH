@@ -1,5 +1,6 @@
 #include "src/frontend/checkout_flow.hpp"
 #include "src/frontend/checkout_dialog.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include <chrono>
 
@@ -18,7 +19,7 @@ CheckoutOutcome run_checkout(
     auto cart_res = services.cart_service->get_cart();
     if (!cart_res.is_success()) return CheckoutOutcome::Cancelled;
     if (cart_res.value().items.empty()) {
-        wxMessageBox(wxT("No hay artículos en el carrito para cobrar."), wxT("Carrito Vacío"), wxOK | wxICON_WARNING, parent);
+        ConfirmActionDialog::show_notice(parent, wxT("Carrito Vacío"), wxT("No hay artículos en el carrito para cobrar."), true);
         return CheckoutOutcome::Cancelled;
     }
 
@@ -26,12 +27,12 @@ CheckoutOutcome run_checkout(
     if (services.shift_service) {
         auto shift_res = services.shift_service->get_current_shift();
         if (!shift_res.is_success()) {
-            wxMessageBox(
+            ConfirmActionDialog::show_notice(
+                parent,
+                wxT("Turno Cerrado"),
                 wxT("No hay un turno de caja abierto para registrar ventas.\n"
                     "Debe abrir un turno primero desde 'Caja y Reportes > Caja y turnos'."),
-                wxT("Turno Cerrado"),
-                wxOK | wxICON_WARNING,
-                parent
+                true
             );
             return CheckoutOutcome::NoShift;
         }
@@ -65,19 +66,19 @@ CheckoutOutcome run_checkout(
         if (!sale_res.is_success()) {
             if (sale_res.error_code() == contracts::ErrorCode::Conflict) {
                 idempotency_key.clear();
-                wxMessageBox(
-                    wxString::FromUTF8(sale_res.error_message().c_str()),
+                ConfirmActionDialog::show_notice(
+                    parent,
                     wxT("Promociones Actualizadas"),
-                    wxOK | wxICON_WARNING,
-                    parent
+                    wxString::FromUTF8(sale_res.error_message().c_str()),
+                    true
                 );
                 return CheckoutOutcome::Conflict;
             }
-            wxMessageBox(
-                wxString::Format(wxT("Error al confirmar venta: %s"), wxString::FromUTF8(sale_res.error_message().c_str())),
+            ConfirmActionDialog::show_notice(
+                parent,
                 wxT("Fallo al Cobrar"),
-                wxOK | wxICON_ERROR,
-                parent
+                wxString::Format(wxT("Error al confirmar venta: %s"), wxString::FromUTF8(sale_res.error_message().c_str())),
+                true
             );
             return CheckoutOutcome::Failed;
         }
@@ -120,11 +121,11 @@ CheckoutOutcome run_checkout(
             if (!drawer_warning.empty()) {
                 msg += wxT("\n\n") + wxString::FromUTF8(drawer_warning.c_str());
             }
-            wxMessageBox(
-                msg,
+            ConfirmActionDialog::show_notice(
+                parent,
                 wxT("Venta Registrada"),
-                wxOK | wxICON_INFORMATION,
-                parent
+                msg,
+                false
             );
         }
     }
@@ -135,25 +136,26 @@ bool run_cancel_order(wxWindow* parent, const services::ServiceRegistry& service
     if (!services.cart_service) return false;
     auto cart_res = services.cart_service->get_cart();
     if (cart_res.is_success() && cart_res.value().items.empty()) {
-        wxMessageBox(wxT("El carrito ya está vacío."), wxT("Aviso"), wxOK | wxICON_INFORMATION, parent);
+        ConfirmActionDialog::show_notice(parent, wxT("Aviso"), wxT("El carrito ya está vacío."), false);
         return false;
     }
 
-    int ans = wxMessageBox(
-        wxT("¿Deseas cancelar y vaciar la orden actual sin cobrar?"),
+    const bool confirmed = ConfirmActionDialog::ask_yes_no(
+        parent,
         wxT("Confirmar Cancelación de Pedido"),
-        wxYES_NO | wxICON_QUESTION,
-        parent
+        wxT("¿Deseas cancelar y vaciar la orden actual sin cobrar?"),
+        false,
+        true
     );
-    if (ans != wxYES) return false;
+    if (!confirmed) return false;
 
     auto res = services.cart_service->clear_cart();
     if (!res.is_success()) {
-        wxMessageBox(
-            wxString::Format(wxT("Error al cancelar orden: %s"), wxString::FromUTF8(res.error_message().c_str())),
+        ConfirmActionDialog::show_notice(
+            parent,
             wxT("Error"),
-            wxOK | wxICON_ERROR,
-            parent
+            wxString::Format(wxT("Error al cancelar orden: %s"), wxString::FromUTF8(res.error_message().c_str())),
+            true
         );
         return false;
     }

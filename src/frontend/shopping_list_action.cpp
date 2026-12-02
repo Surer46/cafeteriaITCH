@@ -1,4 +1,5 @@
 #include "src/frontend/shopping_list_action.hpp"
+#include "src/frontend/confirm_action_dialog.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ticket_print_dialog.hpp"
 #include <algorithm>
@@ -25,13 +26,13 @@ void print_shopping_list(
     if (!inventory_service) return;
     auto res = inventory_service->get_shopping_list();
     if (!res.is_success()) {
-        wxMessageBox(wxString::FromUTF8(res.error_message().c_str()), wxString::FromUTF8("Lista de compras"),
-                     wxOK | wxICON_WARNING, parent);
+        ConfirmActionDialog::show_notice(parent, wxString::FromUTF8("Lista de compras"),
+                                         wxString::FromUTF8(res.error_message().c_str()), true);
         return;
     }
     if (res.value().items.empty()) {
-        wxMessageBox(wxString::FromUTF8("No hay ingredientes en poco ni agotados"),
-                     wxString::FromUTF8("Lista de compras"), wxOK | wxICON_INFORMATION, parent);
+        ConfirmActionDialog::show_notice(parent, wxString::FromUTF8("Lista de compras"),
+                                         wxString::FromUTF8("No hay ingredientes en poco ni agotados"), false);
         return;
     }
     contracts::PrinterStationConfig cfg;
