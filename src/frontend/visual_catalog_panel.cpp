@@ -418,6 +418,7 @@ void VisualCatalogPanel::compute_metrics() {
     GetTextExtent(wxT("Ag"), &w, &name_h, nullptr, nullptr, &name_font);
     GetTextExtent(wxT("$0.00"), &w, &price_h, nullptr, nullptr, &price_font);
     GetTextExtent(wxT("Ag"), &w, &status_h, nullptr, nullptr, &status_font);
+    GetTextExtent(wxT("+ imp."), &tax_label_w_, &w, nullptr, nullptr, &status_font);
     GetTextExtent(wxT("Agregar"), &add_text_w, &add_text_h, nullptr, nullptr, &btn_font);
     if (touch) {
         add_w_ = std::max(add_text_w + FromDIP(16), FromDIP(64));
@@ -450,6 +451,9 @@ void VisualCatalogPanel::ensure_slots(std::size_t count) {
         s.price->SetForegroundColour(Theme::ColorBrand);
         s.status = new wxStaticText(s.panel, wxID_ANY, wxEmptyString);
         s.status->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+        s.tax = new wxStaticText(s.panel, wxID_ANY, wxT("+ imp."));
+        s.tax->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
+        s.tax->SetForegroundColour(Theme::ColorTextMuted);
         s.add = new wxButton(s.panel, wxID_ANY, wxT("Agregar"), wxDefaultPosition, wxDefaultSize,
                              touch ? wxBU_EXACTFIT : 0);
         if (touch) {
@@ -468,7 +472,10 @@ void VisualCatalogPanel::ensure_slots(std::size_t count) {
         text_col->AddSpacer(FromDIP(4));
         auto* price_row = new wxBoxSizer(wxHORIZONTAL);
         price_row->Add(s.price, 0, wxALIGN_CENTER_VERTICAL);
+        s.tax_gap = price_row->AddSpacer(FromDIP(8));
+        price_row->Add(s.tax, 0, wxALIGN_CENTER_VERTICAL);
         price_row->AddSpacer(FromDIP(8));
+        s.price_row = price_row;
         price_row->Add(s.status, 0, wxALIGN_CENTER_VERTICAL);
         text_col->Add(price_row, 0, wxEXPAND);
 
@@ -495,6 +502,7 @@ void VisualCatalogPanel::ensure_slots(std::size_t count) {
         s.name->Bind(wxEVT_LEFT_UP, tap);
         s.price->Bind(wxEVT_LEFT_UP, tap);
         s.status->Bind(wxEVT_LEFT_UP, tap);
+        s.tax->Bind(wxEVT_LEFT_UP, tap);
         s.panel->Hide();
         slots_.push_back(s);
     }
@@ -532,7 +540,9 @@ void VisualCatalogPanel::layout_cards() {
     const int gap = FromDIP(12);
     // Ancho mínimo de tarjeta: relleno de 16 a cada lado + imagen + dos separaciones + botón Agregar + al menos
     // 100 (Estándar) o 120 (Táctil) lógicos para el texto, de modo que el nombre en dos líneas no se trunque.
-    const int min_w = 2 * FromDIP(16) + thumb_px_ + 2 * gap + add_w_ + FromDIP(touch ? 120 : 100);
+    // B26: con productos "+ imp." la fila del precio lleva además la etiqueta y su separación.
+    const int tax_extra = plus_tax_seen_ ? tax_label_w_ + FromDIP(8) : 0;
+    const int min_w = 2 * FromDIP(16) + thumb_px_ + 2 * gap + add_w_ + FromDIP(touch ? 120 : 100) + tax_extra;
     // Columnas y filas con el tamaño medido del área (no hay constantes por resolución).
     cols_ = std::max(1, (W + gap) / (min_w + gap));
     rows_ = std::max(1, (H + gap) / (card_min_h_ + gap));
@@ -604,6 +614,11 @@ void VisualCatalogPanel::reload_page() {
     }
     fill_cards();
     update_nav();
+    // B26: la primera página con productos "+ imp." ensancha la tarjeta mínima; se redistribuye una sola vez.
+    if (!plus_tax_seen_ && std::any_of(products_.begin(), products_.end(), [](const contracts::ProductDto& p) { return p.price_plus_tax; })) {
+        plus_tax_seen_ = true;
+        layout_cards();
+    }
 }
 
 void VisualCatalogPanel::update_nav() {
@@ -654,6 +669,9 @@ void VisualCatalogPanel::fill_slot(std::size_t i) {
         s.status->SetLabel(wxEmptyString);
     }
     s.status->Show(!s.status->GetLabel().empty());
+    // B26: la etiqueta la decide el servicio (p.price_plus_tax); la pantalla no calcula impuestos.
+    s.tax_gap->Show(p.price_plus_tax);
+    s.price_row->Show(s.tax, p.price_plus_tax);
     s.name->SetForegroundColour(out ? Theme::ColorTextMuted : Theme::ColorText);
     s.price->SetForegroundColour(out ? Theme::ColorTextMuted : Theme::ColorBrand);
     s.panel->set_card_background(out ? Theme::ColorSurfaceSubtle : Theme::ColorSurface);

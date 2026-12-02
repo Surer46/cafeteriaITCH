@@ -180,6 +180,12 @@ void PosPanel::setup_ui() {
     );
     choice_products_->SetFont(Theme::get_font_body());
     choice_products_->SetMinSize(FromDIP(wxSize(120, qty_btn_sz)));
+    // El texto del producto elegido también queda como nombre de la ventana nativa: lo leen los lectores de pantalla
+    // y la prueba GUI de B26 (el desplegable propio no expone su texto de otra forma).
+    choice_products_->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& event) {
+        choice_products_->SetLabel(choice_products_->GetString(event.GetSelection()));
+        event.Skip();
+    });
 
     auto* lbl_qty = new wxStaticText(search_card, wxID_ANY, wxT("Cant:"));
     lbl_qty->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
@@ -814,13 +820,16 @@ void PosPanel::load_catalog_products(const std::string& query) {
             wxT("[%s] %s — %s"),
             wxString::FromUTF8(prod.sku.c_str()),
             wxString::FromUTF8(prod.name.c_str()),
-            wxString::FromUTF8(prod.price.to_string().c_str())
+            wxString::FromUTF8(ui::price_text(prod).c_str())
         );
         choice_products_->Append(item_label);
     }
 
     if (!loaded_products_.empty()) {
         choice_products_->SetSelection(0);
+        choice_products_->SetLabel(choice_products_->GetString(0));
+    } else {
+        choice_products_->SetLabel(wxEmptyString);
     }
 }
 

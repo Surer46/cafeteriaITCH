@@ -2,6 +2,7 @@
 #define APP_SERVICES_SALE_TAXES_HPP
 
 #include <cstdint>
+#include <map>
 #include <string>
 #include <vector>
 #include "app/contracts/shift_service.hpp"
@@ -36,6 +37,10 @@ struct TaxSnapshot {
 // Devuelve "" si salió bien (con o sin impuesto) o el mensaje de error.
 std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string& product_id, std::int64_t amount, TaxSnapshot& out,
                                  contracts::PriceTaxMode mode = contracts::PriceTaxMode::Included);
+// B26: tasa efectiva (puntos base) de cada producto de `ids`, con la misma regla de snapshot_product_tax (impuesto del
+// producto o, si no tiene, el de su categoría). Los productos sin impuesto no aparecen en el mapa.
+std::string product_tax_rates(storage::SqliteDatabase& db, const std::vector<std::string>& ids,
+                              std::map<std::string, std::int64_t>& out);
 // Impuesto y claves configurados para el cargo por tarjeta.
 std::string snapshot_surcharge_tax(storage::SqliteDatabase& db, std::int64_t amount, TaxSnapshot& out);
 

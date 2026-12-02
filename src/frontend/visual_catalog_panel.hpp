@@ -36,6 +36,9 @@ private:
         wxStaticText* name{nullptr};
         wxStaticText* price{nullptr};
         wxStaticText* status{nullptr};
+        wxStaticText* tax{nullptr};            // B26: "+ imp." junto al precio (modo agregado)
+        wxSizerItem* tax_gap{nullptr};         // B26: separación previa a la etiqueta; se oculta con ella
+        wxBoxSizer* price_row{nullptr};
         wxButton* add{nullptr};
         std::string shown_product_id;   // producto cuya miniatura se pintó (o se está esperando)
     };
@@ -101,6 +104,10 @@ private:
     int add_w_{0};
     int add_h_{0};
     int text_w_{100};
+    // B26: ancho de la etiqueta "+ imp." y si alguna página mostró productos con ella. Solo entonces el ancho mínimo
+    // de la tarjeta la incluye, de modo que con el impuesto incluido (por omisión) la cuadrícula no cambia.
+    int tax_label_w_{0};
+    bool plus_tax_seen_{false};
 
     // Controles
     wxTextCtrl* txt_search_{nullptr};

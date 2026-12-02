@@ -8,6 +8,7 @@
 #include <wx/wx.h>
 #include <wx/listctrl.h>
 #include <wx/odcombo.h>
+#include "app/contracts/dto.hpp"
 
 // Utilidades de interfaz compartidas por los paneles: reparto de anchos de columnas en listas
 // y campos de texto con el texto centrado verticalmente. Solo dependen de wxWidgets.
@@ -107,6 +108,12 @@ void style_tile_button(
 
 // Aplica estilo gris claramente inactivo a un botón rectangular deshabilitado (perfil Estándar o Táctil).
 void style_disabled_button(wxButton* btn, int min_h_log);
+
+// B26: precio de un producto como lo ve el cajero: "$50.00" o, en el modo de precios con impuesto agregado y si el
+// producto paga impuesto (decisión del servicio: price_plus_tax), "$50.00 + imp.".
+inline std::string price_text(const contracts::ProductDto& p) {
+    return p.price.to_string() + (p.price_plus_tax ? " + imp." : "");
+}
 
 } // namespace app::frontend::ui
 

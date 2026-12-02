@@ -8,6 +8,7 @@
 #include "app/domain/stock_valuation.hpp"
 #include "app/services/stock_ledger.hpp"
 #include "app/services/catalog_writes.hpp"
+#include "app/services/sale_taxes.hpp"
 #include <limits>
 #include <chrono>
 #include <iomanip>
@@ -196,6 +197,33 @@ void fill_stock_bulk(storage::SqliteDatabase& db, std::vector<contracts::Product
     }
 }
 
+// B26: tasa efectiva y etiqueta "+ imp." de cada producto. La regla es la de la venta (product_tax_rates comparte el
+// JOIN con snapshot_product_tax). Un fallo de lectura deja el campo en su valor neutro: la etiqueta no debe bloquear.
+void fill_tax_label_bulk(storage::SqliteDatabase& db, std::vector<contracts::ProductDto>& products) {
+    for (auto& p : products) {
+        p.tax_rate_bp = 0;
+        p.price_plus_tax = false;
+    }
+    if (products.empty()) return;
+    std::vector<std::string> ids;
+    for (const auto& p : products) ids.push_back(p.id);
+    std::map<std::string, std::int64_t> rates;
+    if (!product_tax_rates(db, ids, rates).empty()) return;
+    const bool added = read_price_tax_mode(db) == contracts::PriceTaxMode::Added;
+    for (auto& p : products) {
+        const auto it = rates.find(p.id);
+        if (it == rates.end()) continue;
+        p.tax_rate_bp = it->second;
+        p.price_plus_tax = added && it->second > 0;
+    }
+}
+
+void fill_tax_label(storage::SqliteDatabase& db, contracts::ProductDto& dto) {
+    std::vector<contracts::ProductDto> one{dto};
+    fill_tax_label_bulk(db, one);
+    dto = one.front();
+}
+
 void fill_stock_info(storage::SqliteDatabase& db, contracts::ProductDto& dto) {
     std::vector<contracts::ProductDto> one{dto};
     fill_stock_bulk(db, one);
@@ -314,6 +342,7 @@ contracts::Result<std::vector<contracts::ProductDto>> SqliteCatalogService::sear
     }
     // Existencias de toda la página con un número fijo de consultas (sin una consulta por producto).
     fill_stock_bulk(db_, products);
+    fill_tax_label_bulk(db_, products);
 
     return contracts::Result<std::vector<contracts::ProductDto>>::ok(products);
 }
@@ -355,6 +384,7 @@ contracts::Result<contracts::ProductDto> SqliteCatalogService::get_product_by_id
     dto.has_image = stmt.get_int64(8) != 0;
     dto.is_combo = stmt.get_int64(9) != 0;
     fill_stock_info(db_, dto);
+    fill_tax_label(db_, dto);
 
     return contracts::Result<contracts::ProductDto>::ok(dto);
 }
@@ -397,6 +427,7 @@ contracts::Result<contracts::ProductDto> SqliteCatalogService::get_product_by_sk
     dto.has_image = stmt.get_int64(8) != 0;
     dto.is_combo = stmt.get_int64(9) != 0;
     fill_stock_info(db_, dto);
+    fill_tax_label(db_, dto);
 
     return contracts::Result<contracts::ProductDto>::ok(dto);
 }
@@ -466,6 +497,7 @@ contracts::Result<contracts::ProductDto> SqliteCatalogService::create_product(co
     // B17: estado y último movimiento reales (un directo enlazado a un ingrediente que ya tiene existencias y
     // movimientos los trae). Sin control (track_stock falso o preparado sin receta) quedan vacíos como siempre.
     if (tracked) fill_stock_info(db_, dto);
+    fill_tax_label(db_, dto);
 
     return contracts::Result<contracts::ProductDto>::ok(dto);
 }

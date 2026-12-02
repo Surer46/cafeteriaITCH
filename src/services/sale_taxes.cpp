@@ -22,6 +22,12 @@ std::string each_row(storage::SqliteDatabase& db, const char* sql, const std::ve
     }
 }
 
+// Regla única del impuesto de un producto: el suyo o, si no tiene, el de su categoría.
+constexpr const char* kProductTaxFrom =
+    "FROM products p "
+    "LEFT JOIN category_tax_defaults c ON c.category = p.category "
+    "LEFT JOIN taxes t ON t.id = COALESCE(p.tax_id, c.tax_id)";
+
 void apply_rate(TaxSnapshot& out, const std::string& name, std::int64_t rate_bp, std::int64_t amount, contracts::PriceTaxMode mode) {
     out.has_tax = true;
     out.name = name;
@@ -77,14 +83,29 @@ std::string snapshot_product_tax(storage::SqliteDatabase& db, const std::string&
                                  contracts::PriceTaxMode mode) {
     out = TaxSnapshot{};
     return each_row(db,
-        "SELECT p.tax_product_key, p.tax_unit_key, t.name, t.rate_bp FROM products p "
-        "LEFT JOIN category_tax_defaults c ON c.category = p.category "
-        "LEFT JOIN taxes t ON t.id = COALESCE(p.tax_id, c.tax_id) WHERE p.id = ?;",
+        (std::string("SELECT p.tax_product_key, p.tax_unit_key, t.name, t.rate_bp ") + kProductTaxFrom + " WHERE p.id = ?;").c_str(),
         {product_id}, [&](storage::SqliteStatement& st) {
             out.product_key = st.get_text(0);
             out.unit_key = st.get_text(1);
             if (!st.is_null(2)) apply_rate(out, st.get_text(2), st.get_int64(3), amount, mode);
         });
+}
+
+std::string product_tax_rates(storage::SqliteDatabase& db, const std::vector<std::string>& ids,
+                              std::map<std::string, std::int64_t>& out) {
+    constexpr std::size_t kChunk = 900;   // por debajo del límite de 999 variables de SQLite: 500 productos son una sola consulta
+    for (std::size_t i = 0; i < ids.size(); i += kChunk) {
+        const std::size_t n = std::min(kChunk, ids.size() - i);
+        std::string marks;
+        for (std::size_t k = 0; k < n; ++k) marks += (k ? ",?" : "?");
+        const std::vector<std::string> chunk(ids.begin() + static_cast<std::ptrdiff_t>(i),
+                                             ids.begin() + static_cast<std::ptrdiff_t>(i + n));
+        const std::string err = each_row(db,
+            (std::string("SELECT p.id, t.rate_bp ") + kProductTaxFrom + " WHERE t.id IS NOT NULL AND p.id IN (" + marks + ");").c_str(),
+            chunk, [&](storage::SqliteStatement& st) { out[st.get_text(0)] = st.get_int64(1); });
+        if (!err.empty()) return err;
+    }
+    return "";
 }
 
 std::string snapshot_surcharge_tax(storage::SqliteDatabase& db, std::int64_t amount, TaxSnapshot& out) {

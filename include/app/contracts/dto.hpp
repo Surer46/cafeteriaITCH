@@ -99,6 +99,13 @@ struct ProductDto {
     // ingrediente (directo) o el más reciente entre los ingredientes de su receta o las partes de su combo
     // (compras, ventas, mermas y ajustes). Vacío si todavía no hay ningún movimiento o si stock_tracked es falso.
     std::string last_movement_at;
+    // B26: tasa de impuesto efectiva del producto en puntos base (100 = 1 %): la del propio producto o, si no tiene,
+    // la de su categoría, con la misma regla de la venta (también para combos). 0 si no paga impuesto.
+    std::int64_t tax_rate_bp{0};
+    // B26: true si los precios se capturan SIN impuesto (modo agregado de B25) y este producto paga impuesto
+    // (tax_rate_bp > 0): el precio mostrado es neto y la pantalla le pone la etiqueta "+ imp.". Siempre false con el
+    // impuesto incluido (por omisión). La pantalla no calcula ni consulta impuestos: solo lee este campo.
+    bool price_plus_tax{false};
 };
 
 struct CreateProductDto {

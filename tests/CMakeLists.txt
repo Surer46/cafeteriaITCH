@@ -163,6 +163,14 @@ add_test(NAME AddedTaxMigrationTest COMMAND test_b25 migration)
 add_test(NAME AddedTaxGoldenTest COMMAND test_b25 ticket)
 set_tests_properties(AddedTaxDomainTest PriceModeTest AddedTaxSaleTest AddedTaxFlowsTest AddedTaxMigrationTest AddedTaxGoldenTest PROPERTIES TIMEOUT 300)
 
+# Test B26: etiqueta + imp. por producto
+add_executable(test_b26 test_b26.cpp)
+target_link_libraries(test_b26 PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
+target_compile_definitions(test_b26 PRIVATE SOURCE_MIGRATIONS_DIR="${CMAKE_SOURCE_DIR}/migrations")
+add_test(NAME TaxLabelFieldsTest COMMAND test_b26 fields)
+add_test(NAME TaxLabelImportTest COMMAND test_b26 import)
+set_tests_properties(TaxLabelFieldsTest TaxLabelImportTest PROPERTIES TIMEOUT 300)
+
 # Test T20: configuración del cajón de dinero, permiso cash.open_drawer y validación/bitácora en servicio
 add_executable(test_t20_drawer_service test_t20_drawer_service.cpp)
 target_link_libraries(test_t20_drawer_service PRIVATE app_services app_storage app_contracts app_domain app_crypto sqlite3)
