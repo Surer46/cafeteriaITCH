@@ -152,22 +152,15 @@ otas-pc.md`. `ctest` vuelve a estar disponible, pero **no correr `UpdateTest` ha
 
 ## Pendientes conocidos (no asignados)
 
-- B25 (2026-12-01): asignados en la ronda B26 + T24 (lanzada 22:06). B26 (CafeCH2) quedó aceptado e integrado en main (auditoría `Auditorias/auditoria-2026-12-01-B26.md`): «+ imp.» por producto en Venta, Catálogo visual y Productos con `ProductDto::tax_rate_bp` y `price_plus_tax`, misma regla que `snapshot_product_tax`. T24 quedó aceptado e integrado en main (auditoría `Auditorias/auditoria-2026-12-01-T24.md`): 51 `wxMessageBox` de 12 archivos pasan a `ConfirmActionDialog` (quedan 2 justificados en el arranque de `main_app.cpp`), sin mojibake en `tests/test_reports.cpp` y sin la falla intermitente de `test_b22`. Siguen pendientes los `wxMessageBox` de `pos_panel` (13) y `visual_catalog_panel` (5), que quedaron fuera de T24 porque esos archivos eran de B26; van a un bloque futuro.
+- **Ronda B27 + T25 cerrada (2026-12-02), sin subir.** T25 (Gemini 4 Neon) aceptado, commit `391d708`: 26 avisos nativos más pasan a `ConfirmActionDialog` (Venta, Catálogo visual, impresora ausente y 7 `wxMessageDialog`); en `src/frontend` solo quedan los 2 del arranque de `main_app.cpp`. B27 (CafeCH2) aceptado e integrado con `42d8196`: Roles y permisos con al menos 4 filas de permisos completas en Táctil, `FromDIP`, filas de roles táctiles, y `tests/login_lib.py` con esperas por condición en i1 y f2. Verificación `b27-main` 11/11 en verde. Auditorías `Auditorias/auditoria-2026-12-02-T25.md` y `-B27.md`. Quedan: `time.sleep` fijos fuera del inicio de sesión en `test_f2_audit_log.py` y pruebas solo a 125 %.
 - **Pruebas GUI no válidas con escalado distinto de 100 %** (hallado en F0, 2026-11-12): el proceso de prueba no declara conciencia de DPI y los umbrales son píxeles fijos. A 125 % fallan `test_fe08_fe09_visual_integration`, `test_f1_roles_panel`, `test_f2_audit_log` y `test_f2b_subnav`; I1 e I2 pasan. Detalle en la auditoría de F0. Decisión del usuario: correr las pruebas a 100 % (a 1920x1080 y 100 % pasan las seis). Hacer las pruebas conscientes de DPI queda como bloque futuro, ligado al pendiente de I2 de DPI 125/150/200; comprobar el escalado antes de cada tanda de pruebas GUI.
-- Pruebas GUI intermitentes (2026-11-12): `test_i1_integration` y `test_f2_audit_log` fallaron una vez por tiempo de espera tras el inicio de sesión y pasaron al repetir. Investigar cómo envían el inicio de sesión (foco o tiempos fijos) antes de fiarse de una sola pasada. Al auditar, repetir a solas antes de culpar a un bloque.
 
-- Candidatos de backend para B3: build `build_hooks` con `-DCAFETERIA_TEST_HOOKS=ON` para el requerimiento 8 de I2; retención y limpieza de `backups/`; persistir `get_developer_server_config`; conciliación del corte de turno (I4, depende en parte de la sección 9).
-- F5: el área visible de permisos es baja (menos de 2 filas en Touch a 1200x720); candidato a bloque corto. Márgenes y altos de fila sin `FromDIP`.
-- F1b menores: encabezado «Descripción» recortado, filas de la lista de roles sin altura táctil, texto arriba en campos de 48 px en Touch.
+- Candidatos de backend: build `build_hooks` con `-DCAFETERIA_TEST_HOOKS=ON` para el requerimiento 8 de I2. (La retención de `backups/` y la persistencia de `get_developer_server_config` ya existen en `sqlite_backup_service.cpp`.)
 
 - Sección 9 de `docs/specs.md`: 10 decisiones de negocio abiertas (bloquean I3/I4).
 - Datos de la PC de caja e impresora (bloquean el empaquetado y el cierre de I2). Sin instalador todavía.
 - Requerimiento 8 de `test_i2_integration.py` solo corre con un build `-DCAFETERIA_TEST_HOOKS=ON` (no existe aún un `build_hooks`).
 - Página de impresión fija de 200 mm en rollo térmico: revisar con hardware.
-- Aviso de impresora ausente usa `wxOK|wxCANCEL` (botón «Aceptar», texto dice «Continuar»).
-- B1: retención/limpieza de `backups/` sin implementar; recuperación tras fallo a mitad de copia sin probar; el actor de `BACKUP_RESTORED` puede no existir en la base restaurada.
-- `get_developer_server_config` sigue en memoria.
-- Mojibake en `tests/test_reports.cpp` (hallado en T23, 2026-12-01): 18 «í» guardadas como `Ã` + `U+00AD` en comentarios y etiquetas (líneas 26, 172–214, 246, 250, 301, 307). Para un bloque corto futuro: reescribirlas como «í» en UTF-8 sin cambiar la lógica.
 
 ## Reanudar agentes
 
