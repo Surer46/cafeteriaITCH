@@ -319,8 +319,25 @@ def find_content_container(hwnd_main):
             w, hh = r[2] - r[0], r[3] - r[1]
             if w > 0 and hh > 0:
                 direct.append((h, cls, r, w * hh))
-    # El contenedor de contenido está en el cuadrante inferior-derecho (left > ml + 100, top > mt + 80)
-    candidates = [d for d in direct if d[2][0] > ml + 100 and d[2][1] > mt + 80]
+    # Geometría real, sin umbrales en píxeles (la barra lateral mide distinto según la escala):
+    # - barra lateral: hijo pegado al borde izquierdo y más alto que ancho;
+    # - barras superiores (cabecera y subnav): hijos más anchos que altos que llegan al borde
+    #   derecho y no son el de mayor área (ese es el contenido); cuenta su borde inferior más bajo;
+    # - contenido: hijos a la derecha de la barra lateral y debajo de la barra superior.
+    assert direct, "No hay hijos directos visibles en la ventana principal"
+    left_edge = min(d[2][0] for d in direct)
+    right_edge = max(d[2][2] for d in direct)
+    side_bars = [d for d in direct if d[2][0] == left_edge and (d[2][3] - d[2][1]) > (d[2][2] - d[2][0])]
+    assert side_bars, f"No se encontró la barra lateral entre hijos directos: {direct}"
+    side_right = max(d[2][2] for d in side_bars)
+    largest = max(direct, key=lambda d: d[3])
+    top_bars = [d for d in direct
+                if d is not largest and d[2][2] == right_edge
+                and (d[2][2] - d[2][0]) > (d[2][3] - d[2][1])
+                and d[2][0] <= side_right]
+    assert top_bars, f"No se encontró la barra superior entre hijos directos: {direct}"
+    top_bottom = max(d[2][3] for d in top_bars)
+    candidates = [d for d in direct if d[2][0] >= side_right and d[2][1] >= top_bottom]
     assert candidates, f"No se encontró content_container_ entre hijos directos: {direct}"
     best = max(candidates, key=lambda d: d[3])
     return best[0], best[2]

@@ -42,6 +42,10 @@ user32.BringWindowToTop.argtypes = [wintypes.HWND]
 user32.BringWindowToTop.restype = wintypes.BOOL
 user32.AllowSetForegroundWindow.argtypes = [wintypes.DWORD]
 user32.AllowSetForegroundWindow.restype = wintypes.BOOL
+user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.c_void_p]
+user32.GetWindowThreadProcessId.restype = wintypes.DWORD
+user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
+user32.AttachThreadInput.restype = wintypes.BOOL
 user32.GetAncestor.argtypes = [wintypes.HWND, wintypes.UINT]
 user32.GetAncestor.restype = wintypes.HWND
 
@@ -114,6 +118,20 @@ def bring_to_front(pid, hwnd, deadline_s=3.0):
         user32.AllowSetForegroundWindow(pid)
         user32.BringWindowToTop(top)
         user32.SetForegroundWindow(top)
+        if user32.GetForegroundWindow() == top:
+            return True
+        # Otra aplicación (p. ej. la terminal) tiene el primer plano: Windows solo permite
+        # cambiarlo a quien comparte la cola de entrada con él. Se une temporalmente.
+        cur = user32.GetForegroundWindow()
+        if cur:
+            fg_tid = user32.GetWindowThreadProcessId(cur, None)
+            my_tid = ctypes.windll.kernel32.GetCurrentThreadId()
+            if fg_tid and fg_tid != my_tid and user32.AttachThreadInput(my_tid, fg_tid, True):
+                try:
+                    user32.BringWindowToTop(top)
+                    user32.SetForegroundWindow(top)
+                finally:
+                    user32.AttachThreadInput(my_tid, fg_tid, False)
         return user32.GetForegroundWindow() == top
 
     wait_until(fg, deadline_s, f"primer plano de 0x{top:X} (pid={pid})", interval=0.06)

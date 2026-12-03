@@ -1508,6 +1508,19 @@ if __name__ == "__main__":
     sys_dpi, _ = ensure_supported_system_dpi()
     print(f"DPI sistema detectado: {format_dpi_info(sys_dpi)}")
     repo_root = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+    # Uso: test_i2_integration.py [directorio_de_build]  (o variable I2_BUILD_DIR).
+    # Con un directorio explícito (p. ej. build_hooks_release, compilado con
+    # CAFETERIA_TEST_HOOKS=ON) solo se prueba ese binario, y el requerimiento 8 se ejecuta.
+    explicit_dir = sys.argv[1] if len(sys.argv) > 1 else os.environ.get("I2_BUILD_DIR", "")
+    if explicit_dir:
+        explicit_dir = os.path.abspath(os.path.join(repo_root, explicit_dir))
+        explicit_exe = os.path.join(explicit_dir, "app_desktop.exe")
+        if not os.path.exists(explicit_exe):
+            print(f"[ERROR] No se encontró el binario en {explicit_exe}", flush=True)
+            sys.exit(1)
+        run_integration_test_i2(explicit_exe, explicit_dir)
+        sys.exit(0)
+
     release_exe = os.path.join(repo_root, "build_release", "app_desktop.exe")
     release_dir = os.path.join(repo_root, "build_release")
     debug_exe = os.path.join(repo_root, "build_debug", "app_desktop.exe")

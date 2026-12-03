@@ -74,11 +74,23 @@ def read_dialog_buttons(hwnd_dlg):
     return buttons
 
 
-def assert_missing_printer_buttons(hwnd_dlg):
-    statics = [
+def read_dialog_statics(hwnd_dlg):
+    return [
         txt for (h, cls, txt) in i2.get_child_controls(hwnd_dlg)
         if cls.lower() == "static" and i2.user32.IsWindowVisible(h) and txt.strip()
     ]
+
+
+def assert_missing_printer_buttons(hwnd_dlg):
+    # La ventana existe antes de que sus controles estén creados (visto en Debug): se espera,
+    # con plazo, a que el nombre de la impresora y los botones estén a la vista.
+    deadline = time.time() + 5.0
+    statics = read_dialog_statics(hwnd_dlg)
+    while time.time() < deadline and not (
+        PRINTER_NAME_MISSING in "\n".join(statics) and len(read_dialog_buttons(hwnd_dlg)) >= 2
+    ):
+        time.sleep(0.05)
+        statics = read_dialog_statics(hwnd_dlg)
     joined = "\n".join(statics)
     assert PRINTER_NAME_MISSING in joined, (
         f"El diálogo 'Impresora No Encontrada' no expone el nombre de impresora '{PRINTER_NAME_MISSING}': {statics}"

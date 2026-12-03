@@ -123,6 +123,22 @@ def wait_until(predicate, timeout_sec=8.0, interval=0.1):
         time.sleep(interval)
     return predicate()
 
+def settle_layout(hwnd, deadline_s=5.0, stable_samples=3):
+    """Espera por condición a que la geometría de la ventana y de sus controles visibles deje de cambiar."""
+    def signature():
+        return (get_rect(hwnd),
+                tuple((c, get_rect(c)[:4]) for (c, _cls, _t) in get_child_controls(hwnd) if user32.IsWindowVisible(c)))
+    end = time.time() + deadline_s
+    prev, same = None, 0
+    while time.time() < end:
+        cur = signature()
+        same = same + 1 if cur == prev else 0
+        if same >= stable_samples:
+            return
+        prev = cur
+        time.sleep(0.05)
+    raise TimeoutError(f"La disposición no se estabilizó en {deadline_s}s")
+
 def get_rect(hwnd):
     rect = wintypes.RECT()
     user32.GetWindowRect(hwnd, ctypes.byref(rect))
@@ -277,9 +293,17 @@ def verify_filter_fields(hwnd_main, profile_name, expected_h_log):
         _, ct, _, cb, _, ch_cont = get_rect(cont)
         assert ch_cont >= expected_h, f"Contenedor de '{label}' en {profile_name} mide {ch_cont}px < {expected_h}px"
         set_text(h_edit, sample)
-        time.sleep(0.3)
         try:
-            ink_top, ink_bottom = ink_vertical_extent(h_edit, sample)
+            # Espera por condición a que el campo termine de pintar el texto (plazo 5 s); si vence, falla con el último error.
+            end_ink = time.time() + 5.0
+            while True:
+                try:
+                    ink_top, ink_bottom = ink_vertical_extent(h_edit, sample)
+                    break
+                except AssertionError:
+                    if time.time() >= end_ink:
+                        raise
+                    time.sleep(0.05)
         finally:
             set_text(h_edit, "")
         ink_center = (ink_top + ink_bottom) / 2.0
@@ -380,16 +404,15 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
 
         # 2.3: Seleccionar fila 0 y comprobar que el detalle completo aparece en txt_detail_
         select_list_item(hwnd_list, 0)
-        time.sleep(0.5)
 
-        edits_panel = [h for (h, cls, txt) in get_child_controls(hwnd_main2) if "edit" in cls.lower()]
-        # El campo de detalle es multilínea de solo lectura
-        detail_text = ""
-        for eh in edits_panel:
-            t = get_ctrl_text(eh)
-            if "Inicio de sesión" in t or "Alta inicial" in t or "Dueño" in t or "admin_owner" in t:
-                detail_text = t
-                break
+        def _find_detail_text():
+            # El campo de detalle es multilínea de solo lectura
+            for eh in [h for (h, cls, txt) in get_child_controls(hwnd_main2) if "edit" in cls.lower()]:
+                t = get_ctrl_text(eh)
+                if "Inicio de sesión" in t or "Alta inicial" in t or "Dueño" in t or "admin_owner" in t:
+                    return t
+            return ""
+        detail_text = wait_until(_find_detail_text, timeout_sec=5.0)
         assert len(detail_text) > 0, "Detalle completo del evento no se reflejó en el visualizador de texto"
         print(f"[OK] Detalle completo del evento seleccionado visualizado: '{detail_text[:50]}...'")
 
@@ -409,44 +432,41 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         login_idx = 1 + event_types.index("LOGIN_SUCCESS")
 
         def _select_combo_index(hwnd_cb, idx):
-            user32.SetForegroundWindow(hwnd_main2)
-            time.sleep(0.1)
+            # El selector es un TouchComboBox propio (clase wxWindow), no un ComboBox nativo:
+            # CB_SETCURSEL no aplica. Se abre con el ratón y se navega con teclado (Inicio, Abajo xN, Intro).
+            # El resultado se verifica después con una espera por condición sobre la lista filtrada.
+            login_lib.bring_to_front(os.getpid(), hwnd_main2)
             scale_cb = get_window_scale(hwnd_cb)
             _, _, _, _, cw, ch = get_rect(hwnd_cb)
             lp = ((ch // 2) << 16) | (max(to_px(4, scale_cb), cw - to_px(12, scale_cb)) & 0xFFFF)
-            user32.PostMessageW(hwnd_cb, 0x0201, 1, lp) # WM_LBUTTONDOWN
-            time.sleep(0.05)
-            user32.PostMessageW(hwnd_cb, 0x0202, 0, lp) # WM_LBUTTONUP
-            time.sleep(0.25)
+            user32.PostMessageW(hwnd_cb, 0x0201, 1, lp)  # WM_LBUTTONDOWN
+            user32.PostMessageW(hwnd_cb, 0x0202, 0, lp)  # WM_LBUTTONUP
+            time.sleep(0.25)  # el desplegable se crea en el hilo de la aplicación; no hay señal observable externa
             target_h = user32.GetFocus() or hwnd_cb
-            user32.PostMessageW(target_h, 0x0100, 0x24, 0) # VK_HOME
-            user32.PostMessageW(target_h, 0x0101, 0x24, 0)
-            time.sleep(0.05)
-            for _ in range(idx):
-                user32.PostMessageW(target_h, 0x0100, 0x28, 0) # VK_DOWN
-                user32.PostMessageW(target_h, 0x0101, 0x28, 0)
+            keys = [0x24] + [0x28] * idx + [0x0D]  # VK_HOME, VK_DOWN xN, VK_RETURN
+            for vk in keys:
+                user32.PostMessageW(target_h, 0x0100, vk, 0)
+                user32.PostMessageW(target_h, 0x0101, vk, 0)
                 time.sleep(0.05)
-            user32.PostMessageW(target_h, 0x0100, 0x0D, 0) # VK_RETURN
-            user32.PostMessageW(target_h, 0x0101, 0x0D, 0)
             time.sleep(0.25)
 
         _select_combo_index(cb_event_type, login_idx)
 
         send_click_button(btn_search)
-        time.sleep(0.6)
-
-        filtered_count = user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0)
+        filtered_count = wait_until(
+            lambda: (lambda n: n if 1 <= n < count else 0)(user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0)),
+            timeout_sec=5.0) or user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0)
         assert filtered_count < count and filtered_count >= 1, f"El filtro no redujo la lista: antes={count}, después={filtered_count}"
         print(f"[OK] Filtro por tipo 'LOGIN_SUCCESS' redujo la lista de {count} a {filtered_count} eventos.")
 
         # Restablecer a Todos
         _select_combo_index(cb_event_type, 0)
         send_click_button(btn_search)
-        time.sleep(0.5)
+        wait_until(lambda: user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0) == count, timeout_sec=5.0)
 
         # 2.5: Geometría Estándar 960x600 lógicos (sin desbordamientos horizontales)
         scale_main = set_window_logical_size(hwnd_main2, 960, 600)
-        time.sleep(0.5)
+        settle_layout(hwnd_main2)
         n_l, n_t, n_r, n_b, n_w, n_h = get_rect(hwnd_main2)
         edge_tol = max_px(4, scale_main)
         ctrls_960 = get_child_controls(hwnd_main2)
@@ -458,7 +478,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
 
         # 2.6: Alternar a Perfil Touch
         set_window_logical_size(hwnd_main2, 1200, 720)
-        time.sleep(0.5)
+        settle_layout(hwnd_main2)
 
         btn_touch_toggle = None
         for _ in range(10):
@@ -471,7 +491,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
             time.sleep(0.2)
         assert btn_touch_toggle is not None, "Botón toggle Touch/Estándar no encontrado"
         send_click_button(btn_touch_toggle)
-        time.sleep(0.8)
+        settle_layout(hwnd_main2)
 
         # Reingresar a Caja y Reportes > Bitácora en Touch
         t_ctrls = get_child_controls(hwnd_main2)
@@ -479,13 +499,15 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         btn_caja_t = next((h for (h, t) in t_btns if "Caja y Reportes" in " ".join(t.split())), None)
         if btn_caja_t:
             send_click_button(btn_caja_t)
-            time.sleep(0.6)
-            t_ctrls2 = get_child_controls(hwnd_main2)
-            t_btns2 = [(h, txt) for (h, cls, txt) in t_ctrls2 if cls.lower() == "button"]
-            btn_bit_t = next((h for (h, t) in t_btns2 if "Bitácora" in t), None)
+            btn_bit_t = wait_until(
+                lambda: next((h for (h, cls, t) in get_child_controls(hwnd_main2)
+                              if cls.lower() == "button" and "Bitácora" in t), None),
+                timeout_sec=5.0)
             if btn_bit_t:
                 send_click_button(btn_bit_t)
-                time.sleep(0.8)
+                wait_until(lambda: any("list" in cls.lower() and user32.IsWindowVisible(h)
+                                       for (h, cls, _t) in get_child_controls(hwnd_main2)), timeout_sec=5.0)
+                settle_layout(hwnd_main2)
 
         # En Touch: verificar columnas y controles de al menos 48 px de alto
         t_lists = [h for (h, cls, txt) in get_child_controls(hwnd_main2) if "list" in cls.lower()]
@@ -503,7 +525,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
 
         # Geometría Touch 960x600 lógicos
         set_window_logical_size(hwnd_main2, 960, 600)
-        time.sleep(0.5)
+        settle_layout(hwnd_main2)
         tn_l, tn_t, tn_r, tn_b, tn_w, tn_h = get_rect(hwnd_main2)
         t_ctrls_960 = get_child_controls(hwnd_main2)
         for h, cls, txt in t_ctrls_960:
@@ -588,7 +610,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
 
         # Avanzar a Página 2
         send_click_button(btn_next)
-        time.sleep(0.8)
+        wait_until(lambda: any("Página 2" in txt for (_h, _cls, txt) in get_child_controls(hwnd_main3)), timeout_sec=5.0)
 
         p2_count = user32.SendMessageW(p_list, LVM_GETITEMCOUNT, 0, 0)
         assert p2_count > 0 and p2_count < 100, f"Página 2 debe mostrar el remanente (<100 eventos, encontrados: {p2_count})"
@@ -601,7 +623,7 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
 
         # Regresar a Página 1
         send_click_button(btn_prev)
-        time.sleep(0.8)
+        wait_until(lambda: any("Página 1" in txt for (_h, _cls, txt) in get_child_controls(hwnd_main3)), timeout_sec=5.0)
         p1_back_count = user32.SendMessageW(p_list, LVM_GETITEMCOUNT, 0, 0)
         assert p1_back_count == 100, "Al volver a Página 1 deben mostrarse 100 eventos nuevamente"
         print("[OK] Navegación de regreso a Página 1 completada con éxito.")

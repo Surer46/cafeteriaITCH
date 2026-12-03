@@ -440,7 +440,7 @@ void BackofficeRolesPanel::build_permission_matrix() {
 
     const int pad_x = FromDIP(10);
     // Táctil: relleno vertical algo menor para que quepan 4 filas completas en 960x600 (la fila mínima de 68 lógicos se mantiene).
-    const int pad_y = FromDIP(Theme::is_touch() ? 4 : 8);
+    const int pad_y = FromDIP(Theme::is_touch() ? 3 : 8);
     const int title_desc_gap = FromDIP(Theme::is_touch() ? 3 : 4);
     const int text_switch_gap = FromDIP(12);
 
@@ -863,7 +863,7 @@ void BackofficeRolesPanel::update_permission_matrix_layout() {
 
     const int pad_x = FromDIP(10);
     // Táctil: relleno vertical algo menor para que quepan 4 filas completas en 960x600 (la fila mínima de 68 lógicos se mantiene).
-    const int pad_y = FromDIP(Theme::is_touch() ? 4 : 8);
+    const int pad_y = FromDIP(Theme::is_touch() ? 3 : 8);
     const int title_desc_gap = FromDIP(Theme::is_touch() ? 3 : 4);
     const int text_switch_gap = FromDIP(12);
     const int col_gap = FromDIP(12);
