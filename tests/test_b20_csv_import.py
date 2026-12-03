@@ -55,7 +55,6 @@ from gui_dpi import (
     get_window_scale,
     get_text,
     measure_text_extent,
-    to_px,
 )
 from fullscreen_layout_lib import (
     capture_window_img,
@@ -108,7 +107,7 @@ def goto_import(hwnd):
 
 
 def path_edits(hwnd):
-    content, _ = _find_content_container(hwnd)
+    content, _ = find_content_container(hwnd)
     edits = [(h, get_rect(h)) for (h, c, _t) in enum_children(content) if c.lower() == "edit" and user32.IsWindowVisible(h)]
     edits.sort(key=lambda x: x[1][1])
     assert len(edits) == 4, f"Deben verse cuatro campos de ruta, hay {len(edits)}"
@@ -128,7 +127,7 @@ def button(hwnd, text):
 
 
 def preview_list(hwnd):
-    content, _ = _find_content_container(hwnd)
+    content, _ = find_content_container(hwnd)
     return [h for (h, c, _t) in enum_children(content) if c.lower() == "syslistview32" and user32.IsWindowVisible(h)]
 
 
@@ -189,28 +188,9 @@ def check_file_rows(hwnd, content, name, fullscreen):
           f"{'visibles sin desplazar' if below <= 0 else f'a {round(below / scale)} lógicos bajo el borde (con barra)'}", flush=True)
 
 
-def _find_content_container(hwnd_main):
-    """Localiza content_container_ con umbrales escalados por DPI (sidebar Táctil = 96 lógicos)."""
-    ml, mt, _mr, _mb = get_rect(hwnd_main)
-    scale = get_window_scale(hwnd_main) or 1.0
-    min_x = ml + to_px(80, scale)
-    min_y = mt + to_px(80, scale)
-    direct = []
-    for h, cls, _txt in enum_children(hwnd_main):
-        if user32.GetParent(h) == hwnd_main and user32.IsWindowVisible(h):
-            r = get_rect(h)
-            w, hh = r[2] - r[0], r[3] - r[1]
-            if w > 0 and hh > 0:
-                direct.append((h, cls, r, w * hh))
-    candidates = [d for d in direct if d[2][0] >= min_x and d[2][1] >= min_y]
-    assert candidates, f"No se encontró content_container_ entre hijos directos: {direct}"
-    best = max(candidates, key=lambda d: d[3])
-    return best[0], best[2]
-
-
 def check_layout(hwnd, touch, name, shot=None, fullscreen=False):
     scale = get_window_scale(hwnd) or 1.0
-    content, _ = _find_content_container(hwnd)
+    content, _ = find_content_container(hwnd)
     clipped = detect_clipped_static_texts(content)
     assert clipped in (None, "", "-", []), f"Texto cortado en {name}: {clipped}"
     has_h, has_v = detect_panel_scrollbars(content)

@@ -50,6 +50,7 @@ from gui_dpi import (
     click_sidebar_section,
     click_subnav,
     get_window_scale,
+    min_px,
 )
 from fullscreen_layout_lib import (
     capture_window_img,
@@ -144,7 +145,8 @@ def close_empty_cart_box(pid, timeout=8.0):
 def assert_inside(hwnd_main, hwnd, name):
     m, r = get_rect(hwnd_main), get_rect(hwnd)
     assert r[0] >= m[0] and r[1] >= m[1] and r[2] <= m[2] and r[3] <= m[3], f"{name} sale de la ventana: {r} vs {m}"
-    assert r[3] - r[1] > 20 and r[2] - r[0] > 20, f"{name} aplastado: {r}"
+    min_side = min_px(20, get_window_scale(hwnd_main) or 1.0)
+    assert r[3] - r[1] >= min_side and r[2] - r[0] >= min_side, f"{name} aplastado: {r}"
 
 
 def assert_dialog_ok(hwnd, name, shot):

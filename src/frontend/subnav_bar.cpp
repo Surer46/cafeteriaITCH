@@ -1,3 +1,4 @@
+#include <wx/settings.h>
 #include "src/frontend/subnav_bar.hpp"
 #include "src/frontend/theme.hpp"
 #include "src/frontend/ui_helpers.hpp"
@@ -189,7 +190,10 @@ void SubnavBar::rebuild_buttons() {
         } else {
             btn->SetFont(bold_font);
             const int text_w = btn->GetTextExtent(label_wx).GetWidth();
-            btn_w = std::max(FromDIP(52), text_w + btn_pad_x);
+            // El texto debe caber en el área cliente: al relleno se suma el borde real que dibuja el sistema
+            // (métrica de borde con DPI de esta ventana, a cada lado), que no escala como FromDIP.
+            const int border_x = 2 * wxSystemSettings::GetMetric(wxSYS_EDGE_X, btn);
+            btn_w = std::max(FromDIP(52), text_w + btn_pad_x + border_x);
             btn->SetMinSize(wxSize(btn_w, btn_h));
         }
 
