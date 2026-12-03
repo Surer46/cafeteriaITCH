@@ -76,6 +76,7 @@ from gui_dpi import (
     is_descendant,
     click_sidebar_section,
     click_subnav,
+    get_window_scale,
 )
 
 WM_GETTEXT = 0x000D
@@ -841,11 +842,12 @@ def run_suite(label, exe_path):
             hmv_rows = read_list_rows(hc["moves_list"], 4)
             assert len(hmv_rows) == 2 and hmv_rows[0][1] == "Entrada" and hmv_rows[1][1] == "Salida", hmv_rows
             assert_geometry(hwnd_main, hc["panel"], False, 1200, 720, [hc["history_list"], hc["moves_list"]])
+            hmv_min_h = min_px(90, get_window_scale(hwnd_main))
             hmv_rc_1200 = get_rect(hc["moves_list"])
-            assert (hmv_rc_1200[3] - hmv_rc_1200[1]) >= 90, f"hist_movements_list recortada verticalmente en 1200x720: {hmv_rc_1200}"
+            assert (hmv_rc_1200[3] - hmv_rc_1200[1]) >= hmv_min_h, f"hist_movements_list recortada verticalmente en 1200x720: {hmv_rc_1200}"
             assert_geometry(hwnd_main, hc["panel"], False, 960, 600, [hc["history_list"], hc["moves_list"]])
             hmv_rc_960 = get_rect(hc["moves_list"])
-            assert (hmv_rc_960[3] - hmv_rc_960[1]) >= 90, f"hist_movements_list recortada verticalmente en 960x600: {hmv_rc_960}"
+            assert (hmv_rc_960[3] - hmv_rc_960[1]) >= hmv_min_h, f"hist_movements_list recortada verticalmente en 960x600: {hmv_rc_960}"
 
             # Geometría Táctil + teclado numérico T4 en Caja (abrir + movimiento + arqueo) y Cortes
             set_profile_touch(hwnd_main, True)

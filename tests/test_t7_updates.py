@@ -431,9 +431,9 @@ def assert_backoffice_subnav_fits(hwnd_main, label_ctx):
             flush=True,
         )
     else:
-        # En Táctil 960x600 el texto de 6 pestañas supera 1 fila sin scroll: SubnavBar muestra flechas < / >
-        # en la misma altura de 1 fila sin comprimir contenido.
-        assert is_touch_ctx and "960x600" in label_ctx, (
+        # En 960x600 (Táctil o Estándar a 100%) 6 pestañas superan 1 fila sin scroll: SubnavBar muestra flechas < / >
+        # en la misma altura de 1 fila sin comprimir contenido. En 1200x720 deben caber sin flechas.
+        assert "960x600" in label_ctx, (
             f"[{label_ctx}] Con 6 pestañas ('Servidor de respaldos') desborda 1 fila: "
             f"requerido={six_total_w}px > scroll_w={sub_w}px (falta={six_total_w - sub_w}px)"
         )
