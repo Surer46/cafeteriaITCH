@@ -35,6 +35,7 @@ from gui_dpi import (
     WM_CLOSE,
     BM_CLICK,
 )
+import login_lib
 
 WNDENUMPROC = ctypes.WINFUNCTYPE(wintypes.BOOL, wintypes.HWND, wintypes.LPARAM)
 
@@ -47,7 +48,7 @@ def get_window_pid(hwnd):
     user32.GetWindowThreadProcessId(hwnd, ctypes.byref(pid))
     return pid.value
 
-def find_windows_by_pid(target_pid, title_substring=""):
+def find_windows_by_pid(target_pid, title_substring="", exclude_substrings=None):
     found = []
     def enum_cb(hwnd, _):
         if user32.IsWindowVisible(hwnd) and get_window_pid(hwnd) == target_pid:
@@ -55,6 +56,8 @@ def find_windows_by_pid(target_pid, title_substring=""):
             buf = ctypes.create_unicode_buffer(length + 1)
             user32.GetWindowTextW(hwnd, buf, length + 1)
             text = buf.value
+            if exclude_substrings and any(x.lower() in text.lower() for x in exclude_substrings):
+                return True
             if not title_substring or title_substring.lower() in text.lower():
                 found.append((hwnd, text))
         return True
@@ -172,31 +175,20 @@ def run_integration_test(exe_path, work_dir):
         hwnd_owner, title = wait_for_window_by_pid(proc.pid, "Primer Inicio", timeout=12.0, step_name="Paso 2: Diálogo Alta Inicial")
         print(f"[OK] Ventana detectada en PID {proc.pid}: '{title}' (HWND: {hex(hwnd_owner)})")
 
-        children = get_child_controls(hwnd_owner)
-        edits = [h for (h, cls, txt) in children if cls.lower() == "edit"]
-        buttons = [h for (h, cls, txt) in children if cls.lower() == "button"]
-
+        # Espera por condición: diálogo con campos dimensionados y botón habilitado.
+        hwnd_owner, edits, buttons = login_lib.wait_dialog_ready(proc.pid, "Primer Inicio", 5)
         print(f"Controles detectados: {len(edits)} campos Edit, {len(buttons)} botones")
-        assert len(edits) >= 5, f"Se esperaban 5 campos Edit (encontrados {len(edits)})"
 
         # Formulario: display_name, username, email, password, confirm_password
-        set_text(edits[0], test_display_name)
-        set_text(edits[1], test_username)
-        set_text(edits[2], test_email)
-        set_text(edits[3], test_password)
-        set_text(edits[4], test_password)
-        time.sleep(0.5)
-
-        # Clic en botón Crear Cuenta
-        submit_btn = buttons[0]
-        post_click_button(submit_btn)
-
-        # Ahora la Ventana Principal debe estar abierta
-        hwnd_main, main_title = wait_for_window_by_pid(
-            proc.pid, "Cafetería ITCH II", timeout=15.0,
-            step_name="Paso 2: MainWindow tras Alta Dueño",
-            exclude_substrings=["Primer Inicio", "Iniciar Sesión"]
+        # (campos verificados por lectura justo antes del clic; botón Crear Cuenta = buttons[0])
+        login_lib.fill_and_submit(
+            proc.pid, hwnd_owner, edits[:5],
+            [test_display_name, test_username, test_email, test_password, test_password],
+            buttons[0], sync=False,
         )
+
+        # Ahora la Ventana Principal debe estar abierta (con su barra lateral creada)
+        hwnd_main, main_title = login_lib.wait_main_window(proc.pid)
         print(f"[OK] Ventana Principal nativa abierta con éxito: '{main_title}' (HWND: {hex(hwnd_main)})")
 
         # Cerrar MainWindow
@@ -236,41 +228,40 @@ def run_integration_test(exe_path, work_dir):
         owner_wins = find_windows_by_pid(proc.pid, "Primer Inicio")
         assert len(owner_wins) == 0, "No debe aparecer 'Primer Inicio' cuando ya existe un Dueño activo"
 
-        children = get_child_controls(hwnd_login)
-        edits = [h for (h, cls, txt) in children if cls.lower() == "edit"]
-        buttons = [h for (h, cls, txt) in children if cls.lower() == "button"]
-        assert len(edits) >= 2, f"Se esperaban 2 campos Edit en login (encontrados {len(edits)})"
+        hwnd_login, edits, buttons = login_lib.wait_dialog_ready(proc.pid, "Iniciar Sesión", 2)
 
         # 4a: Probar contraseña incorrecta
         print("  -> Probando contraseña incorrecta generada...")
-        set_text(edits[0], test_username)
-        set_text(edits[1], test_wrong_password)
-        time.sleep(0.3)
-        send_click_button(buttons[0])
-        time.sleep(1)
-
-        # Diálogo debe seguir abierto
-        login_wins_still = find_windows_by_pid(proc.pid, "Iniciar Sesión")
-        assert len(login_wins_still) > 0, "El diálogo de login se cerró con contraseña errónea!"
+        login_lib.fill_and_submit(
+            proc.pid, hwnd_login, edits[:2], [test_username, test_wrong_password], buttons[0]
+        )
+        # Comprobación negativa: durante 1 s el diálogo debe seguir abierto y no debe aparecer
+        # la ventana principal (se muestrea; cualquier muestra en contra falla).
+        t_neg = time.time() + 1.0
+        while True:
+            assert len(find_windows_by_pid(proc.pid, "Iniciar Sesión")) > 0, \
+                "El diálogo de login se cerró con contraseña errónea!"
+            assert not find_windows_by_pid(proc.pid, "Cafetería ITCH II", ["Iniciar Sesión", "Primer Inicio"]), \
+                "Apareció la ventana principal con contraseña errónea"
+            if time.time() >= t_neg:
+                break
+            time.sleep(0.05)
         print("  [OK] Contraseña incorrecta rechazada exitosamente.")
 
         # 4b: Probar contraseña correcta
         print("  -> Ingresando contraseña correcta generada...")
-        set_text(edits[1], test_password)
-        time.sleep(0.3)
-        post_click_button(buttons[0])
-
-        hwnd_main, main_title = wait_for_window_by_pid(
-            proc.pid, "Cafetería ITCH II", timeout=15.0,
-            step_name="Paso 4: MainWindow tras Login",
-            exclude_substrings=["Iniciar Sesión"]
+        login_lib.fill_and_submit(
+            proc.pid, hwnd_login, edits[:2], [test_username, test_password], buttons[0], sync=False
         )
+
+        hwnd_main, main_title = login_lib.wait_main_window(proc.pid)
         main_dpi = get_window_dpi(hwnd_main)
         print(f"[OK] Sesión autenticada y MainWindow visible en PID {proc.pid}: '{main_title}' ({format_dpi_info(main_dpi)}, HWND: {hex(hwnd_main)})")
 
         # Comprobar que 'Servidor de respaldos' no es visible para el Dueño
         main_children = get_child_controls(hwnd_main)
         texts = [txt for (h, cls, txt) in main_children if txt]
+        assert any("Punto de Venta" in " ".join(t.split()) for t in texts),             "La barra lateral aún no existe: la comprobación de seguridad sería vacía"
         has_dev_server = any("Servidor de respaldos" in t for t in texts)
         print(f"[OK] Verificación de seguridad: 'Servidor de respaldos' visible={has_dev_server} (esperado: False)")
         assert not has_dev_server, "El Dueño NO debe ver 'Servidor de respaldos'"

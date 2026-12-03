@@ -265,63 +265,70 @@ void BackofficeRolesPanel::setup_ui() {
     auto* right_outer = new wxBoxSizer(wxVERTICAL);
     auto* right_sizer = new wxBoxSizer(wxVERTICAL);
 
+    // Cuerpo desplazable de la tarjeta: encabezado del rol, formulario, encabezado de permisos y matriz
+    // comparten un solo desplazamiento. Así, con poca altura (táctil a 960x600), al llegar a los permisos
+    // se ven varias filas completas en vez de la franja que dejaban el formulario y los encabezados fijos.
+    // Guardar y Eliminar quedan fuera del desplazamiento, siempre visibles.
+    scroll_perms_ = new wxScrolledWindow(
+        right_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize,
+        wxVSCROLL | wxTAB_TRAVERSAL | wxBORDER_NONE
+    );
+    scroll_perms_->SetBackgroundColour(Theme::ColorSurface);
+    scroll_perms_->SetScrollRate(0, FromDIP(6));
+    scroll_perms_->SetMinSize(FromDIP(wxSize(180, 90)));
+    auto* body_sizer = new wxBoxSizer(wxVERTICAL);
+
     rhead_container_ = new wxBoxSizer(wxVERTICAL);
     editor_title_raw_ = wxT("Detalle del Rol");
-    lbl_editor_title_ = new wxStaticText(right_card_, wxID_ANY, editor_title_raw_);
+    lbl_editor_title_ = new wxStaticText(scroll_perms_, wxID_ANY, editor_title_raw_);
     lbl_editor_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_editor_title_->SetForegroundColour(Theme::ColorText);
 
     system_notice_raw_ = wxT("Rol de sistema (solo lectura)");
-    lbl_system_notice_ = new wxStaticText(right_card_, wxID_ANY, system_notice_raw_);
+    lbl_system_notice_ = new wxStaticText(scroll_perms_, wxID_ANY, system_notice_raw_);
     lbl_system_notice_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_system_notice_->SetForegroundColour(Theme::ColorBrand);
     lbl_system_notice_->Show(false);
 
-    right_sizer->Add(rhead_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    body_sizer->Add(rhead_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
 
     // Touch: campos de 48 px lógicos con el texto centrado (fábrica común). Estándar: campo natural.
     const int field_h_logical = Theme::is_touch() ? 48 : 0;
     const wxFont field_font = Theme::is_touch() ? Theme::get_font_body(wxFONTWEIGHT_MEDIUM) : Theme::get_font_body();
     form_container_ = new wxBoxSizer(wxVERTICAL);
 
-    lbl_name_ = new wxStaticText(right_card_, wxID_ANY, wxT("Nombre:"));
+    lbl_name_ = new wxStaticText(scroll_perms_, wxID_ANY, wxT("Nombre:"));
     lbl_name_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-    field_name_box_ = ui::make_text_field(right_card_, txt_name_, field_h_logical, -1, field_font);
+    field_name_box_ = ui::make_text_field(scroll_perms_, txt_name_, field_h_logical, -1, field_font);
 
-    lbl_desc_ = new wxStaticText(right_card_, wxID_ANY, wxT("Descripción:"));
+    lbl_desc_ = new wxStaticText(scroll_perms_, wxID_ANY, wxT("Descripción:"));
     lbl_desc_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-    field_desc_box_ = ui::make_text_field(right_card_, txt_desc_, field_h_logical, -1, field_font);
+    field_desc_box_ = ui::make_text_field(scroll_perms_, txt_desc_, field_h_logical, -1, field_font);
 
-    right_sizer->Add(form_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    body_sizer->Add(form_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
 
     // Encabezado de permisos + retroalimentación de validación/guardado (oculta si vacía; en línea cuando cabe)
     perm_header_container_ = new wxBoxSizer(wxVERTICAL);
-    lbl_p_header_ = new wxStaticText(right_card_, wxID_ANY, wxT("Permisos del rol:"));
+    lbl_p_header_ = new wxStaticText(scroll_perms_, wxID_ANY, wxT("Permisos del rol:"));
     lbl_p_header_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_p_header_->SetForegroundColour(Theme::ColorTextSecondary);
 
-    lbl_form_feedback_ = new wxStaticText(right_card_, wxID_ANY, wxEmptyString);
+    lbl_form_feedback_ = new wxStaticText(scroll_perms_, wxID_ANY, wxEmptyString);
     lbl_form_feedback_->SetFont(Theme::get_font_small());
     lbl_form_feedback_->Show(false);
 
-    right_sizer->Add(perm_header_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    body_sizer->Add(perm_header_container_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
 
-    scroll_perms_ = new wxScrolledWindow(
-        right_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize,
-        wxVSCROLL | wxTAB_TRAVERSAL | wxBORDER_NONE
-    );
-    scroll_perms_->SetBackgroundColour(Theme::ColorSurface);
-    scroll_perms_->SetScrollRate(0, FromDIP(12));
-    scroll_perms_->SetMinSize(FromDIP(wxSize(180, 90)));
     perms_sizer_ = new wxBoxSizer(wxVERTICAL);
-    scroll_perms_->SetSizer(perms_sizer_);
+    body_sizer->Add(perms_sizer_, 0, wxEXPAND);
+    scroll_perms_->SetSizer(body_sizer);
     scroll_perms_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
         e.Skip();
         if (!in_matrix_layout_) {
             update_permission_matrix_layout();
         }
     });
-    right_sizer->Add(scroll_perms_, 1, wxEXPAND | wxBOTTOM, FromDIP(8));
+    right_sizer->Add(scroll_perms_, 1, wxEXPAND | wxBOTTOM, FromDIP(Theme::is_touch() ? 4 : 8));
 
     // Barra de acciones inferior (siempre visible sin desplazarse)
     auto* btm_sizer = new wxWrapSizer(wxHORIZONTAL, wxWRAPSIZER_DEFAULT_FLAGS);
@@ -343,7 +350,12 @@ void BackofficeRolesPanel::setup_ui() {
 
     right_sizer->Add(btm_sizer, 0, wxEXPAND);
 
-    right_outer->Add(right_sizer, 1, wxEXPAND | wxALL, card_pad);
+    // Táctil: con poca altura (960x600) cada punto vertical cuenta para ver filas de permiso completas;
+    // el margen superior/inferior de esta tarjeta baja a 6 lógicos (los laterales se mantienen).
+    const int right_pad_v = Theme::is_touch() ? FromDIP(6) : card_pad;
+    right_outer->Add(right_sizer, 1, wxEXPAND | wxLEFT | wxRIGHT, card_pad);
+    right_outer->Prepend(0, right_pad_v);
+    right_outer->AddSpacer(right_pad_v);
     right_card_->SetSizer(right_outer);
     right_card_->SetMinSize(FromDIP(wxSize(240, -1)));
     main_sizer_->Add(right_card_, 62, wxEXPAND);
@@ -427,8 +439,9 @@ void BackofficeRolesPanel::build_permission_matrix() {
     }
 
     const int pad_x = FromDIP(10);
-    const int pad_y = FromDIP(8);
-    const int title_desc_gap = FromDIP(4);
+    // Táctil: relleno vertical algo menor para que quepan 4 filas completas en 960x600 (la fila mínima de 68 lógicos se mantiene).
+    const int pad_y = FromDIP(Theme::is_touch() ? 4 : 8);
+    const int title_desc_gap = FromDIP(Theme::is_touch() ? 3 : 4);
     const int text_switch_gap = FromDIP(12);
 
     for (const auto& sec : section_order) {
@@ -635,7 +648,10 @@ void BackofficeRolesPanel::update_responsive_layout() {
         const int left_est = std::max(left_min, (main_w * (wide ? 40 : 38)) / 100);
         right_card_w = std::max(FromDIP(200), main_w - left_est);
     }
-    const int right_inner_w = std::max(FromDIP(120), right_card_w - FromDIP(32));
+    // Encabezado y formulario viven dentro del cuerpo desplazable: se descuenta también su barra vertical.
+    int body_sb_w = wxSystemSettings::GetMetric(wxSYS_VSCROLL_X, scroll_perms_);
+    if (body_sb_w <= 0) body_sb_w = FromDIP(18);
+    const int right_inner_w = std::max(FromDIP(120), right_card_w - FromDIP(32) - body_sb_w);
 
     // Regla B: encabezado derecho en 1 fila o 2 filas (umbral calculado desde los textos reales; ref plan: ~520 lógicos)
     if (rhead_container_ && lbl_editor_title_ && lbl_system_notice_) {
@@ -796,6 +812,12 @@ void BackofficeRolesPanel::update_responsive_layout() {
             }
         }
     }
+
+    // Los encabezados y el formulario están dentro del cuerpo desplazable: reacomodar su contenido y su alto virtual.
+    if (scroll_perms_ && scroll_perms_->GetSizer()) {
+        scroll_perms_->Layout();
+        scroll_perms_->FitInside();
+    }
 }
 
 void BackofficeRolesPanel::set_form_feedback(const wxString& message, const wxColour& colour) {
@@ -840,8 +862,9 @@ void BackofficeRolesPanel::update_permission_matrix_layout() {
     const int avail_w = std::max(FromDIP(140), client_w);
 
     const int pad_x = FromDIP(10);
-    const int pad_y = FromDIP(8);
-    const int title_desc_gap = FromDIP(4);
+    // Táctil: relleno vertical algo menor para que quepan 4 filas completas en 960x600 (la fila mínima de 68 lógicos se mantiene).
+    const int pad_y = FromDIP(Theme::is_touch() ? 4 : 8);
+    const int title_desc_gap = FromDIP(Theme::is_touch() ? 3 : 4);
     const int text_switch_gap = FromDIP(12);
     const int col_gap = FromDIP(12);
     const int min_row_h = FromDIP(Theme::is_touch() ? 68 : 52);
