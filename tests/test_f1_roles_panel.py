@@ -663,6 +663,14 @@ def verify_touch_roles_list_and_fields(hwnd_main, hwnd_list, texts=("Supervisor 
 
         container = user32.GetParent(h_edit)
         assert container, f"Campo {label} sin contenedor"
+        # Los campos son el inicio del cuerpo desplazable de la tarjeta (B27): tras revisar la matriz puede
+        # estar desplazado; se vuelve al tope y se espera (con plazo) a que el campo quede a la vista.
+        h_body = user32.GetParent(container)
+        user32.SendMessageW(h_body, WM_VSCROLL, SB_TOP, 0)
+        end_wait = time.time() + 5.0
+        while get_rect(container)[1] < get_rect(h_body)[1]:
+            assert time.time() < end_wait, f"Campo {label} no quedó a la vista tras desplazar al tope"
+            time.sleep(0.05)
         _, ct, _, cb, _, ch_cont = get_rect(container)
         assert ch_cont >= min_cont_h, f"Contenedor de {label} en Touch mide {ch_cont}px < {min_cont_h}px"
         ink_top, ink_bottom = ink_vertical_extent(h_edit, text)

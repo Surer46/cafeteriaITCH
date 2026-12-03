@@ -24,6 +24,7 @@ import sys
 import tempfile
 import time
 
+import login_lib
 from gui_dpi import (
     user32,
     gdi32,
@@ -314,23 +315,14 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         hwnd_owner, _ = wait_for_window_by_pid(pid1, "Primer Inicio", step_name="Alta Dueño")
         assert hwnd_owner is not None, "Diálogo de primer inicio no encontrado"
 
-        owner_ctrls = get_child_controls(hwnd_owner)
-        owner_edits = [h for (h, cls, txt) in owner_ctrls if cls.lower() == "edit"]
-        owner_btns = [h for (h, cls, txt) in owner_ctrls if cls.lower() == "button"]
-        set_text(owner_edits[0], "Administrador Dueño")
-        set_text(owner_edits[1], "admin_owner")
-        set_text(owner_edits[2], "admin@itch.edu.mx")
-        set_text(owner_edits[3], "AdminPass123!")
-        set_text(owner_edits[4], "AdminPass123!")
-        time.sleep(0.3)
-        send_click_button(owner_btns[0])
-        time.sleep(1.2)
-
-        hwnd_main1, _ = wait_for_window_by_pid(
-            pid1, "Cafetería ITCH II",
-            exclude_substrings=["Primer Inicio", "Iniciar Sesión"],
-            step_name="MainWindow alta inicial"
+        hwnd_owner, owner_edits, owner_btns = login_lib.wait_dialog_ready(pid1, "Primer Inicio", 5)
+        login_lib.fill_and_submit(
+            pid1, hwnd_owner, owner_edits[:5],
+            ["Administrador Dueño", "admin_owner", "admin@itch.edu.mx", "AdminPass123!", "AdminPass123!"],
+            owner_btns[0],
         )
+
+        hwnd_main1, _ = login_lib.wait_main_window(pid1)
         assert hwnd_main1 is not None, "MainWindow no abrió tras alta inicial"
         print("[OK] Alta inicial completada y MainWindow abierta.")
 
@@ -349,43 +341,34 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         hwnd_login, _ = wait_for_window_by_pid(pid2, "Iniciar Sesión", step_name="Login Dueño")
         assert hwnd_login is not None, "Diálogo de login no encontrado"
 
-        login_ctrls = get_child_controls(hwnd_login)
-        login_edits = [h for (h, cls, txt) in login_ctrls if cls.lower() == "edit"]
-        login_btns = [h for (h, cls, txt) in login_ctrls if cls.lower() == "button"]
-        set_text(login_edits[0], "admin_owner")
-        set_text(login_edits[1], "AdminPass123!")
-        time.sleep(0.3)
-        send_click_button(login_btns[0])
-        time.sleep(1.2)
-
-        hwnd_main2, _ = wait_for_window_by_pid(
-            pid2, "Cafetería ITCH II",
-            exclude_substrings=["Primer Inicio", "Iniciar Sesión"],
-            step_name="MainWindow login Dueño"
+        hwnd_login, login_edits, login_btns = login_lib.wait_dialog_ready(pid2, "Iniciar Sesión", 2)
+        login_lib.fill_and_submit(
+            pid2, hwnd_login, login_edits[:2], ["admin_owner", "AdminPass123!"], login_btns[0]
         )
+
+        hwnd_main2, _ = login_lib.wait_main_window(pid2)
         assert hwnd_main2 is not None, "MainWindow no abrió tras login Dueño"
         print("[OK] Login Dueño exitoso.")
 
         # Navegar a Caja y Reportes > Bitácora
-        main_ctrls2 = get_child_controls(hwnd_main2)
-        btns_sidebar = [(h, txt) for (h, cls, txt) in main_ctrls2 if cls.lower() == "button"]
-        btn_caja = next((h for (h, t) in btns_sidebar if "Caja y Reportes" in " ".join(t.split())), None)
-        assert btn_caja is not None, "Botón 'Caja y Reportes' no encontrado en sidebar"
+        btn_caja = login_lib.wait_until(
+            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main2)
+                          if cls.lower() == "button" and "Caja y Reportes" in " ".join(txt.split())), None),
+            8.0, "botón 'Caja y Reportes' en sidebar")
         send_click_button(btn_caja)
-        time.sleep(0.8)
 
-        subnav_ctrls = get_child_controls(hwnd_main2)
-        btns_subnav = [(h, txt) for (h, cls, txt) in subnav_ctrls if cls.lower() == "button"]
-        btn_bitacora = next((h for (h, t) in btns_subnav if "Bitácora" in t), None)
-        assert btn_bitacora is not None, "Pestaña 'Bitácora' no encontrada en subnav"
+        btn_bitacora = login_lib.wait_until(
+            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main2)
+                          if cls.lower() == "button" and "Bitácora" in txt), None),
+            8.0, "pestaña 'Bitácora' en subnav")
         send_click_button(btn_bitacora)
-        time.sleep(0.8)
 
         # 2.1: Verificar que aparecen eventos auditados (OWNER_CREATED y LOGIN_SUCCESS)
-        panel_ctrls = get_child_controls(hwnd_main2)
-        lists = [h for (h, cls, txt) in panel_ctrls if "list" in cls.lower()]
-        assert len(lists) >= 1, "Lista de eventos (SysListView32) no encontrada"
-        hwnd_list = lists[0]
+        hwnd_list = login_lib.wait_until(
+            lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main2)
+                          if "list" in cls.lower() and user32.IsWindowVisible(h)
+                          and user32.SendMessageW(h, LVM_GETITEMCOUNT, 0, 0) >= 2), None),
+            8.0, "lista de eventos (SysListView32) con >= 2 filas")
 
         count = user32.SendMessageW(hwnd_list, LVM_GETITEMCOUNT, 0, 0)
         assert count >= 2, f"Se esperaban al menos 2 eventos auditados (encontrados: {count})"
@@ -561,16 +544,12 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         pid3 = p3.pid
 
         hwnd_login3, _ = wait_for_window_by_pid(pid3, "Iniciar Sesión", step_name="Login Dueño Paginación")
-        l_ctrls = get_child_controls(hwnd_login3)
-        l_edits = [h for (h, cls, txt) in l_ctrls if cls.lower() == "edit"]
-        l_btns = [h for (h, cls, txt) in l_ctrls if cls.lower() == "button"]
-        set_text(l_edits[0], "admin_owner")
-        set_text(l_edits[1], "AdminPass123!")
-        time.sleep(0.3)
-        send_click_button(l_btns[0])
-        time.sleep(1.2)
+        hwnd_login3, l_edits, l_btns = login_lib.wait_dialog_ready(pid3, "Iniciar Sesión", 2)
+        login_lib.fill_and_submit(
+            pid3, hwnd_login3, l_edits[:2], ["admin_owner", "AdminPass123!"], l_btns[0]
+        )
 
-        hwnd_main3, _ = wait_for_window_by_pid(pid3, "Cafetería ITCH II", exclude_substrings=["Primer Inicio", "Iniciar Sesión"])
+        hwnd_main3, _ = login_lib.wait_main_window(pid3)
         # Navegar a Bitácora
         b_caja = wait_until(
             lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main3) if cls.lower() == "button" and "Caja y Reportes" in " ".join(txt.split())), None),
@@ -636,16 +615,12 @@ def run_f2_test_for_binary(exe_path, repo_root, config_name):
         pid4 = p4.pid
 
         hwnd_login4, _ = wait_for_window_by_pid(pid4, "Iniciar Sesión", step_name="Login Cajero")
-        c_ctrls = get_child_controls(hwnd_login4)
-        c_edits = [h for (h, cls, txt) in c_ctrls if cls.lower() == "edit"]
-        c_btns = [h for (h, cls, txt) in c_ctrls if cls.lower() == "button"]
-        set_text(c_edits[0], "cajero_demo")
-        set_text(c_edits[1], "CajeroPass123!")
-        time.sleep(0.3)
-        send_click_button(c_btns[0])
-        time.sleep(1.2)
+        hwnd_login4, c_edits, c_btns = login_lib.wait_dialog_ready(pid4, "Iniciar Sesión", 2)
+        login_lib.fill_and_submit(
+            pid4, hwnd_login4, c_edits[:2], ["cajero_demo", "CajeroPass123!"], c_btns[0]
+        )
 
-        hwnd_main4, _ = wait_for_window_by_pid(pid4, "Cafetería ITCH II", exclude_substrings=["Primer Inicio", "Iniciar Sesión"])
+        hwnd_main4, _ = login_lib.wait_main_window(pid4)
         # Navegar a Bitácora como Cajero
         b_caja4 = wait_until(
             lambda: next((h for (h, cls, txt) in get_child_controls(hwnd_main4) if cls.lower() == "button" and "Caja y Reportes" in " ".join(txt.split())), None),
