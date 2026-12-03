@@ -423,11 +423,22 @@ def run_test_for_binary(exe_path, work_dir, label):
         # Verificar altura del selector de producto igual a la de búsqueda
         txt_search_touch = t_edits[0]
         search_box_parent = user32.GetParent(txt_search_touch)
-        _, search_top, _, _, search_w, search_h = get_rect(search_box_parent if search_box_parent else txt_search_touch)
+        search_box_hwnd = search_box_parent if search_box_parent else txt_search_touch
+        _, search_top, search_right, _, search_w, search_h = get_rect(search_box_hwnd)
+        search_card_hwnd = user32.GetParent(search_box_hwnd)
         selector_ctrl = next((
             h for (h, cls, txt) in touch_ctrls
             if ("combo" in cls.lower() or "combo" in txt.lower()) and abs(get_rect(h)[1] - search_top) <= max_row_top_delta
         ), None)
+        if selector_ctrl is None and search_card_hwnd:
+            selector_ctrl = next((
+                h for (h, cls, _txt) in touch_ctrls
+                if user32.GetParent(h) == search_card_hwnd
+                and h != search_box_hwnd
+                and cls.lower() != "button"
+                and abs(get_rect(h)[1] - search_top) <= max_row_top_delta
+                and get_rect(h)[0] >= search_right
+            ), None)
         assert selector_ctrl is not None, "Selector de productos no encontrado en fila de búsqueda Touch"
         _, _, _, _, sel_w, sel_h = get_rect(selector_ctrl)
         print(f"  Geometría Selector de Producto en Touch: W={sel_w}px, H={sel_h}px (Búsqueda H={search_h}px)")

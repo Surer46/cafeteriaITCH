@@ -50,6 +50,7 @@ from gui_dpi import (
     click_sidebar_section,
     click_subnav,
     get_window_scale,
+    to_px,
 )
 from fullscreen_layout_lib import (
     capture_window_img,
@@ -186,6 +187,25 @@ def close_print_dialog(hwnd_dlg):
 
 # ----------------------------------------------------------------------------------------------- comprobaciones
 
+def _find_content_container(hwnd_main):
+    """Localiza content_container_ con umbrales escalados por DPI (sidebar Táctil = 96 lógicos)."""
+    ml, mt, _mr, _mb = get_rect(hwnd_main)
+    scale = get_window_scale(hwnd_main) or 1.0
+    min_x = ml + to_px(80, scale)
+    min_y = mt + to_px(80, scale)
+    direct = []
+    for h, cls, _txt in enum_children(hwnd_main):
+        if user32.GetParent(h) == hwnd_main and user32.IsWindowVisible(h):
+            r = get_rect(h)
+            w, hh = r[2] - r[0], r[3] - r[1]
+            if w > 0 and hh > 0:
+                direct.append((h, cls, r, w * hh))
+    candidates = [d for d in direct if d[2][0] >= min_x and d[2][1] >= min_y]
+    assert candidates, f"No se encontró content_container_ entre hijos directos: {direct}"
+    best = max(candidates, key=lambda d: d[3])
+    return best[0], best[2]
+
+
 def check_button_layout(hwnd_main, touch, name, shot=None):
     """El botón existe, mide el mínimo, cabe en la ventana y la pantalla no tiene texto cortado ni barra horizontal."""
     btns = buttons_list(hwnd_main, BTN_TEXT)
@@ -198,7 +218,7 @@ def check_button_layout(hwnd_main, touch, name, shot=None):
     assert (r[3] - r[1]) >= round(need * scale) - 1, f"{name}: botón de {h_log:.0f} lógicos < {need}"
     main_rc = get_rect(hwnd_main)
     assert r[0] >= main_rc[0] and r[2] <= main_rc[2] and r[1] >= main_rc[1] and r[3] <= main_rc[3], f"{name}: el botón sale de la ventana {r} vs {main_rc}"
-    content, _rc = find_content_container(hwnd_main)
+    content, _rc = _find_content_container(hwnd_main)
     clipped = detect_clipped_static_texts(content)
     assert clipped in (None, "", "-", []), f"{name}: texto cortado: {clipped}"
     has_h, _has_v = detect_panel_scrollbars(content)

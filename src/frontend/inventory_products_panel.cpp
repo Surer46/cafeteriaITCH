@@ -304,7 +304,7 @@ void InventoryProductsPanel::build_ui() {
 
     // --- Tarjeta izquierda: Catálogo de productos ---
     list_card_ = new CardPanel(this);
-    list_card_->SetMinSize(FromDIP(wxSize(touch ? 372 : 352, -1)));
+    list_card_->SetMinSize(FromDIP(wxSize(touch ? 372 : 362, -1)));
     auto* list_card_outer = new wxBoxSizer(wxVERTICAL);
     auto* list_sizer = new wxBoxSizer(wxVERTICAL);
 

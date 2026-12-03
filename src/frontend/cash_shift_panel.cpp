@@ -782,10 +782,10 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
         ui::apply_touch_row_height(history_list_);
     }
     history_list_->Bind(wxEVT_LIST_ITEM_SELECTED, &CashShiftPanel::on_hist_row_selected, this);
-    hl_s->Add(history_list_, 1, wxEXPAND | wxALL, FromDIP(16));
+    hl_s->Add(history_list_, 1, wxEXPAND | wxALL, FromDIP(12));
 
     hist_list_card_->SetSizer(hl_s);
-    hs->Add(hist_list_card_, 4, wxEXPAND | wxBOTTOM, FromDIP(8));
+    hs->Add(hist_list_card_, 3, wxEXPAND | wxBOTTOM, FromDIP(8));
 
     // Detalle inferior de corte seleccionado: altura del resumen calculada dinámicamente (sin cota fija de 98)
     hist_detail_card_ = new CardPanel(pnl_history_);
@@ -838,7 +838,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_detail_->SetForegroundColour(Theme::ColorText);
     hd_s->Add(lbl_hist_detail_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
     hist_detail_scroll_->SetSizer(hd_s);
-    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 14 : 10));
+    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 12 : 8));
 
     auto* hd_moves_col = new wxBoxSizer(wxVERTICAL);
     auto* lbl_hm_title = new wxStaticText(hist_detail_card_, wxID_ANY, wxT("Movimientos del corte"));
@@ -872,7 +872,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     hd_moves_col->Add(hist_movements_list_, 1, wxEXPAND);
     hd_outer->Add(hd_moves_col, 1, wxEXPAND);
 
-    hd_pad->Add(hd_outer, 1, wxEXPAND | wxALL, FromDIP(16));
+    hd_pad->Add(hd_outer, 1, wxEXPAND | wxALL, FromDIP(12));
     hist_detail_card_->SetSizer(hd_pad);
     hs->Add(hist_detail_card_, 8, wxEXPAND);
 
@@ -1141,10 +1141,11 @@ void CashShiftPanel::layout_history_detail() {
         ? (hist_detail_scroll_->GetSizer()->GetMinSize().GetHeight() + FromDIP(4))
         : FromDIP(98);
 
-    // Reservar siempre el alto mínimo de la sección "Movimientos del corte" + relleno de tarjeta (16*2) + gap (10)
+    // Reservar siempre el alto mínimo de la sección "Movimientos del corte" + relleno de tarjeta (12*2) + gap
     const int min_moves_block_h = FromDIP(touch ? 94 : 96) + FromDIP(28);
+    const int scroll_gap = FromDIP(touch ? 12 : 8);
     const int avail_for_scroll = (card_h > 0)
-        ? std::max(FromDIP(52), card_h - FromDIP(32) - FromDIP(10) - min_moves_block_h)
+        ? std::max(FromDIP(52), card_h - FromDIP(24) - scroll_gap - min_moves_block_h)
         : need_h;
     const int target_h = std::min(need_h, avail_for_scroll);
 
