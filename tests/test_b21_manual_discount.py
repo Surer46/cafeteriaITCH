@@ -23,6 +23,8 @@ import subprocess
 import sys
 import tempfile
 import time
+import ctypes
+from ctypes import wintypes
 
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
@@ -142,11 +144,101 @@ def close_empty_cart_box(pid, timeout=8.0):
     raise AssertionError("No apareció el aviso de carrito vacío")
 
 
+# Prototipos propios (instancias aparte para no alterar los argtypes compartidos de gui_dpi).
+_u32 = ctypes.WinDLL("user32", use_last_error=True)
+_g32 = ctypes.WinDLL("gdi32", use_last_error=True)
+_u32.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
+_u32.GetClassNameW.restype = ctypes.c_int
+_u32.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+_u32.SendMessageW.restype = ctypes.c_ssize_t
+_u32.GetDC.argtypes = [wintypes.HWND]
+_u32.GetDC.restype = wintypes.HDC
+_u32.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+_u32.ReleaseDC.restype = ctypes.c_int
+_g32.SelectObject.argtypes = [wintypes.HDC, wintypes.HGDIOBJ]
+_g32.SelectObject.restype = wintypes.HGDIOBJ
+_g32.GetTextMetricsW.argtypes = [wintypes.HDC, ctypes.c_void_p]
+_g32.GetTextMetricsW.restype = wintypes.BOOL
+_g32.GetObjectW.argtypes = [wintypes.HGDIOBJ, ctypes.c_int, ctypes.c_void_p]
+_g32.GetObjectW.restype = ctypes.c_int
+_g32.CreateFontIndirectW.argtypes = [ctypes.c_void_p]
+_g32.CreateFontIndirectW.restype = wintypes.HFONT
+_g32.DeleteObject.argtypes = [wintypes.HGDIOBJ]
+_g32.DeleteObject.restype = wintypes.BOOL
+_WM_GETFONT = 0x0031
+
+
+class _LOGFONTW(ctypes.Structure):
+    _fields_ = [(n, wintypes.LONG) for n in ("lfHeight", "lfWidth", "lfEscapement", "lfOrientation", "lfWeight")] + [
+        (n, wintypes.BYTE) for n in ("lfItalic", "lfUnderline", "lfStrikeOut", "lfCharSet", "lfOutPrecision",
+                                     "lfClipPrecision", "lfQuality", "lfPitchAndFamily")] + [
+        ("lfFaceName", wintypes.WCHAR * 32)]
+
+
+class _TEXTMETRICW(ctypes.Structure):
+    _fields_ = [(n, wintypes.LONG) for n in (
+        "tmHeight", "tmAscent", "tmDescent", "tmInternalLeading", "tmExternalLeading",
+        "tmAveCharWidth", "tmMaxCharWidth", "tmWeight", "tmOverhang",
+        "tmDigitizedAspectX", "tmDigitizedAspectY")] + [
+        ("tmFirstChar", wintypes.WCHAR), ("tmLastChar", wintypes.WCHAR),
+        ("tmDefaultChar", wintypes.WCHAR), ("tmBreakChar", wintypes.WCHAR),
+        ("tmItalic", wintypes.BYTE), ("tmUnderlined", wintypes.BYTE),
+        ("tmStruckOut", wintypes.BYTE), ("tmPitchAndFamily", wintypes.BYTE),
+        ("tmCharSet", wintypes.BYTE)]
+
+
+def _class_of(hwnd):
+    buf = ctypes.create_unicode_buffer(128)
+    _u32.GetClassNameW(hwnd, buf, 128)
+    return buf.value
+
+
+def _edit_text_height(hwnd):
+    """tmHeight de la fuente que usa el propio Edit (WM_GETFONT).
+
+    El HFONT pertenece al proceso de la aplicación y SelectObject no lo acepta desde este proceso:
+    se lee su LOGFONT con GetObjectW, se recrea igual aquí y se mide en un DC del control.
+    lfHeight ya viene en píxeles, así que tmHeight no depende del DPI del DC.
+    """
+    font = _u32.SendMessageW(hwnd, _WM_GETFONT, 0, 0)
+    assert font, f"El Edit {hwnd:#x} no devolvió fuente con WM_GETFONT"
+    lf = _LOGFONTW()
+    assert _g32.GetObjectW(font, ctypes.sizeof(lf), ctypes.byref(lf)) == ctypes.sizeof(lf),         f"GetObjectW no pudo leer la fuente del Edit {hwnd:#x}"
+    local_font = _g32.CreateFontIndirectW(ctypes.byref(lf))
+    assert local_font, f"CreateFontIndirectW falló para la fuente del Edit {hwnd:#x}"
+    try:
+        hdc = _u32.GetDC(hwnd)
+        assert hdc, f"GetDC falló para el Edit {hwnd:#x}"
+        try:
+            old = _g32.SelectObject(hdc, local_font)
+            assert old, f"SelectObject falló para la fuente del Edit {hwnd:#x}"
+            try:
+                tm = _TEXTMETRICW()
+                assert _g32.GetTextMetricsW(hdc, ctypes.byref(tm)), f"GetTextMetrics falló para el Edit {hwnd:#x}"
+                return tm.tmHeight
+            finally:
+                _g32.SelectObject(hdc, old)
+        finally:
+            _u32.ReleaseDC(hwnd, hdc)
+    finally:
+        _g32.DeleteObject(local_font)
+
+
 def assert_inside(hwnd_main, hwnd, name):
     m, r = get_rect(hwnd_main), get_rect(hwnd)
     assert r[0] >= m[0] and r[1] >= m[1] and r[2] <= m[2] and r[3] <= m[3], f"{name} sale de la ventana: {r} vs {m}"
     min_side = min_px(20, get_window_scale(hwnd_main) or 1.0)
-    assert r[3] - r[1] >= min_side and r[2] - r[0] >= min_side, f"{name} aplastado: {r}"
+    alto, ancho = r[3] - r[1], r[2] - r[0]
+    # Un Edit de una línea con su alto natural mide lo mismo que la altura de su letra (tmHeight de su
+    # propia fuente); se exige que no sea más bajo que eso. Botones y demás controles siguen con el
+    # mínimo fijo por escala.
+    if _class_of(hwnd).lower() == "edit":
+        min_alto = _edit_text_height(hwnd)
+        print(f"  [MEDIDA] {name}: Edit alto {alto} px, mínimo {min_alto} px (tmHeight)", flush=True)
+    else:
+        min_alto = min_side
+    assert alto >= min_alto, f"{name} aplastado: alto {alto} px < mínimo {min_alto} px ({r})"
+    assert ancho >= min_side, f"{name} aplastado: ancho {ancho} px < mínimo {min_side} px ({r})"
 
 
 def assert_dialog_ok(hwnd, name, shot):
