@@ -33,9 +33,9 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
     SetBackgroundColour(Theme::ColorBackground);
 
     const bool touch = Theme::is_touch();
-    const int btn_h = FromDIP(touch ? 72 : 36);
-    const int arrow_w = FromDIP(touch ? 48 : 36);
-    const int bar_h = btn_h + FromDIP(8);
+    const int btn_h = Theme::px(this, touch ? 72 : 36);
+    const int arrow_w = Theme::px(this, touch ? 48 : 36);
+    const int bar_h = btn_h + Theme::px(this, 8);
     SetMinSize(wxSize(-1, bar_h));
 
     auto* root_sizer = new wxBoxSizer(wxHORIZONTAL);
@@ -43,7 +43,7 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
 
     btn_prev_ = create_scroll_arrow_button(this, wxT("<"), arrow_w, btn_h);
     btn_prev_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { scroll_by_step(-1); });
-    root_sizer->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(4));
+    root_sizer->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 4));
 
     scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxHSCROLL);
     scroll_->SetBackgroundColour(Theme::ColorBackground);
@@ -60,7 +60,7 @@ SubnavBar::SubnavBar(wxWindow* parent, OnSubsectionChangedCallback callback)
 
     btn_next_ = create_scroll_arrow_button(this, wxT(">"), arrow_w, btn_h);
     btn_next_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { scroll_by_step(+1); });
-    root_sizer->Add(btn_next_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxTOP | wxBOTTOM, FromDIP(4));
+    root_sizer->Add(btn_next_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxTOP | wxBOTTOM, Theme::px(this, 4));
 
     root_sizer->AddSpacer(Theme::get_spacing_sm(this));
     SetSizer(root_sizer);
@@ -144,11 +144,11 @@ void SubnavBar::rebuild_buttons() {
 
     const bool touch = Theme::is_touch();
     const int btn_h_log = touch ? 72 : 36;
-    const int btn_h = FromDIP(btn_h_log);
-    const int arrow_w = FromDIP(touch ? 48 : 36);
-    const int bar_h = btn_h + FromDIP(8);
-    const int btn_pad_x = FromDIP(12);
-    const int gap_x = FromDIP(touch ? 6 : 4);
+    const int btn_h = Theme::px(this, btn_h_log);
+    const int arrow_w = Theme::px(this, touch ? 48 : 36);
+    const int bar_h = btn_h + Theme::px(this, 8);
+    const int btn_pad_x = Theme::px(this, 12);
+    const int gap_x = Theme::px(this, touch ? 6 : 4);
     const wxFont bold_font = Theme::get_font_body(wxFONTWEIGHT_BOLD);
 
     SetMinSize(wxSize(-1, bar_h));
@@ -193,7 +193,7 @@ void SubnavBar::rebuild_buttons() {
             // El texto debe caber en el área cliente: al relleno se suma el borde real que dibuja el sistema
             // (métrica de borde con DPI de esta ventana, a cada lado), que no escala como FromDIP.
             const int border_x = 2 * wxSystemSettings::GetMetric(wxSYS_EDGE_X, btn);
-            btn_w = std::max(FromDIP(52), text_w + btn_pad_x + border_x);
+            btn_w = std::max(Theme::px(this, 52), text_w + btn_pad_x + border_x);
             btn->SetMinSize(wxSize(btn_w, btn_h));
         }
 
@@ -217,7 +217,7 @@ void SubnavBar::rebuild_buttons() {
         for (const auto& it : items_) {
             if (it.button) max_tile_h = std::max(max_tile_h, it.button->GetMinHeight());
         }
-        final_bar_h = max_tile_h + FromDIP(8);
+        final_bar_h = max_tile_h + Theme::px(this, 8);
         SetMinSize(wxSize(-1, final_bar_h));
         if (scroll_) scroll_->SetMinSize(wxSize(-1, final_bar_h));
         content_width_px_ = 0;
@@ -302,7 +302,7 @@ void SubnavBar::update_scroll_controls() {
     }
     Layout();
 
-    const int bar_h = std::max(GetMinHeight(), FromDIP(Theme::is_touch() ? 72 : 36) + FromDIP(8));
+    const int bar_h = std::max(GetMinHeight(), Theme::px(this, Theme::is_touch() ? 72 : 36) + Theme::px(this, 8));
     const int view_w = std::max(0, scroll_->GetClientSize().GetWidth());
     const int max_scroll = std::max(0, content_width_px_ - view_w);
     int cur_x = scroll_->GetViewStart().x;
@@ -341,7 +341,7 @@ void SubnavBar::scroll_by_step(int direction) {
     }
 
     const int cur_x = scroll_->GetViewStart().x;
-    const int gap_x = FromDIP(4);
+    const int gap_x = Theme::px(this, 4);
     int target_x = cur_x;
 
     if (direction > 0) {
@@ -360,7 +360,7 @@ void SubnavBar::scroll_by_step(int direction) {
             x_acc = b_right + gap_x;
         }
         if (!found || target_x <= cur_x) {
-            target_x = std::min(max_scroll, cur_x + std::max(FromDIP(120), view_w / 2));
+            target_x = std::min(max_scroll, cur_x + std::max(Theme::px(this, 120), view_w / 2));
         }
     } else {
         std::vector<std::pair<int, int>> spans;
@@ -382,7 +382,7 @@ void SubnavBar::scroll_by_step(int direction) {
             }
         }
         if (!found || target_x >= cur_x) {
-            target_x = std::max(0, cur_x - std::max(FromDIP(120), view_w / 2));
+            target_x = std::max(0, cur_x - std::max(Theme::px(this, 120), view_w / 2));
         }
     }
 
@@ -407,7 +407,7 @@ void SubnavBar::ensure_active_visible() {
     }
 
     const int cur_x = scroll_->GetViewStart().x;
-    const int gap_x = FromDIP(4);
+    const int gap_x = Theme::px(this, 4);
     int x_acc = 0;
     for (const auto& item : items_) {
         if (!item.button) continue;

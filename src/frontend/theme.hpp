@@ -60,7 +60,22 @@ public:
     static void load_station_fullscreen();
     static void save_station_fullscreen(bool fullscreen);
 
-    // Métricas dinámicas por perfil (en píxeles escalados para `win` usando su FromDIP)
+    // B29: conversión de unidades lógicas a píxeles físicos para `win`.
+    // En Estándar, y en Táctil con Windows al 125 % o más, equivale exactamente a `win->FromDIP(v)`.
+    // En Táctil con una escala menor (por ejemplo 100 %), se multiplica además por
+    // max(1,0; 1,25 / escala de la ventana), para que Táctil se vea como al 125 %.
+    // `win` nulo devuelve las unidades lógicas sin cambio. `wxDefaultCoord` (-1) se conserva.
+    static double touch_factor(const wxWindow* win);
+    static int px(const wxWindow* win, int logical);
+    static wxSize px(const wxWindow* win, const wxSize& logical);
+    static wxPoint px(const wxWindow* win, const wxPoint& logical);
+
+    // Escala de referencia (1,0 = 96 DPI) para fuentes e iconos, que no reciben ventana.
+    // La fija la ventana principal al crearse y cuando cambia su DPI; antes se usa la del monitor principal.
+    static void set_reference_scale(double scale);
+    static double touch_font_factor();
+
+    // Métricas dinámicas por perfil (en píxeles escalados para `win` con Theme::px)
     static int get_spacing_xs(const wxWindow* win);
     static int get_spacing_sm(const wxWindow* win);
     static int get_spacing_md(const wxWindow* win);
@@ -109,6 +124,7 @@ private:
     static UiProfile current_profile_;
     static bool current_fullscreen_;
     static bool fonts_registered_;
+    static double reference_scale_;
     static std::vector<std::string> registered_font_paths_;
 
     // Caché de iconos: (name, width, height, hex_color) -> wxBitmapBundle

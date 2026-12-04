@@ -29,6 +29,7 @@ import time
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from gui_dpi import (
+    touch_factor,
     REPO_ROOT,
     RELEASE_EXE,
     DEBUG_EXE,
@@ -188,7 +189,9 @@ def measure_dialog(hwnd, touch, name, shot):
     left, top, right, bottom = get_rect(hwnd)
     screen = work_area(hwnd)
     assert left >= screen[0] and top >= screen[1] and right <= screen[2] and bottom <= screen[3], f"{name}: fuera de la pantalla"
-    wl, hl = (right - left) / scale, (bottom - top) / scale
+    # B29a: en Táctil las unidades lógicas de la app llevan el factor Táctil (1,25 al 100 %, 1 al 125 %).
+    unit = scale * (touch_factor(scale) if touch else 1.0)
+    wl, hl = (right - left) / unit, (bottom - top) / unit
     assert wl <= 960 and hl <= 600, f"{name} mide {wl:.0f}x{hl:.0f} lógicos (> 960x600)"
     need = min_px(48 if touch else 34, scale)
     boxes = []

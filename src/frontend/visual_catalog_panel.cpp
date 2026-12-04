@@ -283,8 +283,10 @@ void VisualCatalogPanel::on_panel_size(wxSizeEvent& evt) {
     evt.Skip();
     if (destroying_) return;
     // Con poca altura el resumen oculta el renglón del turno para dejar espacio a las líneas del carrito.
+    // B29a: el umbral usa Theme::px porque la tarjeta del resumen (CartSummaryCard) ya crece con el factor
+    // Táctil; con FromDIP la tarjeta no se compactaba al 100 % y el área de líneas quedaba en 0 px.
     const int height = GetClientSize().GetHeight();
-    summary_->set_compact(height < FromDIP(Theme::is_touch() ? 470 : 430), height < FromDIP(500));
+    summary_->set_compact(height < Theme::px(this, Theme::is_touch() ? 470 : 430), height < Theme::px(this, 500));
 }
 
 // ------------------------------------------------------------------------------------------------ categorías

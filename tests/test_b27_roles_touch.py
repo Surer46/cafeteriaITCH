@@ -31,6 +31,7 @@ from ctypes import wintypes
 
 import login_lib
 from gui_dpi import (
+    touch_to_px,
     REPO_ROOT,
     RELEASE_EXE,
     user32,
@@ -233,7 +234,7 @@ def measure_roles(hwnd, titles, touch, label, shot):
     it = get_list_item_rect(h_list, 0)
     row_h = it[3] - it[1]
     if touch:
-        want = to_px(TOUCH_ROW_LOGICAL, scale)
+        want = touch_to_px(TOUCH_ROW_LOGICAL, scale)   # con el factor de Táctil al 100 % (B29a)
         # El rectángulo del ítem es la imagen de apply_touch_row_height (FromDIP(42)) más el filete
         # propio del control (medido: 54 px sobre 52 px a 125 %): nunca menor y a lo sumo 3 px mayor.
         assert want <= row_h <= want + 3, (

@@ -29,6 +29,7 @@ from ctypes import wintypes
 sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 from gui_dpi import (
+    touch_factor,
     REPO_ROOT,
     RELEASE_EXE,
     DEBUG_EXE,
@@ -241,11 +242,30 @@ def assert_inside(hwnd_main, hwnd, name):
     assert ancho >= min_side, f"{name} aplastado: ancho {ancho} px < mínimo {min_side} px ({r})"
 
 
+def _app_is_touch(hwnd):
+    """Perfil de la app dueña del diálogo: Táctil si su ventana principal muestra el botón «Estándar»."""
+    root, seen = hwnd, set()
+    while root and root not in seen:
+        seen.add(root)
+        owner = user32.GetWindow(root, 4)   # GW_OWNER
+        if not owner:
+            break
+        root = owner
+    return any(c.lower() == "button" and t == "Estándar" and user32.IsWindowVisible(h)
+               for (h, c, t) in enum_children(root))
+
+
 def assert_dialog_ok(hwnd, name, shot):
-    """El diálogo cabe en 960x600 lógicos, sin texto cortado, sin barras y con sus controles dentro."""
+    """El diálogo cabe en 960x600 lógicos, sin texto cortado, sin barras y con sus controles dentro.
+
+    En Táctil con Windows al 100 % el lógico de la app mide 1,25 px por unidad (Theme::px, B29a); el
+    diálogo se mide en esas unidades, igual que la ventana mínima (960x600 x 1,25 = 1200x750 px). Al 125 %
+    o más, y en Estándar, el factor es 1,0 y la medida no cambia.
+    """
     scale = get_window_scale(hwnd) or 1.0
+    unit = scale * (touch_factor(scale) if _app_is_touch(hwnd) else 1.0)
     l, t, r, b = get_rect(hwnd)
-    wl, hl = (r - l) / scale, (b - t) / scale
+    wl, hl = (r - l) / unit, (b - t) / unit
     assert wl <= 960 and hl <= 600, f"{name} mide {wl:.0f}x{hl:.0f} lógicos (> 960x600)"
     clipped = detect_clipped_static_texts(hwnd)
     assert clipped in (None, "", "-", []), f"Texto cortado en {name}: {clipped}"

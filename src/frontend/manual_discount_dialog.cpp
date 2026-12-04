@@ -15,9 +15,9 @@ wxButton* dialog_button(wxWindow* parent, int id, const wxString& label, int hei
     auto* b = new wxButton(parent, id, label);
     if (primary) Theme::style_button_primary(b, height);
     else Theme::style_button_secondary(b, height);
-    const int w = b->GetTextExtent(label).GetWidth() + b->FromDIP(36);
+    const int w = b->GetTextExtent(label).GetWidth() + Theme::px(b, 36);
     b->InvalidateBestSize();
-    b->SetMinSize(wxSize(std::max(w, b->GetBestSize().GetWidth()), std::max(b->FromDIP(height), b->GetBestSize().GetHeight())));
+    b->SetMinSize(wxSize(std::max(w, b->GetBestSize().GetWidth()), std::max(Theme::px(b, height), b->GetBestSize().GetHeight())));
     return b;
 }
 
@@ -36,7 +36,7 @@ ManualDiscountDialog::ManualDiscountDialog(wxWindow* parent, std::shared_ptr<con
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int ctrl_h = touch ? 48 : 34;
-    wrap_px_ = FromDIP(touch ? 400 : 360);
+    wrap_px_ = Theme::px(this, touch ? 400 : 360);
 
     auto cart = cart_service_->get_cart();
     const bool has_discount = cart.is_success() && cart.value().has_manual_discount;
@@ -50,47 +50,47 @@ ManualDiscountDialog::ManualDiscountDialog(wxWindow* parent, std::shared_ptr<con
                                            + from_utf8(contracts::Money::from_cents(net).to_string()));
         lbl_total->SetFont(Theme::get_font_body());
         lbl_total->SetForegroundColour(Theme::ColorTextSecondary);
-        col->Add(lbl_total, 0, wxBOTTOM, FromDIP(8));
+        col->Add(lbl_total, 0, wxBOTTOM, Theme::px(this, 8));
     }
 
     auto* kinds = new wxBoxSizer(wxHORIZONTAL);
     btn_amount_ = dialog_button(this, wxID_ANY, wxString::FromUTF8("Monto ($)"), ctrl_h, true);
     btn_percent_ = dialog_button(this, wxID_ANY, wxString::FromUTF8("Porcentaje (%)"), ctrl_h, false);
-    kinds->Add(btn_amount_, 1, wxRIGHT, FromDIP(8));
+    kinds->Add(btn_amount_, 1, wxRIGHT, Theme::px(this, 8));
     kinds->Add(btn_percent_, 1);
-    col->Add(kinds, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    col->Add(kinds, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     lbl_value_ = caption(this, wxString::FromUTF8("Monto del descuento"));
-    col->Add(lbl_value_, 0, wxBOTTOM, FromDIP(4));
-    col->Add(ui::make_text_field(this, txt_value_, ctrl_h, -1, Theme::get_font_subtitle()), 0, wxEXPAND | wxBOTTOM, FromDIP(8));
-    col->Add(caption(this, wxString::FromUTF8("Motivo (obligatorio)")), 0, wxBOTTOM, FromDIP(4));
-    col->Add(ui::make_text_field(this, txt_reason_, ctrl_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    col->Add(lbl_value_, 0, wxBOTTOM, Theme::px(this, 4));
+    col->Add(ui::make_text_field(this, txt_value_, ctrl_h, -1, Theme::get_font_subtitle()), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
+    col->Add(caption(this, wxString::FromUTF8("Motivo (obligatorio)")), 0, wxBOTTOM, Theme::px(this, 4));
+    col->Add(ui::make_text_field(this, txt_reason_, ctrl_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
     txt_reason_->SetMaxLength(200);
 
     lbl_message_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_message_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     // Dos renglones reservados: el diálogo no cambia de tamaño al escribir.
-    lbl_message_->SetMinSize(wxSize(wrap_px_, 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    col->Add(lbl_message_, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    lbl_message_->SetMinSize(wxSize(wrap_px_, 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    col->Add(lbl_message_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     if (has_discount) {
         auto* btn_remove = dialog_button(this, wxID_ANY, wxString::FromUTF8("Quitar descuento"), ctrl_h, false);
         btn_remove->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_remove(); });
-        buttons->Add(btn_remove, 0, wxRIGHT, FromDIP(8));
+        buttons->Add(btn_remove, 0, wxRIGHT, Theme::px(this, 8));
     }
     buttons->AddStretchSpacer(1);
     auto* btn_cancel = dialog_button(this, wxID_CANCEL, wxString::FromUTF8("Cancelar"), ctrl_h, false);
     auto* btn_apply = dialog_button(this, wxID_ANY, wxString::FromUTF8("Aplicar"), ctrl_h, true);
-    buttons->Add(btn_cancel, 0, wxRIGHT, FromDIP(8));
+    buttons->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 8));
     buttons->Add(btn_apply, 0);
     col->Add(buttons, 0, wxEXPAND);
 
-    outer->Add(col, 1, wxEXPAND | wxALL, FromDIP(16));
+    outer->Add(col, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     if (touch) {
         keypad_ = new ui::NumericKeypad(this, true, false);
         keypad_->set_target_field(txt_value_, false);
-        outer->Add(keypad_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
+        outer->Add(keypad_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 16));
     }
     SetSizerAndFit(outer);
     CentreOnParent();
@@ -206,7 +206,7 @@ DiscountAuthorizationDialog::DiscountAuthorizationDialog(wxWindow* parent, std::
     SetBackgroundColour(Theme::ColorSurface);
     const bool touch = Theme::is_touch();
     const int ctrl_h = touch ? 48 : 34;
-    wrap_px_ = FromDIP(touch ? 400 : 340);
+    wrap_px_ = Theme::px(this, touch ? 400 : 340);
 
     auto* col = new wxBoxSizer(wxVERTICAL);
     auto* intro = new wxStaticText(this, wxID_ANY, wxString::FromUTF8(
@@ -214,27 +214,27 @@ DiscountAuthorizationDialog::DiscountAuthorizationDialog(wxWindow* parent, std::
     intro->SetFont(Theme::get_font_body());
     intro->SetForegroundColour(Theme::ColorTextSecondary);
     intro->Wrap(wrap_px_);
-    col->Add(intro, 0, wxBOTTOM, FromDIP(12));
-    col->Add(caption(this, wxString::FromUTF8("Usuario")), 0, wxBOTTOM, FromDIP(4));
-    col->Add(ui::make_text_field(this, txt_user_, ctrl_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(8));
-    col->Add(caption(this, wxString::FromUTF8("Contraseña")), 0, wxBOTTOM, FromDIP(4));
+    col->Add(intro, 0, wxBOTTOM, Theme::px(this, 12));
+    col->Add(caption(this, wxString::FromUTF8("Usuario")), 0, wxBOTTOM, Theme::px(this, 4));
+    col->Add(ui::make_text_field(this, txt_user_, ctrl_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
+    col->Add(caption(this, wxString::FromUTF8("Contraseña")), 0, wxBOTTOM, Theme::px(this, 4));
     col->Add(ui::make_text_field(this, txt_password_, ctrl_h, -1, Theme::get_font_body(), wxTE_PASSWORD | wxTE_PROCESS_ENTER),
-             0, wxEXPAND | wxBOTTOM, FromDIP(8));
+             0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    lbl_error_->SetMinSize(wxSize(wrap_px_, 2 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    lbl_error_->SetMinSize(wxSize(wrap_px_, 2 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     buttons->AddStretchSpacer(1);
     auto* btn_cancel = dialog_button(this, wxID_CANCEL, wxString::FromUTF8("Cancelar"), ctrl_h, false);
     auto* btn_ok = dialog_button(this, wxID_ANY, wxString::FromUTF8("Autorizar"), ctrl_h, true);
-    buttons->Add(btn_cancel, 0, wxRIGHT, FromDIP(8));
+    buttons->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 8));
     buttons->Add(btn_ok, 0);
     col->Add(buttons, 0, wxEXPAND);
 
     auto* outer = new wxBoxSizer(wxVERTICAL);
-    outer->Add(col, 1, wxEXPAND | wxALL, FromDIP(16));
+    outer->Add(col, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     SetSizerAndFit(outer);
     CentreOnParent();
 

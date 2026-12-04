@@ -30,9 +30,29 @@ MainWindow::MainWindow(const services::ServiceRegistry& services)
       key_filter_(std::make_unique<FullscreenKeyFilter>(this)),
       update_poll_timer_(this) {
     Theme::apply_app_icon(this);
-    SetClientSize(FromDIP(wxSize(1200, 720)));
-    SetMinClientSize(FromDIP(wxSize(960, 600)));
+    // B29: la escala de esta ventana fija el factor de Táctil para fuentes e iconos.
+    Theme::set_reference_scale(GetDPIScaleFactor());
+    SetClientSize(Theme::px(this, wxSize(1200, 720)));
+    apply_min_client_size();
+    Bind(wxEVT_DPI_CHANGED, [this](wxDPIChangedEvent& evt) {
+        evt.Skip();
+        Theme::set_reference_scale(GetDPIScaleFactor());
+        schedule_profile_refresh();
+    });
     setup_ui();
+}
+
+void MainWindow::apply_min_client_size() {
+    // El mínimo lógico validado (960x600) crece con el factor de Táctil: al 100 % son 1200x750 px.
+    const wxSize min_client = Theme::px(this, wxSize(960, 600));
+    SetMinClientSize(min_client);
+    if (IsShown() && !IsMaximized() && !IsFullScreen()) {
+        const wxSize cur = GetClientSize();
+        if (cur.GetWidth() < min_client.GetWidth() || cur.GetHeight() < min_client.GetHeight()) {
+            SetClientSize(wxSize(std::max(cur.GetWidth(), min_client.GetWidth()),
+                                 std::max(cur.GetHeight(), min_client.GetHeight())));
+        }
+    }
 }
 
 MainWindow::~MainWindow() {
@@ -263,6 +283,8 @@ void MainWindow::apply_profile_refresh() {
     if (destroying_) {
         return;
     }
+    Theme::set_reference_scale(GetDPIScaleFactor());
+    apply_min_client_size();
     bool did_freeze = false;
     if (IsShown()) {
         Freeze();
@@ -328,7 +350,7 @@ void MainWindow::update_content_view() {
                 "Acceso Denegado",
                 "Error 403: " + config_res.error_message()
             );
-            content_sizer_->Add(current_view_, 1, wxEXPAND | wxALL, FromDIP(12));
+            content_sizer_->Add(current_view_, 1, wxEXPAND | wxALL, Theme::px(this, 12));
             content_container_->Layout();
             return;
         }
@@ -408,7 +430,7 @@ void MainWindow::update_content_view() {
         current_view_ = create_placeholder_view(content_container_, section_label + " > " + current_subsection_, desc);
     }
 
-    content_sizer_->Add(current_view_, 1, wxEXPAND | wxALL, FromDIP(12));
+    content_sizer_->Add(current_view_, 1, wxEXPAND | wxALL, Theme::px(this, 12));
     content_container_->Layout();
 }
 
@@ -417,24 +439,24 @@ wxPanel* MainWindow::create_placeholder_view(wxWindow* parent, const std::string
     panel->set_card_background(Theme::ColorSurface);
     auto* sizer = new wxBoxSizer(wxVERTICAL);
 
-    sizer->AddSpacer(FromDIP(20));
+    sizer->AddSpacer(Theme::px(this, 20));
 
     auto* t = new wxStaticText(panel, wxID_ANY, wxString::FromUTF8(title.c_str()));
     t->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     t->SetForegroundColour(Theme::ColorBrandDeep);
-    sizer->Add(t, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    sizer->Add(t, 0, wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     auto* d = new wxStaticText(panel, wxID_ANY, wxString::FromUTF8(desc.c_str()));
     d->SetFont(Theme::get_font_body());
     d->SetForegroundColour(Theme::ColorText);
-    sizer->Add(d, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    sizer->Add(d, 0, wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     auto* note = new wxStaticText(panel, wxID_ANY,
         wxT("Base integrable preparada: contratos compartidos, almacenamiento SQLite embebido\n")
         wxT("y componentes visuales nativos conforme al sistema de diseño Cupertino / ITCH II."));
     note->SetFont(Theme::get_font_small());
     note->SetForegroundColour(Theme::ColorTextSecondary);
-    sizer->Add(note, 0, wxLEFT | wxRIGHT, FromDIP(16));
+    sizer->Add(note, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     sizer->AddStretchSpacer(1);
     panel->SetSizer(sizer);
@@ -544,7 +566,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
             const wxString ver_wx = wxString::FromUTF8(st_res.value().available_version.c_str());
             const bool touch = Theme::is_touch();
             const int btn_h = touch ? 48 : 38;
-            const int wrap_w = FromDIP(touch ? 560 : 460);
+            const int wrap_w = Theme::px(this, touch ? 560 : 460);
 
             wxDialog dlg(
                 this,
@@ -561,7 +583,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
             auto* lbl_head = new wxStaticText(&dlg, wxID_ANY, wxT("Actualización lista para instalar"));
             lbl_head->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
             lbl_head->SetForegroundColour(Theme::ColorBrandDeep);
-            root->Add(lbl_head, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+            root->Add(lbl_head, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
             auto* lbl_body = new wxStaticText(
                 &dlg,
@@ -574,7 +596,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
             lbl_body->SetFont(Theme::get_font_body());
             lbl_body->SetForegroundColour(Theme::ColorText);
             lbl_body->Wrap(wrap_w);
-            root->Add(lbl_body, 0, wxALL, FromDIP(20));
+            root->Add(lbl_body, 0, wxALL, Theme::px(this, 20));
 
             auto* btn_row = new wxBoxSizer(wxHORIZONTAL);
             btn_row->AddStretchSpacer(1);
@@ -583,7 +605,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
             Theme::style_button_secondary(btn_skip, btn_h);
             Theme::ensure_button_min_size(btn_skip, 180, btn_h);
             btn_skip->Bind(wxEVT_BUTTON, [&dlg](wxCommandEvent&) { dlg.EndModal(wxID_NO); });
-            btn_row->Add(btn_skip, 0, wxRIGHT, FromDIP(12));
+            btn_row->Add(btn_skip, 0, wxRIGHT, Theme::px(this, 12));
 
             auto* btn_install = new wxButton(&dlg, wxID_OK, wxT("Cerrar e instalar"));
             Theme::style_button_primary(btn_install, btn_h);
@@ -591,7 +613,7 @@ void MainWindow::on_close(wxCloseEvent& evt) {
             btn_install->Bind(wxEVT_BUTTON, [&dlg](wxCommandEvent&) { dlg.EndModal(wxID_OK); });
             btn_row->Add(btn_install, 0);
 
-            root->Add(btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(20));
+            root->Add(btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 20));
             dlg.SetSizerAndFit(root);
             dlg.CentreOnParent();
 

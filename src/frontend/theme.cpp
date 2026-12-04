@@ -5,6 +5,8 @@
 #include <wx/file.h>
 #include <wx/dcbuffer.h>
 #include <wx/graphics.h>
+#include <wx/display.h>
+#include <cmath>
 
 #ifdef _WIN32
 #include <windows.h>
@@ -37,6 +39,7 @@ std::string Theme::data_dir_ = "";
 UiProfile Theme::current_profile_ = UiProfile::Standard;
 bool Theme::current_fullscreen_ = false;
 bool Theme::fonts_registered_ = false;
+double Theme::reference_scale_ = 0.0;
 std::vector<std::string> Theme::registered_font_paths_;
 std::map<Theme::IconKey, wxBitmapBundle> Theme::icon_cache_;
 
@@ -195,8 +198,22 @@ bool Theme::is_touch() {
 
 namespace {
 
+// Escala con la que Táctil quedó validado (Windows al 125 %).
+constexpr double kTouchReferenceScale = 1.25;
+
+double touch_factor_for_scale(double scale) {
+    if (!Theme::is_touch() || !(scale > 0.0)) return 1.0;
+    const double f = kTouchReferenceScale / scale;
+    return f > 1.0 ? f : 1.0;
+}
+
+int scale_coord(int physical, double factor) {
+    if (physical == wxDefaultCoord) return wxDefaultCoord;
+    return static_cast<int>(std::lround(static_cast<double>(physical) * factor));
+}
+
 int scale_metric(const wxWindow* win, int logical_px) {
-    return win ? win->FromDIP(logical_px) : logical_px;
+    return Theme::px(win, logical_px);
 }
 
 void apply_button_style(wxButton* btn, const wxColour& bg, const wxColour& fg,
@@ -210,6 +227,47 @@ void apply_button_style(wxButton* btn, const wxColour& bg, const wxColour& fg,
 }
 
 } // namespace
+
+double Theme::touch_factor(const wxWindow* win) {
+    if (!win) return 1.0;
+    return touch_factor_for_scale(win->GetDPIScaleFactor());
+}
+
+int Theme::px(const wxWindow* win, int logical) {
+    if (!win) return logical;
+    const double f = touch_factor(win);
+    if (f == 1.0) return win->FromDIP(logical);
+    return scale_coord(win->FromDIP(logical), f);
+}
+
+wxSize Theme::px(const wxWindow* win, const wxSize& logical) {
+    if (!win) return logical;
+    const double f = touch_factor(win);
+    const wxSize phys = win->FromDIP(logical);
+    if (f == 1.0) return phys;
+    return wxSize(scale_coord(phys.x, f), scale_coord(phys.y, f));
+}
+
+wxPoint Theme::px(const wxWindow* win, const wxPoint& logical) {
+    if (!win) return logical;
+    const double f = touch_factor(win);
+    const wxPoint phys = win->FromDIP(logical);
+    if (f == 1.0) return phys;
+    return wxPoint(scale_coord(phys.x, f), scale_coord(phys.y, f));
+}
+
+void Theme::set_reference_scale(double scale) {
+    if (scale > 0.0) reference_scale_ = scale;
+}
+
+double Theme::touch_font_factor() {
+    double scale = reference_scale_;
+    if (!(scale > 0.0)) {
+        // Antes de existir la ventana principal (inicio de sesión, alta del Dueño): monitor principal.
+        scale = wxDisplay(0u).GetScaleFactor();
+    }
+    return touch_factor_for_scale(scale);
+}
 
 int Theme::get_spacing_xs(const wxWindow* win) { return scale_metric(win, is_touch() ? 6 : 4); }
 int Theme::get_spacing_sm(const wxWindow* win) { return scale_metric(win, is_touch() ? 12 : 8); }
@@ -225,6 +283,11 @@ int Theme::get_primary_button_height(const wxWindow* win) { return scale_metric(
 int Theme::get_touch_target_min(const wxWindow* win) { return scale_metric(win, is_touch() ? 48 : 40); }
 
 wxFont Theme::get_font(int size_pt, wxFontWeight weight, bool italic) {
+    // B29: en Táctil por debajo del 125 % la letra crece con el mismo factor, redondeada al pt.
+    const double f = touch_font_factor();
+    if (f != 1.0) {
+        size_pt = static_cast<int>(std::lround(static_cast<double>(size_pt) * f));
+    }
     wxFont font(wxFontInfo(size_pt).Family(wxFONTFAMILY_SWISS).FaceName("Roboto").Weight(weight).Italic(italic));
     if (!font.IsOk()) {
         font = wxFont(wxFontInfo(size_pt).Family(wxFONTFAMILY_SWISS).Weight(weight).Italic(italic));
@@ -252,8 +315,15 @@ wxFont Theme::get_font_hero(wxFontWeight weight) {
     return get_font(is_touch() ? 24 : 22, weight);
 }
 
-wxBitmapBundle Theme::get_icon(const std::string& icon_name, const wxSize& size, const wxColour& tint_color) {
+wxBitmapBundle Theme::get_icon(const std::string& icon_name, const wxSize& logical_size, const wxColour& tint_color) {
     unsigned long color_val = tint_color.IsOk() ? tint_color.GetRGB() : 0xFFFFFFFF;
+    // B29: el icono crece en Táctil con el mismo factor que la letra; el tamaño sigue siendo lógico
+    // (el bundle lo convierte después a la DPI de la ventana).
+    wxSize size = logical_size;
+    const double f = touch_font_factor();
+    if (f != 1.0) {
+        size = wxSize(scale_coord(logical_size.GetWidth(), f), scale_coord(logical_size.GetHeight(), f));
+    }
     IconKey key{icon_name, size.GetWidth(), size.GetHeight(), color_val};
 
     auto it = icon_cache_.find(key);
@@ -339,9 +409,9 @@ void Theme::ensure_button_min_size(wxButton* btn, int min_width_logical, int min
     btn->InvalidateBestSize();
     const wxSize best = btn->GetBestSize();
     const wxSize cur_min = btn->GetMinSize();
-    const int req_h = (min_height_logical > 0) ? btn->FromDIP(min_height_logical) : cur_min.GetHeight();
+    const int req_h = (min_height_logical > 0) ? Theme::px(btn, min_height_logical) : cur_min.GetHeight();
     const int final_h = (req_h > 0) ? std::max(req_h, best.GetHeight()) : -1;
-    const int req_w = (min_width_logical > 0) ? btn->FromDIP(min_width_logical) : cur_min.GetWidth();
+    const int req_w = (min_width_logical > 0) ? Theme::px(btn, min_width_logical) : cur_min.GetWidth();
     const int final_w = (req_w > 0) ? std::max(req_w, best.GetWidth()) : -1;
     btn->SetMinSize(wxSize(final_w, final_h));
 }
@@ -377,7 +447,7 @@ void Theme::setup_button_icon(wxButton* btn, const std::string& icon_name, const
     if (ico.IsOk()) {
         btn->SetBitmap(ico);
         btn->SetBitmapPosition(wxLEFT);
-        btn->SetBitmapMargins(btn->FromDIP(is_touch() ? 10 : 8), 0);
+        btn->SetBitmapMargins(Theme::px(btn, is_touch() ? 10 : 8), 0);
         ensure_button_min_size(btn);
     }
 }
@@ -429,8 +499,8 @@ void CardPanel::on_paint(wxPaintEvent&) {
         return;
     }
 
-    const int bw = (border_width_ > 0) ? std::max(1, FromDIP(border_width_)) : 0;
-    const double rad = static_cast<double>(FromDIP(corner_radius_));
+    const int bw = (border_width_ > 0) ? std::max(1, Theme::px(this, border_width_)) : 0;
+    const double rad = static_cast<double>(Theme::px(this, corner_radius_));
 
     gc->SetBrush(wxBrush(bg_colour_));
     if (bw > 0) {
@@ -472,9 +542,9 @@ wxSize StatusBadge::DoGetBestSize() const {
     wxClientDC dc(const_cast<StatusBadge*>(this));
     dc.SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     wxSize textSize = dc.GetTextExtent(text_);
-    int w = textSize.GetWidth() + FromDIP(38);
-    int min_h = FromDIP(Theme::is_touch() ? 34 : 28);
-    int h = textSize.GetHeight() + FromDIP(10);
+    int w = textSize.GetWidth() + Theme::px(this, 38);
+    int min_h = Theme::px(this, Theme::is_touch() ? 34 : 28);
+    int h = textSize.GetHeight() + Theme::px(this, 10);
     if (h < min_h) h = min_h;
     return wxSize(w, h);
 }
@@ -494,7 +564,7 @@ void StatusBadge::on_paint(wxPaintEvent&) {
     wxColour bg = is_open_ ? Theme::ColorSuccessSoft : Theme::ColorBorderSubtle;
     wxColour border = is_open_ ? Theme::ColorSuccess : Theme::ColorBorder;
     wxColour text_col = is_open_ ? Theme::ColorSuccess : Theme::ColorTextSecondary;
-    const int bw = std::max(1, FromDIP(1));
+    const int bw = std::max(1, Theme::px(this, 1));
 
     wxGraphicsContext* gc = wxGraphicsContext::Create(dc);
     if (gc) {
@@ -506,8 +576,8 @@ void StatusBadge::on_paint(wxPaintEvent&) {
         gc->DrawRoundedRectangle(off, off, sz.GetWidth() - bw, sz.GetHeight() - bw, radius);
 
         // Indicador circular (dot)
-        double dot_radius = FromDIP(40) / 10.0;
-        double dot_x = static_cast<double>(FromDIP(12));
+        double dot_radius = Theme::px(this, 40) / 10.0;
+        double dot_x = static_cast<double>(Theme::px(this, 12));
         double dot_y = sz.GetHeight() / 2.0;
         gc->SetBrush(wxBrush(text_col));
         gc->SetPen(*wxTRANSPARENT_PEN);
@@ -522,7 +592,7 @@ void StatusBadge::on_paint(wxPaintEvent&) {
     dc.SetBackgroundMode(wxBRUSHSTYLE_TRANSPARENT);
 
     wxSize textSize = dc.GetTextExtent(text_);
-    int tx = FromDIP(22);
+    int tx = Theme::px(this, 22);
     int ty = (sz.GetHeight() - textSize.GetHeight()) / 2;
     dc.DrawText(text_, tx, ty);
 }

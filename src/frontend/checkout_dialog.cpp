@@ -71,7 +71,7 @@ CheckoutDialog::CheckoutDialog(
     auto* lbl_title = new wxStaticText(this, wxID_ANY, wxT("Confirmación de Cobro"));
     lbl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    main_sizer->Add(lbl_title, 0, wxALL, FromDIP(16));
+    main_sizer->Add(lbl_title, 0, wxALL, Theme::px(this, 16));
 
     // Tarjeta de Total a Cobrar
     auto* total_card = new CardPanel(this);
@@ -81,15 +81,15 @@ CheckoutDialog::CheckoutDialog(
     auto* lbl_total_caption = new wxStaticText(total_card, wxID_ANY, wxT("TOTAL A COBRAR"));
     lbl_total_caption->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_total_caption->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_total_caption, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    card_sizer->Add(lbl_total_caption, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     lbl_total_val_ = new wxStaticText(total_card, wxID_ANY, money_text(total_));
     lbl_total_val_->SetFont(Theme::get_font_hero(wxFONTWEIGHT_BOLD));
     lbl_total_val_->SetForegroundColour(Theme::ColorSuccess);
-    card_sizer->Add(lbl_total_val_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    card_sizer->Add(lbl_total_val_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     // Desglose: productos, descuento y cargo por tarjeta (los dos últimos solo si son mayores que 0)
-    breakdown_sizer_ = new wxFlexGridSizer(2, FromDIP(4), FromDIP(12));
+    breakdown_sizer_ = new wxFlexGridSizer(2, Theme::px(this, 4), Theme::px(this, 12));
     breakdown_sizer_->AddGrowableCol(0, 1);
     auto add_row = [&](wxStaticText*& caption, wxStaticText*& value, const wxString& text, const wxColour& color) {
         caption = new wxStaticText(total_card, wxID_ANY, text);
@@ -106,19 +106,19 @@ CheckoutDialog::CheckoutDialog(
     add_row(lbl_discount_caption_, lbl_discount_val_, wxT("Descuento aplicado"), Theme::ColorSuccess);
     add_row(lbl_tax_caption_, lbl_tax_val_, wxT("Impuesto"), Theme::ColorTextSecondary);
     add_row(lbl_surcharge_caption_, lbl_surcharge_val_, wxT("Cargo por pago con tarjeta"), Theme::ColorTextSecondary);
-    card_gap_top_ = card_sizer->AddSpacer(FromDIP(16));
-    card_sizer->Add(breakdown_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    card_gap_top_ = card_sizer->AddSpacer(Theme::px(this, 16));
+    card_sizer->Add(breakdown_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     lbl_preview_error_ = new wxStaticText(total_card, wxID_ANY, wxEmptyString);
     lbl_preview_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_preview_error_->SetForegroundColour(Theme::ColorError);
-    card_sizer->Add(lbl_preview_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
-    card_gap_bottom_ = card_sizer->AddSpacer(FromDIP(16));
+    card_sizer->Add(lbl_preview_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
+    card_gap_bottom_ = card_sizer->AddSpacer(Theme::px(this, 16));
 
     total_card->SetSizer(card_sizer);
-    main_sizer->Add(total_card, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    main_sizer->Add(total_card, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
-    main_sizer->AddSpacer(FromDIP(14));
+    main_sizer->AddSpacer(Theme::px(this, 14));
 
     // Tarjeta de Método y Detalle de Pago
     auto* payment_card = new CardPanel(this);
@@ -128,18 +128,18 @@ CheckoutDialog::CheckoutDialog(
     auto* lbl_method = new wxStaticText(payment_card, wxID_ANY, wxT("Método de pago:"));
     lbl_method->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_method->SetForegroundColour(Theme::ColorTextSecondary);
-    pay_card_sizer->Add(lbl_method, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
+    pay_card_sizer->Add(lbl_method, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 16));
 
     wxArrayString methods;
     methods.Add(wxT("Efectivo"));
     methods.Add(wxT("Tarjeta"));
     methods.Add(wxT("Transferencia"));
     const int combo_h_logical = touch ? 48 : 34;
-    choice_method_ = new ui::TouchComboBox(payment_card, wxID_ANY, FromDIP(wxSize(-1, combo_h_logical)), methods);
+    choice_method_ = new ui::TouchComboBox(payment_card, wxID_ANY, Theme::px(this, wxSize(-1, combo_h_logical)), methods);
     choice_method_->SetFont(Theme::get_font_body());
-    choice_method_->SetMinSize(FromDIP(wxSize(-1, combo_h_logical)));
+    choice_method_->SetMinSize(Theme::px(this, wxSize(-1, combo_h_logical)));
     choice_method_->SetSelection(0);
-    pay_card_sizer->Add(choice_method_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    pay_card_sizer->Add(choice_method_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     // Sección de Efectivo (Recibido y Cambio)
     cash_details_sizer_ = new wxBoxSizer(wxVERTICAL);
@@ -147,12 +147,12 @@ CheckoutDialog::CheckoutDialog(
     auto* lbl_received = new wxStaticText(payment_card, wxID_ANY, wxT("Monto en efectivo recibido:"));
     lbl_received->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_received->SetForegroundColour(Theme::ColorTextSecondary);
-    cash_details_sizer_->Add(lbl_received, 0, wxBOTTOM, FromDIP(4));
+    cash_details_sizer_->Add(lbl_received, 0, wxBOTTOM, Theme::px(this, 4));
 
     auto* cash_field = ui::make_text_field(
         payment_card, txt_cash_received_, touch ? 48 : 36, -1, Theme::get_font_body());
     txt_cash_received_->ChangeValue(wxString::FromUTF8(total_.to_string().c_str()));
-    cash_details_sizer_->Add(cash_field, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    cash_details_sizer_->Add(cash_field, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
     auto* change_row = new wxBoxSizer(wxHORIZONTAL);
     auto* lbl_change_caption = new wxStaticText(payment_card, wxID_ANY, wxT("Cambio a devolver:"));
@@ -165,15 +165,15 @@ CheckoutDialog::CheckoutDialog(
 
     change_row->Add(lbl_change_caption, 1, wxALIGN_CENTER_VERTICAL);
     change_row->Add(lbl_change_val_, 0, wxALIGN_CENTER_VERTICAL);
-    cash_details_sizer_->Add(change_row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    cash_details_sizer_->Add(change_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
-    pay_card_sizer->Add(cash_details_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    pay_card_sizer->Add(cash_details_sizer_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
     payment_card->SetSizer(pay_card_sizer);
 
-    main_sizer->Add(payment_card, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    main_sizer->Add(payment_card, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     main_sizer->AddStretchSpacer(1);
-    main_sizer->AddSpacer(FromDIP(12));   // separación mínima entre la tarjeta de pago y los botones
+    main_sizer->AddSpacer(Theme::px(this, 12));   // separación mínima entre la tarjeta de pago y los botones
 
     // Botones de acción
     auto* btn_sizer = new wxBoxSizer(wxHORIZONTAL);
@@ -187,12 +187,12 @@ CheckoutDialog::CheckoutDialog(
     Theme::setup_button_icon(btn_confirm_, "check_circle", wxSize(20, 20), Theme::ColorSurface);
     Theme::ensure_button_min_size(btn_confirm_, 170, btn_h_logical);
 
-    btn_sizer->Add(btn_cancel, 0, wxRIGHT, FromDIP(12));
+    btn_sizer->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 12));
     btn_sizer->Add(btn_confirm_, 1);
-    main_sizer->Add(btn_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    main_sizer->Add(btn_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     if (touch) {
-        main_sizer->SetMinSize(FromDIP(wxSize(452, 564)));   // mismo tamaño con cualquier método de pago
+        main_sizer->SetMinSize(Theme::px(this, wxSize(452, 564)));   // mismo tamaño con cualquier método de pago
         outer_sizer->Add(main_sizer, 1, wxEXPAND);
 
         keypad_ = new ui::NumericKeypad(this, true, false);
@@ -207,24 +207,24 @@ CheckoutDialog::CheckoutDialog(
         lbl_pay_info_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
         lbl_pay_info_title_->SetForegroundColour(Theme::ColorBrandDeep);
         info_sizer->AddStretchSpacer(1);
-        info_sizer->Add(lbl_pay_info_title_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+        info_sizer->Add(lbl_pay_info_title_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
         lbl_pay_info_text_ = new wxStaticText(pay_info_card_, wxID_ANY, wxEmptyString);
         lbl_pay_info_text_->SetFont(Theme::get_font_body());
         lbl_pay_info_text_->SetForegroundColour(Theme::ColorText);
-        info_sizer->Add(lbl_pay_info_text_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        info_sizer->Add(lbl_pay_info_text_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
         info_sizer->AddStretchSpacer(1);
-        info_sizer->AddSpacer(FromDIP(16));   // el aviso queda centrado en la tarjeta
+        info_sizer->AddSpacer(Theme::px(this, 16));   // el aviso queda centrado en la tarjeta
         pay_info_card_->SetSizer(info_sizer);
         right_col_->Add(pay_info_card_, 1, wxEXPAND);
         pay_info_card_->Hide();
-        outer_sizer->Add(right_col_, 0, wxEXPAND | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
+        outer_sizer->Add(right_col_, 0, wxEXPAND | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 16));
         SetSizerAndFit(outer_sizer);
         // El tamaño real del teclado se conoce tras el ajuste: la columna conserva ese tamaño con cualquier método
         const wxSize kp = keypad_->GetSize();
         right_col_->SetMinSize(kp);
-        pay_info_wrap_px_ = std::max(FromDIP(160), kp.GetWidth() - FromDIP(32));
+        pay_info_wrap_px_ = std::max(Theme::px(this, 160), kp.GetWidth() - Theme::px(this, 32));
     } else {
-        main_sizer->SetMinSize(FromDIP(wxSize(440, 520)));
+        main_sizer->SetMinSize(Theme::px(this, wxSize(440, 520)));
         outer_sizer->Add(main_sizer, 1, wxEXPAND);
         SetSizerAndFit(outer_sizer);
     }
@@ -311,7 +311,7 @@ void CheckoutDialog::refresh_preview() {
     const bool show_tax = preview_ok_ && preview_.price_mode == contracts::PriceTaxMode::Added && preview_.added_tax.cents() > 0;
     // En Táctil la ventana ya ocupa casi todo el alto permitido (600): con el renglón del impuesto se recortan los espacios
     // sobre y bajo el desglose para que no crezca.
-    const int gap = FromDIP(show_tax && Theme::is_touch() ? 8 : 16);
+    const int gap = Theme::px(this, show_tax && Theme::is_touch() ? 8 : 16);
     card_gap_top_->SetMinSize(wxSize(0, gap));
     card_gap_bottom_->SetMinSize(wxSize(0, gap));
     lbl_tax_caption_->Show(show_tax);
@@ -322,9 +322,9 @@ void CheckoutDialog::refresh_preview() {
     lbl_surcharge_val_->Show(show_surcharge);
     lbl_preview_error_->Show(!preview_ok_);
     // Un texto largo se parte en varias líneas dentro de la tarjeta (nada se corta)
-    const int wrap_w = FromDIP(touch_wrap_width_);
+    const int wrap_w = Theme::px(this, touch_wrap_width_);
     lbl_preview_error_->Wrap(wrap_w);
-    lbl_surcharge_caption_->Wrap(wrap_w - FromDIP(110));
+    lbl_surcharge_caption_->Wrap(wrap_w - Theme::px(this, 110));
     update_cash_calculations();
     update_confirm_label();
     update_pay_info();
@@ -350,7 +350,7 @@ void CheckoutDialog::update_pay_info() {
         wxClientDC dc(lbl);
         dc.SetFont(lbl->GetFont());
         const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-        lbl->SetMinSize(wxSize(ext.GetWidth() + FromDIP(2), ext.GetHeight() + FromDIP(2)));
+        lbl->SetMinSize(wxSize(ext.GetWidth() + Theme::px(this, 2), ext.GetHeight() + Theme::px(this, 2)));
         lbl->SetMaxSize(wxSize(pay_info_wrap_px_, -1));
     }
 }

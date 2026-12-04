@@ -80,7 +80,7 @@ void PosPanel::setup_ui() {
 
     // ORDEN ESTRICTO DE CREACIÓN DE TEXTCTRL PARA TEST AUTOMATIZADO (edits[0], edits[1], edits[2]):
     // 1. txt_search_ en contenedor centrado verticalmente
-    auto* search_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(touch ? 120 : 120, touch ? 48 : 32)), wxBORDER_SIMPLE);
+    auto* search_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, Theme::px(this, wxSize(touch ? 120 : 120, touch ? 48 : 32)), wxBORDER_SIMPLE);
     search_box->SetBackgroundColour(Theme::ColorSurface);
     txt_search_ = new wxTextCtrl(search_box, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxTE_PROCESS_ENTER);
     txt_search_->SetHint(wxT("Buscar código o nombre..."));
@@ -88,7 +88,7 @@ void PosPanel::setup_ui() {
     txt_search_->SetBackgroundColour(Theme::ColorSurface);
     auto* search_box_sizer = new wxBoxSizer(wxVERTICAL);
     search_box_sizer->AddStretchSpacer(1);
-    search_box_sizer->Add(txt_search_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(6));
+    search_box_sizer->Add(txt_search_, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 6));
     search_box_sizer->AddStretchSpacer(1);
     search_box->SetSizer(search_box_sizer);
     search_box->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent&) {
@@ -96,7 +96,7 @@ void PosPanel::setup_ui() {
     });
 
     // 2. txt_qty_ en contenedor centrado vertical y horizontalmente (elimina desfase superior en campos altos)
-    auto* qty_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(touch ? 52 : 48, touch ? 48 : 32)), wxBORDER_SIMPLE);
+    auto* qty_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, Theme::px(this, wxSize(touch ? 52 : 48, touch ? 48 : 32)), wxBORDER_SIMPLE);
     qty_box->SetBackgroundColour(Theme::ColorSurface);
     txt_qty_ = new wxTextCtrl(qty_box, wxID_ANY, wxT("1"), wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxTE_CENTRE);
     txt_qty_->SetFont(Theme::get_font_body());
@@ -113,7 +113,7 @@ void PosPanel::setup_ui() {
     });
 
     // 3. txt_notes_ en contenedor centrado verticalmente
-    auto* notes_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, touch ? 48 : 32)), wxBORDER_SIMPLE);
+    auto* notes_box = new wxPanel(search_card, wxID_ANY, wxDefaultPosition, Theme::px(this, wxSize(-1, touch ? 48 : 32)), wxBORDER_SIMPLE);
     notes_box->SetBackgroundColour(Theme::ColorSurface);
     txt_notes_ = new wxTextCtrl(notes_box, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxBORDER_NONE | wxTE_PROCESS_ENTER);
     txt_notes_->SetHint(wxT("Nota de preparación (ej. sin hielo, con poca azúcar, para llevar...)"));
@@ -121,7 +121,7 @@ void PosPanel::setup_ui() {
     txt_notes_->SetBackgroundColour(Theme::ColorSurface);
     auto* notes_box_sizer = new wxBoxSizer(wxVERTICAL);
     notes_box_sizer->AddStretchSpacer(1);
-    notes_box_sizer->Add(txt_notes_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(8));
+    notes_box_sizer->Add(txt_notes_, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 8));
     notes_box_sizer->AddStretchSpacer(1);
     notes_box->SetSizer(notes_box_sizer);
     notes_box->Bind(wxEVT_LEFT_DOWN, [this](wxMouseEvent&) {
@@ -174,13 +174,13 @@ void PosPanel::setup_ui() {
         wxID_ANY,
         wxEmptyString,
         wxDefaultPosition,
-        FromDIP(wxSize(-1, qty_btn_sz)),
+        Theme::px(this, wxSize(-1, qty_btn_sz)),
         0,
         nullptr,
         wxCB_READONLY
     );
     choice_products_->SetFont(Theme::get_font_body());
-    choice_products_->SetMinSize(FromDIP(wxSize(120, qty_btn_sz)));
+    choice_products_->SetMinSize(Theme::px(this, wxSize(120, qty_btn_sz)));
     // El texto del producto elegido también queda como nombre de la ventana nativa: lo leen los lectores de pantalla
     // y la prueba GUI de B26 (el desplegable propio no expone su texto de otra forma).
     choice_products_->Bind(wxEVT_COMBOBOX, [this](wxCommandEvent& event) {
@@ -200,7 +200,7 @@ void PosPanel::setup_ui() {
     Theme::ensure_button_min_size(btn_add_, touch ? 175 : 180, add_btn_h);
 
     // Distribución en 3 filas (Estándar y Táctil): notas en su propia fila (>= 350 log en 1200x720 Táctil).
-    const int row_gap = FromDIP(6);
+    const int row_gap = Theme::px(this, 6);
     auto* search_row = new wxBoxSizer(wxHORIZONTAL);
     search_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, row_gap);
     search_row->Add(btn_search_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, row_gap);
@@ -216,34 +216,35 @@ void PosPanel::setup_ui() {
     if (touch) {
         lbl_qty->Hide();
         auto* row3 = new wxBoxSizer(wxHORIZONTAL);
-        row3->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-        row3->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-        row3->Add(btn_qty_plus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        row3->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
+        row3->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
+        row3->Add(btn_qty_plus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
         row3->Add(btn_add_, 0, wxALIGN_CENTER_VERTICAL);
         card_inner_sizer->Add(row3, 0, wxEXPAND);
     } else {
         auto* qty_add_row = new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES);
         auto* qty_group = new wxBoxSizer(wxHORIZONTAL);
-        qty_group->Add(lbl_qty, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
-        qty_group->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(3));
-        qty_group->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(3));
+        qty_group->Add(lbl_qty, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 4));
+        qty_group->Add(btn_qty_minus_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 3));
+        qty_group->Add(qty_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 3));
         qty_group->Add(btn_qty_plus_, 0, wxALIGN_CENTER_VERTICAL);
-        qty_add_row->Add(qty_group, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(4));
-        qty_add_row->Add(btn_add_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(2));
+        qty_add_row->Add(qty_group, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 4));
+        qty_add_row->Add(btn_add_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, Theme::px(this, 2));
         card_inner_sizer->Add(qty_add_row, 0, wxEXPAND);
     }
 
     auto* search_card_outer = new wxBoxSizer(wxVERTICAL);
-    search_card_outer->Add(card_inner_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    search_card_outer->Add(card_inner_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     search_card->SetSizer(search_card_outer);
-    left_box->Add(search_card, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 10));
+    left_box->Add(search_card, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 10));
 
     // Tabla de líneas de venta (ListCtrl)
     list_items_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
     list_items_->SetFont(Theme::get_font_body());
 
-    // Altura de fila de la tabla del carrito >= 40 px lógicos en Touch mediante ImageList
-    auto* img_list = new wxImageList(1, list_items_->FromDIP(touch ? 40 : 24));
+    // Altura de fila de la tabla del carrito >= 42 px lógicos en Touch mediante ImageList (B29a: el usuario
+    // eligió 42, igual que las demás tablas; al 125 % la fila pasa de 51 a 53 px).
+    auto* img_list = new wxImageList(1, Theme::px(list_items_, touch ? 42 : 24));
     list_items_->AssignImageList(img_list, wxIMAGE_LIST_SMALL);
 
     wxClientDC list_dc(list_items_);
@@ -251,7 +252,7 @@ void PosPanel::setup_ui() {
     auto calc_col_width = [&](const wxString& title, int min_pad_logical, int fallback_w_logical) {
         int tw = 0, th = 0;
         list_dc.GetTextExtent(title, &tw, &th);
-        return std::max(tw + list_items_->FromDIP(min_pad_logical), list_items_->FromDIP(fallback_w_logical));
+        return std::max(tw + Theme::px(list_items_, min_pad_logical), Theme::px(list_items_, fallback_w_logical));
     };
 
     const int header_pad_logical = touch ? 18 : 14;
@@ -259,15 +260,15 @@ void PosPanel::setup_ui() {
     // más ancho de imagen (1px) y padding/reserva nativa de icono en SysListView32
     int sku_sample_w = 0, sku_sample_h = 0;
     list_dc.GetTextExtent(wxT("BAG-01"), &sku_sample_w, &sku_sample_h);
-    int img_and_native_pad = list_items_->FromDIP(touch ? 30 : 26);
+    int img_and_native_pad = Theme::px(list_items_, touch ? 30 : 26);
     int col_sku = std::max(calc_col_width(wxT("SKU"), header_pad_logical, touch ? 55 : 50), sku_sample_w + 1 + img_and_native_pad);
 
     int col_cant = calc_col_width(wxT("Cant."), header_pad_logical + 2, touch ? 52 : 48);
     int col_subtotal = calc_col_width(wxT("Subtotal"), header_pad_logical + 4, touch ? 74 : 70);
     int col_descuento = calc_col_width(wxT("Descuento"), header_pad_logical + 4, touch ? 110 : 100);
     int col_total = calc_col_width(wxT("Total"), header_pad_logical + 4, touch ? 68 : 64);
-    int col_prod = list_items_->FromDIP(touch ? 120 : 115);
-    int col_notas = list_items_->FromDIP(touch ? 85 : 80);
+    int col_prod = Theme::px(list_items_, touch ? 120 : 115);
+    int col_notas = Theme::px(list_items_, touch ? 85 : 80);
 
     list_items_->InsertColumn(0, wxT("SKU"), wxLIST_FORMAT_LEFT, col_sku);
     list_items_->InsertColumn(1, wxT("Producto"), wxLIST_FORMAT_LEFT, col_prod);
@@ -276,21 +277,21 @@ void PosPanel::setup_ui() {
     list_items_->InsertColumn(4, wxT("Subtotal"), wxLIST_FORMAT_RIGHT, col_subtotal);
     list_items_->InsertColumn(5, wxT("Descuento"), wxLIST_FORMAT_LEFT, col_descuento);
     list_items_->InsertColumn(6, wxT("Total"), wxLIST_FORMAT_RIGHT, col_total);
-    list_items_->SetMinSize(list_items_->FromDIP(wxSize(250, touch ? 80 : 100)));
+    list_items_->SetMinSize(Theme::px(list_items_, wxSize(250, touch ? 80 : 100)));
 
-    left_box->Add(list_items_, 1, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 6));
+    left_box->Add(list_items_, 1, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 6));
 
     lbl_cart_line_detail_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_cart_line_detail_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_cart_line_detail_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_cart_line_detail_->Hide();
-    left_box->Add(lbl_cart_line_detail_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 8 : 6));
+    left_box->Add(lbl_cart_line_detail_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 8 : 6));
 
     // Fila inferior de tabla: Acciones contextuales y barra fija al pie en Táctil (cuadros >= 64 lógicos)
     wxSizer* table_actions_wrap = touch
         ? static_cast<wxSizer*>(new wxBoxSizer(wxHORIZONTAL))
         : static_cast<wxSizer*>(new wxWrapSizer(wxHORIZONTAL, wxREMOVE_LEADING_SPACES));
-    const int act_gap = FromDIP(6);
+    const int act_gap = Theme::px(this, 6);
 
     if (touch) {
         btn_edit_qty_ = new wxButton(this, wxID_ANY, wxT("Editar\ncantidad"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
@@ -310,7 +311,7 @@ void PosPanel::setup_ui() {
         ui::style_tile_button(btn_more_actions_, wxT("Más\nacciones"), "more_horiz", ui::TileTone::Neutral, 64, 64, 16, 16);
 
         // Igualar altura de toda la fila de cuadros
-        int tile_h = FromDIP(64);
+        int tile_h = Theme::px(this, 64);
         for (wxButton* b : {btn_edit_qty_, btn_edit_notes_, btn_remove_item_, btn_cancel_order_, btn_more_actions_}) {
             tile_h = std::max(tile_h, b->GetMinHeight());
         }
@@ -347,13 +348,13 @@ void PosPanel::setup_ui() {
         Theme::setup_button_icon(btn_more_actions_, "more_horiz", more_icon_sz, Theme::ColorTextSecondary);
         int more_tw = 0, more_th = 0;
         btn_more_actions_->GetTextExtent(btn_more_actions_->GetLabel(), &more_tw, &more_th);
-        const int more_icon_margins = btn_more_actions_->FromDIP(8) * 2;
-        const int more_btn_padding = btn_more_actions_->FromDIP(24);
-        const int more_w = more_tw + btn_more_actions_->FromDIP(more_icon_sz.GetWidth()) + more_icon_margins + more_btn_padding;
+        const int more_icon_margins = Theme::px(btn_more_actions_, 8) * 2;
+        const int more_btn_padding = Theme::px(btn_more_actions_, 24);
+        const int more_w = more_tw + Theme::px(btn_more_actions_, more_icon_sz.GetWidth()) + more_icon_margins + more_btn_padding;
         btn_more_actions_->InvalidateBestSize();
         const wxSize more_best = btn_more_actions_->GetBestSize();
         const int final_more_w = std::max(more_w, more_best.GetWidth());
-        const int final_more_h = std::max(btn_more_actions_->FromDIP(action_btn_h), more_best.GetHeight());
+        const int final_more_h = std::max(Theme::px(btn_more_actions_, action_btn_h), more_best.GetHeight());
         btn_more_actions_->SetMinSize(wxSize(final_more_w, final_more_h));
         btn_more_actions_->SetSize(wxSize(final_more_w, final_more_h));
 
@@ -364,8 +365,8 @@ void PosPanel::setup_ui() {
     }
     left_box->Add(table_actions_wrap, 0, wxEXPAND);
 
-    left_box->SetMinSize(FromDIP(wxSize(350, -1)));
-    main_sizer->Add(left_box, 1, wxEXPAND | wxRIGHT, FromDIP(touch ? 16 : 14));
+    left_box->SetMinSize(Theme::px(this, wxSize(350, -1)));
+    main_sizer->Add(left_box, 1, wxEXPAND | wxRIGHT, Theme::px(this, touch ? 16 : 14));
 
     // =========================================================================
     // Columna Derecha: CUENTA ACTUAL (Tarjeta blanca Cupertino)
@@ -388,13 +389,13 @@ void PosPanel::setup_ui() {
     lbl_scan_status_ = new wxStaticText(pnl_scan_status_, wxID_ANY, wxEmptyString);
     lbl_scan_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_scan_status_->SetForegroundColour(Theme::ColorError);
-    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, FromDIP(8));
+    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, Theme::px(this, 8));
     pnl_scan_status_->SetSizer(scan_status_sizer);
     pnl_scan_status_->Hide();
 
     auto* right_col = new wxBoxSizer(wxVERTICAL);
     right_col->Add(account_card, 1, wxEXPAND);
-    right_col->Add(pnl_scan_status_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    right_col->Add(pnl_scan_status_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     main_sizer->Add(right_col, 0, wxEXPAND);
 
     SetSizer(main_sizer);
@@ -446,7 +447,7 @@ void PosPanel::setup_ui() {
                 add_rect(btn_checkout_);
                 add_rect(btn_cancel_order_);
                 // Evita invadir los controles de la columna de cuenta si hay holgura suficiente.
-                if (GetClientSize().GetWidth() >= FromDIP(800)) {
+                if (GetClientSize().GetWidth() >= Theme::px(this, 800)) {
                     add_rect(account_card);
                 }
                 return rects;
@@ -511,8 +512,8 @@ void PosPanel::update_contextual_actions() {
 void PosPanel::update_line_detail_wrap() {
     if (!lbl_cart_line_detail_ || !lbl_cart_line_detail_->IsShown()) return;
     int avail_w = list_items_ ? list_items_->GetSize().GetWidth() : GetClientSize().GetWidth();
-    if (avail_w <= 40) avail_w = FromDIP(340);
-    const int wrap_w = std::max(FromDIP(160), avail_w - FromDIP(12));
+    if (avail_w <= 40) avail_w = Theme::px(this, 340);
+    const int wrap_w = std::max(Theme::px(this, 160), avail_w - Theme::px(this, 12));
     const wxString text = wxString::FromUTF8(last_line_detail_);
 
     wxClientDC dc(lbl_cart_line_detail_);
@@ -544,7 +545,7 @@ void PosPanel::update_line_detail_wrap() {
     line_count = std::max(1, line_count);
     const int line_h = dc.GetTextExtent(wxT("Ág")).GetHeight();
     const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + FromDIP(2);
+    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + Theme::px(this, 2);
 
     lbl_cart_line_detail_->SetMinSize(wxDefaultSize);
     lbl_cart_line_detail_->SetLabel(wrapped);
@@ -566,7 +567,7 @@ void PosPanel::update_list_column_widths() {
         const int item_count = list_items_->GetItemCount();
         if (item_count > 0) {
             wxRect r0;
-            int row_h = list_items_->FromDIP(Theme::is_touch() ? 42 : 24);
+            int row_h = Theme::px(list_items_, Theme::is_touch() ? 42 : 24);
             if (list_items_->GetItemRect(0, r0, wxLIST_RECT_BOUNDS) && r0.GetHeight() > 0) {
                 row_h = r0.GetHeight();
             }
@@ -576,7 +577,7 @@ void PosPanel::update_list_column_widths() {
             }
         }
     }
-    budget = std::max(0, budget - list_items_->FromDIP(2));
+    budget = std::max(0, budget - Theme::px(list_items_, 2));
     if (budget <= 0) {
         sizing_columns_ = false;
         return;
@@ -585,9 +586,9 @@ void PosPanel::update_list_column_widths() {
     wxClientDC dc(list_items_);
     dc.SetFont(list_items_->GetFont());
 
-    const int pad_px = list_items_->FromDIP(14);
-    const int hdr_pad_px = list_items_->FromDIP(16);
-    const int sku_extra_px = list_items_->FromDIP(Theme::is_touch() ? 30 : 26);
+    const int pad_px = Theme::px(list_items_, 14);
+    const int hdr_pad_px = Theme::px(list_items_, 16);
+    const int sku_extra_px = Theme::px(list_items_, Theme::is_touch() ? 30 : 26);
 
     const wxString headers[7] = {
         wxT("SKU"), wxT("Producto"), wxT("Notas"), wxT("Cant."),
@@ -658,14 +659,14 @@ void PosPanel::update_list_column_widths() {
     }
 
     if (rem <= prod_floor + notas_floor) {
-        w[1] = std::max(list_items_->FromDIP(48), rem - notas_floor);
-        w[2] = std::max(list_items_->FromDIP(36), rem - w[1]);
+        w[1] = std::max(Theme::px(list_items_, 48), rem - notas_floor);
+        w[2] = std::max(Theme::px(list_items_, 36), rem - w[1]);
     } else {
         // Producto recibe lo que necesita hasta max(280 logicos, 65 % de rem) antes de dar el resto a Notas.
         const int max_prod_for_rem = std::max(prod_floor, rem - notas_floor);
         const int prod_cap = std::min(
             max_prod_for_rem,
-            std::max(list_items_->FromDIP(280), (rem * 65) / 100)
+            std::max(Theme::px(list_items_, 280), (rem * 65) / 100)
         );
         w[1] = std::min(std::max(prod_floor, prod_need), prod_cap);
         w[2] = rem - w[1];
@@ -693,7 +694,7 @@ void PosPanel::update_list_column_widths() {
             excess -= cut;
         }
         if (excess > 0) {
-            const int min_col = list_items_->FromDIP(28);
+            const int min_col = Theme::px(list_items_, 28);
             for (int idx : trim_order) {
                 if (excess <= 0) break;
                 const int can_cut = std::max(0, w[idx] - min_col);
@@ -719,7 +720,7 @@ void PosPanel::apply_touch_height_budget() {
     // T19b: en 960x600 Táctil (alto útil ~412 log) ocultamos el detalle redundante bajo la tabla y ajustamos
     // los cuadros −/+ de la tarjeta de búsqueda a 48 log (piso táctil T1) para garantizar >= 3 líneas completas
     // del carrito; en 1200x720 y pantalla completa (>= 460 log) −/+ miden 64 log completos.
-    const bool compact = panel_h < FromDIP(460);
+    const bool compact = panel_h < Theme::px(this, 460);
     const int target_tile_log = compact ? 48 : 64;
     bool changed = false;
     if (target_tile_log != last_qty_tile_log_) {
@@ -861,8 +862,8 @@ void PosPanel::show_scan_status(const wxString& message, bool is_error) {
     pnl_scan_status_->SetBackgroundColour(is_error ? Theme::ColorErrorSoft : Theme::ColorSuccessSoft);
     lbl_scan_status_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
 
-    int max_w = summary_card_ ? (summary_card_->GetSize().GetWidth() - FromDIP(16)) : FromDIP(280);
-    if (max_w < FromDIP(160)) max_w = FromDIP(280);
+    int max_w = summary_card_ ? (summary_card_->GetSize().GetWidth() - Theme::px(this, 16)) : Theme::px(this, 280);
+    if (max_w < Theme::px(this, 160)) max_w = Theme::px(this, 280);
 
     lbl_scan_status_->SetMinSize(wxDefaultSize);
     lbl_scan_status_->SetLabel(message);
@@ -871,7 +872,7 @@ void PosPanel::show_scan_status(const wxString& message, bool is_error) {
     wxClientDC dc(lbl_scan_status_);
     dc.SetFont(lbl_scan_status_->GetFont());
     const wxSize ext = dc.GetMultiLineTextExtent(lbl_scan_status_->GetLabel());
-    lbl_scan_status_->SetMinSize(wxSize(max_w, ext.GetHeight() + FromDIP(2)));
+    lbl_scan_status_->SetMinSize(wxSize(max_w, ext.GetHeight() + Theme::px(this, 2)));
 
     pnl_scan_status_->Show();
     pnl_scan_status_->Layout();
@@ -1076,19 +1077,19 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
         auto* lbl_msg = new wxStaticText(&dlg, wxID_ANY, prompt_msg);
         lbl_msg->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
         lbl_msg->SetForegroundColour(Theme::ColorText);
-        lbl_msg->Wrap(dlg.FromDIP(340));
-        root->Add(lbl_msg, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(16));
+        lbl_msg->Wrap(Theme::px(&dlg, 340));
+        root->Add(lbl_msg, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(&dlg, 16));
 
         wxTextCtrl* txt_edit_qty = nullptr;
         auto* field_box = ui::make_text_field(
             &dlg, txt_edit_qty, 48, -1, Theme::get_font_body(), wxTE_CENTRE | wxTE_PROCESS_ENTER);
         txt_edit_qty->ChangeValue(initial_val);
         txt_edit_qty->SelectAll();
-        root->Add(field_box, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(12));
+        root->Add(field_box, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(&dlg, 12));
 
         auto* kpad = new ui::NumericKeypad(&dlg, false, false);
         kpad->set_target_field(txt_edit_qty, false);
-        root->Add(kpad, 0, wxALIGN_CENTER_HORIZONTAL | wxLEFT | wxRIGHT | wxTOP, dlg.FromDIP(14));
+        root->Add(kpad, 0, wxALIGN_CENTER_HORIZONTAL | wxLEFT | wxRIGHT | wxTOP, Theme::px(&dlg, 14));
 
         auto* btn_row = new wxBoxSizer(wxHORIZONTAL);
         const int btn_h = 56;
@@ -1100,9 +1101,9 @@ void PosPanel::on_edit_quantity(wxCommandEvent&) {
         Theme::style_button_primary(btn_ok, btn_h);
         Theme::ensure_button_min_size(btn_ok, 140, btn_h);
 
-        btn_row->Add(btn_cancel, 1, wxRIGHT, dlg.FromDIP(10));
+        btn_row->Add(btn_cancel, 1, wxRIGHT, Theme::px(&dlg, 10));
         btn_row->Add(btn_ok, 1);
-        root->Add(btn_row, 0, wxEXPAND | wxALL, dlg.FromDIP(16));
+        root->Add(btn_row, 0, wxEXPAND | wxALL, Theme::px(&dlg, 16));
 
         dlg.SetSizerAndFit(root);
         dlg.Centre();

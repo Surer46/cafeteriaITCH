@@ -46,7 +46,7 @@ int header_height(wxListCtrl* list) {
         return static_cast<int>(r.bottom - r.top);
     }
 #endif
-    return list->FromDIP(24);
+    return Theme::px(list, 24);
 }
 
 bool has_vertical_scrollbar(wxListCtrl* list) {
@@ -70,7 +70,7 @@ void distribute_list_columns(wxListCtrl* list, const std::vector<ColumnSpec>& co
     }
     if (full_w <= 50) return;
 
-    int row_h = list->FromDIP(Theme::is_touch() ? 42 : 20);
+    int row_h = Theme::px(list, Theme::is_touch() ? 42 : 20);
     const int rows = list->GetItemCount();
     if (rows > 0) {
         wxRect item_rect;
@@ -80,17 +80,17 @@ void distribute_list_columns(wxListCtrl* list, const std::vector<ColumnSpec>& co
     }
     const int rows_h = header_height(list) + rows * row_h;
     const bool needs_vbar = has_vertical_scrollbar(list) || (client.GetHeight() > 0 && rows_h > client.GetHeight());
-    const int budget = full_w - (needs_vbar ? sb_w : 0) - std::max(2, list->FromDIP(2));
+    const int budget = full_w - (needs_vbar ? sb_w : 0) - std::max(2, Theme::px(list, 2));
 
-    const int hpad = list->FromDIP(16);
+    const int hpad = Theme::px(list, 16);
     const std::size_t n = columns.size();
     std::vector<int> want(n), floor_w(n);
     for (std::size_t i = 0; i < n; ++i) {
         const auto& c = columns[i];
         const int hdr = header_text_width(list, c.header) + hpad;
         const int floor_content = c.floor_content_px >= 0 ? c.floor_content_px : c.content_px;
-        const int pad = list->FromDIP(c.content_pad);
-        const int extra = list->FromDIP(c.extra_px);
+        const int pad = Theme::px(list, c.content_pad);
+        const int extra = Theme::px(list, c.extra_px);
         want[i] = std::max(hdr, c.content_px + pad + extra);
         floor_w[i] = std::max(hdr, floor_content + pad + extra);
     }
@@ -135,12 +135,12 @@ void distribute_list_columns(wxListCtrl* list, const std::vector<ColumnSpec>& co
 
 void apply_touch_row_height(wxListCtrl* list) {
     if (!list) return;
-    list->AssignImageList(new wxImageList(1, list->FromDIP(42)), wxIMAGE_LIST_SMALL);
+    list->AssignImageList(new wxImageList(1, Theme::px(list, 42)), wxIMAGE_LIST_SMALL);
 }
 
 wxWindow* make_text_field(wxWindow* parent, wxTextCtrl*& out, int fixed_height, int fixed_width, const wxFont& font, long style) {
     const wxFont use_font = font.IsOk() ? font : Theme::get_font_body();
-    const int phys_w = (fixed_width > 0) ? parent->FromDIP(fixed_width) : -1;
+    const int phys_w = (fixed_width > 0) ? Theme::px(parent, fixed_width) : -1;
     if (fixed_height <= 0) {
         out = new wxTextCtrl(parent, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, style);
         out->SetFont(use_font);
@@ -150,7 +150,7 @@ wxWindow* make_text_field(wxWindow* parent, wxTextCtrl*& out, int fixed_height, 
         return out;
     }
 
-    const int phys_h = parent->FromDIP(fixed_height);
+    const int phys_h = Theme::px(parent, fixed_height);
     auto* box = new wxPanel(parent, wxID_ANY, wxDefaultPosition, wxSize(phys_w, phys_h), wxBORDER_SIMPLE);
     box->SetName(kFieldBoxName);
     box->SetBackgroundColour(Theme::ColorSurface);
@@ -161,13 +161,13 @@ wxWindow* make_text_field(wxWindow* parent, wxTextCtrl*& out, int fixed_height, 
 
     // Alto del contenedor independiente del tema: nunca menor que el campo natural + 2.
     const int best_h = out->GetBestSize().GetHeight();
-    const int box_h = std::max(phys_h, best_h + box->FromDIP(2));
+    const int box_h = std::max(phys_h, best_h + Theme::px(box, 2));
     box->SetMinSize(wxSize(phys_w, box_h));
     box->SetSize(wxSize(phys_w, box_h));
 
     auto* sz = new wxBoxSizer(wxVERTICAL);
     sz->AddStretchSpacer(1);
-    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, box->FromDIP(6));
+    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(box, 6));
     sz->AddStretchSpacer(1);
     box->SetSizer(sz);
 
@@ -194,7 +194,7 @@ TouchComboBox::TouchComboBox(wxWindow* parent, wxWindowID id, const wxSize& size
     : wxOwnerDrawnComboBox(parent, id, wxEmptyString, wxDefaultPosition, size, choices, wxCB_READONLY) {}
 
 wxCoord TouchComboBox::OnMeasureItem(size_t) const {
-    return Theme::is_touch() ? FromDIP(44) : -1;
+    return Theme::is_touch() ? Theme::px(this, 44) : -1;
 }
 
 void TouchComboBox::OnDrawItem(wxDC& dc, const wxRect& rect, int item, int flags) const {
@@ -204,7 +204,7 @@ void TouchComboBox::OnDrawItem(wxDC& dc, const wxRect& rect, int item, int flags
     wxCoord th = 0;
     dc.GetTextExtent(text.empty() ? wxString(wxT("Ag")) : text, &tw, &th);
     const int y = rect.y + std::max(0, (rect.height - th) / 2);
-    const int x = rect.x + ((flags & wxODCB_PAINTING_CONTROL) ? FromDIP(8) : FromDIP(10));
+    const int x = rect.x + ((flags & wxODCB_PAINTING_CONTROL) ? Theme::px(this, 8) : Theme::px(this, 10));
     dc.DrawText(text, x, y);
 }
 
@@ -351,7 +351,7 @@ void style_tile_button(
     if (has_icon) {
         Theme::setup_button_icon(btn, icon_name, wxSize(icon_size_log, icon_size_log), fg);
         btn->SetBitmapPosition(wxTOP);
-        btn->SetBitmapMargins(0, btn->FromDIP(4));
+        btn->SetBitmapMargins(0, Theme::px(btn, 4));
     } else {
         btn->SetBitmap(wxNullBitmap);
     }
@@ -369,13 +369,13 @@ void style_tile_button(
         max_line_w = std::max(max_line_w, lw);
         total_text_h += lh;
     }
-    const int pad_x_px = btn->FromDIP(std::max(16, pad_x_log));
-    const int icon_h_px = has_icon ? (btn->FromDIP(icon_size_log) + btn->FromDIP(4)) : 0;
+    const int pad_x_px = Theme::px(btn, std::max(16, pad_x_log));
+    const int icon_h_px = has_icon ? (Theme::px(btn, icon_size_log) + Theme::px(btn, 4)) : 0;
     // 12 lógicos (6 arriba + 6 abajo dentro del área cliente) + 2 px físicos fijos del borde nativo de botón Win32.
-    const int pad_y_px = btn->FromDIP(12) + 2;
+    const int pad_y_px = Theme::px(btn, 12) + 2;
 
-    const int req_w = std::max(btn->FromDIP(min_w_log), max_line_w + pad_x_px);
-    const int req_h = std::max(btn->FromDIP(min_h_log), icon_h_px + total_text_h + pad_y_px);
+    const int req_w = std::max(Theme::px(btn, min_w_log), max_line_w + pad_x_px);
+    const int req_h = std::max(Theme::px(btn, min_h_log), icon_h_px + total_text_h + pad_y_px);
 
     btn->InvalidateBestSize();
     btn->SetMinSize(wxSize(req_w, req_h));
@@ -390,7 +390,7 @@ void style_disabled_button(wxButton* btn, int min_h_log) {
     btn->SetBitmap(wxNullBitmap);
     if (min_h_log > 0) {
         const wxSize cur = btn->GetMinSize();
-        btn->SetMinSize(wxSize(cur.GetWidth(), std::max(cur.GetHeight(), btn->FromDIP(min_h_log))));
+        btn->SetMinSize(wxSize(cur.GetWidth(), std::max(cur.GetHeight(), Theme::px(btn, min_h_log))));
     }
     btn->Refresh();
 }

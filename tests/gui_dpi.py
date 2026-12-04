@@ -326,6 +326,25 @@ def max_px(logical, scale):
     return int(math.floor(logical * scale))
 
 
+def touch_factor(scale):
+    """Factor extra del perfil Táctil (B29): max(1.0, 1.25 / escala). Al 100 % es 1,25; al 125 % o más, 1,0.
+
+    Solo aplica a medidas de Táctil: Estándar siempre usa factor 1,0. No cambia min_px ni max_px; quien
+    compare con un tamaño lógico fijo de Táctil lo multiplica por este factor antes de convertirlo.
+    """
+    if not scale or scale <= 0:
+        return 1.0
+    return max(1.0, 1.25 / scale)
+
+
+def touch_to_px(logical, scale):
+    """Píxeles que da Theme::px en Táctil: round(round(logical * escala) * factor), como FromDIP y luego el factor."""
+    base = int(round(logical * scale))
+    f = touch_factor(scale)
+    # std::lround redondea las mitades hacia arriba (42 * 1,25 = 52,5 da 53); round() de Python no.
+    return base if f == 1.0 else int(math.floor(base * f + 0.5))
+
+
 def px_to_logical(px, scale):
     return px / scale
 
@@ -425,9 +444,34 @@ def move_window_logical(hwnd, x_log, y_log, w_log, h_log):
     return scale
 
 
+_GetWindow = ctypes.WINFUNCTYPE(wintypes.HWND, wintypes.HWND, wintypes.UINT)(("GetWindow", user32))
+
+
+def app_is_touch(hwnd):
+    """Perfil de la app dueña de hwnd: Táctil si su ventana principal muestra el botón «Estándar»."""
+    root, seen = hwnd, set()
+    while root and root not in seen:
+        seen.add(root)
+        owner = _GetWindow(root, 4)   # GW_OWNER
+        if not owner:
+            break
+        root = owner
+    return any(c.lower() == "button" and t == "Estándar" and user32.IsWindowVisible(h)
+               for (h, c, t) in enum_children(root))
+
+
 def set_client_logical_size(hwnd, w_log, h_log, x_log=16, y_log=16):
-    """Fija el área cliente exacta de hwnd a (w_log x h_log) unidades lógicas."""
+    """Fija el área cliente exacta de hwnd a (w_log x h_log) unidades lógicas de la app.
+
+    B29a: en Táctil con Windows por debajo del 125 % la app mide sus unidades lógicas con el factor
+    Táctil (Theme::px; 1,25 al 100 %), así que el tamaño pedido se multiplica por ese factor: «1200x720»
+    en Táctil al 100 % son 1500x900 px, igual que al 125 %. En Estándar, y al 125 % o más, el factor es
+    1,0 y el resultado no cambia. La posición (x_log, y_log) no lleva factor.
+    """
     scale = get_window_scale(hwnd)
+    if app_is_touch(hwnd):
+        f = touch_factor(scale or 1.0)
+        w_log, h_log = w_log * f, h_log * f
     w_rc = get_rect(hwnd)
     c_rc = get_client_screen_rect(hwnd)
     frame_w = (w_rc[2] - w_rc[0]) - (c_rc[2] - c_rc[0])

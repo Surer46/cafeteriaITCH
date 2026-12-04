@@ -171,15 +171,15 @@ void NumericKeypad::create_controls() {
 }
 
 wxSize NumericKeypad::size_for_mode(const wxWindow* w, bool compact) {
-    const int k = w->FromDIP(kKeySizeLogical);
-    const int g = w->FromDIP(kKeyGapLogical);
+    const int k = Theme::px(w, kKeySizeLogical);
+    const int g = Theme::px(w, kKeyGapLogical);
     if (!compact) {
-        const int pad = w->FromDIP(kStdPadLogical);
-        const int aw = w->FromDIP(kStdActionWLogical);
+        const int pad = Theme::px(w, kStdPadLogical);
+        const int aw = Theme::px(w, kStdActionWLogical);
         return wxSize(2 * pad + 3 * k + 3 * g + aw, 2 * pad + 4 * k + 3 * g);
     }
-    const int pad = w->FromDIP(kCompactPadLogical);
-    const int aw = w->FromDIP(kCompactActionWLogical);
+    const int pad = Theme::px(w, kCompactPadLogical);
+    const int aw = Theme::px(w, kCompactActionWLogical);
     return wxSize(2 * pad + 4 * k + 4 * g + aw, 2 * pad + 3 * k + 2 * g);
 }
 
@@ -191,8 +191,8 @@ void NumericKeypad::apply_layout() {
     if (!btn_done_) {
         return;
     }
-    const int k = FromDIP(kKeySizeLogical);
-    const int g = FromDIP(kKeyGapLogical);
+    const int k = Theme::px(this, kKeySizeLogical);
+    const int g = Theme::px(this, kKeyGapLogical);
 
     auto place = [](wxButton* btn, int x, int y, int w, int h) {
         btn->SetMinSize(wxSize(w, h));
@@ -200,8 +200,8 @@ void NumericKeypad::apply_layout() {
     };
 
     if (!compact_) {
-        const int pad = FromDIP(kStdPadLogical);
-        const int aw = FromDIP(kStdActionWLogical);
+        const int pad = Theme::px(this, kStdPadLogical);
+        const int aw = Theme::px(this, kStdActionWLogical);
         const int c0 = pad;
         const int c1 = c0 + k + g;
         const int c2 = c1 + k + g;
@@ -235,8 +235,8 @@ void NumericKeypad::apply_layout() {
             btn_dot_->Hide();
         }
     } else {
-        const int pad = FromDIP(kCompactPadLogical);
-        const int aw = FromDIP(kCompactActionWLogical);
+        const int pad = Theme::px(this, kCompactPadLogical);
+        const int aw = Theme::px(this, kCompactActionWLogical);
         const int c0 = pad;
         const int c1 = c0 + k + g;
         const int c2 = c1 + k + g;
@@ -584,8 +584,8 @@ void NumericKeypad::reposition() {
         prot.insert(prot.end(), extra.begin(), extra.end());
     }
 
-    const int margin = FromDIP(2);
-    const int gap = FromDIP(8);
+    const int margin = Theme::px(this, 2);
+    const int gap = Theme::px(this, 8);
 
     auto pick_rect_for_mode = [&](bool try_compact, wxRect& out_rect, wxRect* best_fallback = nullptr) -> bool {
         const wxSize ksz = size_for_mode(host_, try_compact);

@@ -46,6 +46,7 @@ private:
     void update_content_view();
     void update_header_status();
     void apply_profile_refresh();
+    void apply_min_client_size();
     void schedule_profile_refresh();
     void init_update_notifications();
     void refresh_update_state();

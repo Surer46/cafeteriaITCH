@@ -11,9 +11,9 @@ SidebarPanel::SidebarPanel(wxWindow* parent, OnSectionChangedCallback callback)
 
     sizer_ = new wxBoxSizer(wxVERTICAL);
     const bool touch = Theme::is_touch();
-    top_spacer_ = touch ? sizer_->AddStretchSpacer(1) : sizer_->AddSpacer(FromDIP(14));
-    const int btn_h = FromDIP(touch ? 80 : 46);
-    const int btn_w = FromDIP(touch ? 92 : 190);
+    top_spacer_ = touch ? sizer_->AddStretchSpacer(1) : sizer_->AddSpacer(Theme::px(this, 14));
+    const int btn_h = Theme::px(this, touch ? 80 : 46);
+    const int btn_w = Theme::px(this, touch ? 92 : 190);
 
     auto make_btn = [this, btn_h, btn_w](const wxString& label) {
         auto* btn = new wxButton(this, wxID_ANY, label, wxDefaultPosition, wxSize(btn_w, btn_h),
@@ -32,7 +32,7 @@ SidebarPanel::SidebarPanel(wxWindow* parent, OnSectionChangedCallback callback)
     btn_cash_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_button_click(SectionId::CashAndReports); });
     btn_backoffice_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_button_click(SectionId::BackOffice); });
 
-    const int pad = touch ? FromDIP(6) : Theme::get_spacing_sm(this);
+    const int pad = touch ? Theme::px(this, 6) : Theme::get_spacing_sm(this);
     sizer_->Add(btn_pos_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad);
     sizer_->Add(btn_inventory_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad);
     sizer_->Add(btn_cash_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, pad);
@@ -67,7 +67,7 @@ void SidebarPanel::update_button_styles() {
 
     if (top_spacer_) {
         top_spacer_->SetProportion(touch ? 1 : 0);
-        top_spacer_->AssignSpacer(touch ? wxSize(0, 0) : wxSize(0, FromDIP(14)));
+        top_spacer_->AssignSpacer(touch ? wxSize(0, 0) : wxSize(0, Theme::px(this, 14)));
     }
 
     if (touch) {
@@ -92,8 +92,8 @@ void SidebarPanel::update_button_styles() {
         apply_tile(btn_backoffice_, wxT("BackOffice"), "manage_accounts", current_section_ == SectionId::BackOffice);
 
         // Ancho uniforme calculado a partir de la medición real de las 4 etiquetas (sin clamp que corte).
-        int uniform_w = FromDIP(84);
-        int uniform_h = FromDIP(80);
+        int uniform_w = Theme::px(this, 84);
+        int uniform_h = Theme::px(this, 80);
         for (auto* btn : {btn_pos_, btn_inventory_, btn_cash_, btn_backoffice_}) {
             if (btn) {
                 const wxSize ms = btn->GetMinSize();
@@ -101,7 +101,7 @@ void SidebarPanel::update_button_styles() {
                 uniform_h = std::max(uniform_h, ms.GetHeight());
             }
         }
-        const int pad = FromDIP(6);
+        const int pad = Theme::px(this, 6);
         const wxSize sz(uniform_w, uniform_h);
         for (auto* btn : {btn_pos_, btn_inventory_, btn_cash_, btn_backoffice_}) {
             if (btn) {
@@ -148,8 +148,8 @@ void SidebarPanel::update_button_styles() {
     apply_style(btn_cash_, "account_balance_wallet", current_section_ == SectionId::CashAndReports);
     apply_style(btn_backoffice_, "manage_accounts", current_section_ == SectionId::BackOffice);
 
-    const int min_h = FromDIP(46);
-    int uniform_w = FromDIP(190);
+    const int min_h = Theme::px(this, 46);
+    int uniform_w = Theme::px(this, 190);
     for (auto* btn : {btn_pos_, btn_inventory_, btn_cash_, btn_backoffice_}) {
         if (btn) {
             btn->InvalidateBestSize();

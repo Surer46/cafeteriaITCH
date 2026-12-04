@@ -29,6 +29,7 @@ import shutil
 sys.stdout.reconfigure(encoding='utf-8', errors='replace')
 
 from gui_dpi import (
+    touch_factor,
     user32,
     gdi32,
     WM_SETTEXT,
@@ -423,7 +424,8 @@ def run_f2b_test_for_binary(exe_path, repo_root, config_name):
                     scroll_w = sc_r - sc_l
 
                     # SubnavBar siempre en una sola fila (T19: cuadros >= 72 log en Touch, medido 80 log + 8 pad = 88 log)
-                    max_bar_h = max_px(92 if is_touch_prof else 46, scale)
+                    # En Táctil con Windows al 100 % el lógico mide 1,25 px (Theme::px, B29a).
+                    max_bar_h = max_px(92 * touch_factor(scale) if is_touch_prof else 46, scale)
                     assert bar_h <= max_bar_h, (
                         f"[{profile_name} {req_cw}x{req_ch} {sec_name}] SubnavBar creció a {bar_h}px > {max_bar_h}px"
                     )

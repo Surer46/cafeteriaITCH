@@ -11,24 +11,24 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
 
     auto* outer_sizer = new wxBoxSizer(wxVERTICAL);
     card_sizer_ = new wxBoxSizer(wxVERTICAL);
-    pad_lr_ = FromDIP(16);
-    const int gap_v = FromDIP(touch ? 6 : 12);
+    pad_lr_ = Theme::px(this, 16);
+    const int gap_v = Theme::px(this, touch ? 6 : 12);
 
     lbl_title_ = new wxStaticText(this, wxID_ANY, wxT("CUENTA ACTUAL"));
     lbl_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_title_->SetForegroundColour(Theme::ColorText);
     card_sizer_->Add(lbl_title_, 0, wxEXPAND);
-    title_spacer_ = card_sizer_->AddSpacer(FromDIP(touch ? 6 : 10));
+    title_spacer_ = card_sizer_->AddSpacer(Theme::px(this, touch ? 6 : 10));
 
     lbl_shift_ = new wxStaticText(this, wxID_ANY, wxT("Turno: Verificando..."));
     lbl_shift_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_shift_->SetForegroundColour(Theme::ColorTextMuted);
-    card_sizer_->Add(lbl_shift_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Add(lbl_shift_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
 
     lbl_count_ = new wxStaticText(this, wxID_ANY, wxT("0 artículos en carrito"));
     lbl_count_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_count_->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer_->Add(lbl_count_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Add(lbl_count_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
 
     top_rule_ = new wxStaticLine(this, wxID_ANY);
     card_sizer_->Add(top_rule_, 0, wxEXPAND);
@@ -37,14 +37,14 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
         // Lista compacta de las líneas del carrito: solo se desplaza en vertical, dentro de su propia área.
         lines_scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxBORDER_NONE);
         lines_scroll_->SetBackgroundColour(Theme::ColorSurface);
-        lines_scroll_->SetScrollRate(0, FromDIP(8));
+        lines_scroll_->SetScrollRate(0, Theme::px(this, 8));
         lines_sizer_ = new wxBoxSizer(wxVERTICAL);
         lbl_empty_ = new wxStaticText(lines_scroll_, wxID_ANY, wxT("Toque una tarjeta para agregar."));
         lbl_empty_->SetFont(Theme::get_font_body());
         lbl_empty_->SetForegroundColour(Theme::ColorTextMuted);
-        lines_sizer_->Add(lbl_empty_, 0, wxTOP | wxBOTTOM, FromDIP(8));
+        lines_sizer_->Add(lbl_empty_, 0, wxTOP | wxBOTTOM, Theme::px(this, 8));
         lines_scroll_->SetSizer(lines_sizer_);
-        lines_scroll_->SetMinSize(wxSize(-1, FromDIP(touch ? 56 : 64)));
+        lines_scroll_->SetMinSize(wxSize(-1, Theme::px(this, touch ? 56 : 64)));
         card_sizer_->Add(lines_scroll_, 1, wxEXPAND);
         card_sizer_->Add(new wxStaticLine(this, wxID_ANY), 0, wxEXPAND);
     }
@@ -73,15 +73,15 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
         return row;
     };
 
-    card_sizer_->Add(make_summary_row(wxT("Subtotal:"), &lbl_subtotal_, false, &lbl_subtotal_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
-    card_sizer_->Add(make_summary_row(wxT("Descuento:"), &lbl_discount_, false, &lbl_discount_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Add(make_summary_row(wxT("Subtotal:"), &lbl_subtotal_, false, &lbl_subtotal_caption_), 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
+    card_sizer_->Add(make_summary_row(wxT("Descuento:"), &lbl_discount_, false, &lbl_discount_caption_), 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
     lbl_discount_caption_->Hide();
     lbl_discount_->Hide();
-    card_sizer_->Add(make_summary_row(wxT("Autorizado:"), &lbl_manual_, false, &lbl_manual_caption_), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Add(make_summary_row(wxT("Autorizado:"), &lbl_manual_, false, &lbl_manual_caption_), 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
     lbl_manual_caption_->Hide();
     lbl_manual_->Hide();
     tax_row_ = make_summary_row(wxT("Impuesto:"), &lbl_tax_, false, &lbl_tax_caption_);
-    card_sizer_->Add(tax_row_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 12));
+    card_sizer_->Add(tax_row_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 12));
     card_sizer_->Show(tax_row_, false);
     lbl_tax_caption_->Hide();
     lbl_tax_->Hide();
@@ -89,10 +89,10 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
     lbl_notice_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_notice_->SetForegroundColour(Theme::ColorError);
     lbl_notice_->Hide();
-    card_sizer_->Add(lbl_notice_, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
-    card_sizer_->Add(make_summary_row(wxT("TOTAL:"), &lbl_total_, true, nullptr), 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 14));
+    card_sizer_->Add(lbl_notice_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 2));
+    card_sizer_->Add(make_summary_row(wxT("TOTAL:"), &lbl_total_, true, nullptr), 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 14));
 
-    int card_w = FromDIP(touch ? (with_lines_ ? 340 : 304) : 285);
+    int card_w = Theme::px(this, touch ? (with_lines_ ? 340 : 304) : 285);
 
     if (touch) {
         // T19 (Opción B aprobada): Cobrar en cuadro a lo ancho y debajo Efectivo, Tarjeta y Transferencia.
@@ -100,10 +100,10 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
         ui::style_tile_button(
             btn_checkout_, wxT("Cobrar"), "receipt_long", ui::TileTone::Success,
             64, 64, 22, 16, Theme::get_font_body(wxFONTWEIGHT_BOLD));
-        card_sizer_->Add(btn_checkout_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+        card_sizer_->Add(btn_checkout_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
         auto* pay_row = new wxBoxSizer(wxHORIZONTAL);
-        const int pay_gap = FromDIP(6);
+        const int pay_gap = Theme::px(this, 6);
         auto make_pay_tile = [&](const wxString& label, const std::string& icon, contracts::PaymentMethod method) {
             auto* b = new wxButton(this, wxID_ANY, label, wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
             ui::style_tile_button(
@@ -125,7 +125,7 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
         pay_row->Add(btn_pay_cash_, 2, wxEXPAND | wxRIGHT, pay_gap);
         pay_row->Add(btn_pay_card_, 2, wxEXPAND | wxRIGHT, pay_gap);
         pay_row->Add(btn_pay_transfer_, 3, wxEXPAND);
-        card_sizer_->Add(pay_row, 0, wxEXPAND | (show_cancel_button_ ? wxBOTTOM : 0), show_cancel_button_ ? FromDIP(6) : 0);
+        card_sizer_->Add(pay_row, 0, wxEXPAND | (show_cancel_button_ ? wxBOTTOM : 0), show_cancel_button_ ? Theme::px(this, 6) : 0);
 
         if (show_cancel_button_) {
             btn_cancel_ = new wxButton(this, wxID_ANY, wxT("Cancelar pedido"), wxDefaultPosition, wxDefaultSize, wxBU_EXACTFIT);
@@ -141,7 +141,7 @@ CartSummaryCard::CartSummaryCard(wxWindow* parent, bool with_lines, bool show_ca
         Theme::style_button_success(btn_checkout_, checkout_h);
         Theme::setup_button_icon(btn_checkout_, "receipt_long", wxSize(22, 22), Theme::ColorSurface);
         Theme::ensure_button_min_size(btn_checkout_, -1, checkout_h);
-        card_sizer_->Add(btn_checkout_, 0, wxEXPAND | wxBOTTOM, FromDIP(16));
+        card_sizer_->Add(btn_checkout_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 16));
 
         if (show_cancel_button_) {
             const int cancel_h = 36;
@@ -260,7 +260,7 @@ void CartSummaryCard::update(const contracts::CartSummaryDto& cart) {
     } else {
         lbl_notice_->SetLabel(wxString::FromUTF8(cart.manual_discount_notice.c_str()));
         const int width = GetMinSize().GetWidth() > 0 ? GetMinSize().GetWidth() : GetClientSize().GetWidth();
-        lbl_notice_->Wrap(std::max(FromDIP(150), width - 2 * pad_lr_ - FromDIP(4)));
+        lbl_notice_->Wrap(std::max(Theme::px(this, 150), width - 2 * pad_lr_ - Theme::px(this, 4)));
         lbl_notice_->Show();
     }
     lbl_total_->SetLabel(wxString::FromUTF8(cart.total.to_string().c_str()));
@@ -275,8 +275,8 @@ void CartSummaryCard::update(const contracts::CartSummaryDto& cart) {
 void CartSummaryCard::ensure_row(std::size_t index) {
     while (rows_.size() <= index) {
         const bool touch = Theme::is_touch();
-        const int btn = FromDIP(touch ? 64 : 36);
-        const int rm_w = FromDIP(touch ? 48 : 36);
+        const int btn = Theme::px(this, touch ? 64 : 36);
+        const int rm_w = Theme::px(this, touch ? 48 : 36);
         LineRow r;
         r.panel = new wxPanel(lines_scroll_, wxID_ANY);
         r.panel->SetBackgroundColour(Theme::ColorSurface);
@@ -308,20 +308,20 @@ void CartSummaryCard::ensure_row(std::size_t index) {
         if (touch) {
             auto* row = new wxBoxSizer(wxHORIZONTAL);
             auto* info = new wxBoxSizer(wxVERTICAL);
-            info->Add(r.name, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
+            info->Add(r.name, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 2));
             info->Add(r.detail, 0, wxEXPAND);
-            row->Add(info, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
-            row->Add(r.minus, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
-            row->Add(r.plus, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(4));
+            row->Add(info, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
+            row->Add(r.minus, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 4));
+            row->Add(r.plus, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 4));
             row->Add(r.remove, 0, wxALIGN_CENTER_VERTICAL);
-            col->Add(row, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
+            col->Add(row, 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 4));
         } else {
-            col->Add(r.name, 0, wxEXPAND | wxTOP, FromDIP(8));
+            col->Add(r.name, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
             auto* bottom = new wxBoxSizer(wxHORIZONTAL);
             bottom->Add(r.detail, 1, wxALIGN_CENTER_VERTICAL);
-            bottom->Add(r.minus, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(4));
-            bottom->Add(r.remove, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(4));
-            col->Add(bottom, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(4));
+            bottom->Add(r.minus, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, Theme::px(this, 4));
+            bottom->Add(r.remove, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, Theme::px(this, 4));
+            col->Add(bottom, 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 4));
         }
         r.rule = new wxStaticLine(r.panel, wxID_ANY);
         col->Add(r.rule, 0, wxEXPAND);
