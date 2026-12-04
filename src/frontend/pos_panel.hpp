@@ -62,6 +62,8 @@ private:
     bool processing_scan_{false};
     bool compact_touch_height_{false};
     int last_qty_tile_log_{0};
+    // B30: relleno interior de la tarjeta de búsqueda; en Táctil compacto baja de 16 a 12 lógicos.
+    wxSizerItem* search_card_pad_item_{nullptr};
     std::string last_line_detail_;
     wxTimer scan_status_timer_;
 

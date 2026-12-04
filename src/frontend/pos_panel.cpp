@@ -234,7 +234,7 @@ void PosPanel::setup_ui() {
     }
 
     auto* search_card_outer = new wxBoxSizer(wxVERTICAL);
-    search_card_outer->Add(card_inner_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
+    search_card_pad_item_ = search_card_outer->Add(card_inner_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     search_card->SetSizer(search_card_outer);
     left_box->Add(search_card, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 10));
 
@@ -739,6 +739,12 @@ void PosPanel::apply_touch_height_budget() {
     }
     if (compact != compact_touch_height_) {
         compact_touch_height_ = compact;
+        // B30: con la fila del carrito en 42 lógicos, a 960x600 al 125 % faltaban 5 px para la tercera fila
+        // completa (cabecera 32 + 3 x 54 = 194 px; había 189). En compacto el relleno de la tarjeta de búsqueda
+        // baja de 16 a 12 lógicos (gana 2 x 5 px); fuera de compacto vuelve a 16.
+        if (search_card_pad_item_) {
+            search_card_pad_item_->SetBorder(Theme::px(this, compact ? 12 : 16));
+        }
         if (lbl_cart_line_detail_) {
             if (compact) {
                 lbl_cart_line_detail_->Hide();
