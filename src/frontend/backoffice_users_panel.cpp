@@ -32,9 +32,9 @@ public:
         auto* title = new wxStaticText(this, wxID_ANY, wxT("Registrar Cuenta de Usuario"));
         title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
         title->SetForegroundColour(Theme::ColorBrandDeep);
-        root->Add(title, 0, wxALL | wxALIGN_CENTER, FromDIP(12));
+        root->Add(title, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 12));
 
-        auto* form = new wxFlexGridSizer(6, 2, FromDIP(12), FromDIP(12));
+        auto* form = new wxFlexGridSizer(6, 2, Theme::px(this, 12), Theme::px(this, 12));
         form->AddGrowableCol(1, 1);
 
         auto add_label = [&](const wxString& text) {
@@ -57,9 +57,9 @@ public:
         form->Add(ui::make_text_field(this, txt_password_, field_h_logical, -1, Theme::get_font_body(), wxTE_PASSWORD), 1, wxEXPAND);
 
         add_label(wxT("Rol:"));
-        choice_role_ = new ui::TouchComboBox(this, wxID_ANY, FromDIP(wxSize(-1, ctrl_h_logical)));
+        choice_role_ = new ui::TouchComboBox(this, wxID_ANY, Theme::px(this, wxSize(-1, ctrl_h_logical)));
         choice_role_->SetFont(Theme::get_font_body());
-        choice_role_->SetMinSize(FromDIP(wxSize(-1, ctrl_h_logical)));
+        choice_role_->SetMinSize(Theme::px(this, wxSize(-1, ctrl_h_logical)));
         populate_roles();
         form->Add(choice_role_, 1, wxEXPAND);
 
@@ -73,16 +73,16 @@ public:
         lbl_avatar_file_->SetFont(Theme::get_font_small());
         lbl_avatar_file_->SetForegroundColour(Theme::ColorTextSecondary);
         btn_choose_avatar->Bind(wxEVT_BUTTON, &CreateUserDialog::on_choose_avatar, this);
-        avatar_row->Add(btn_choose_avatar, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        avatar_row->Add(btn_choose_avatar, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
         avatar_row->Add(lbl_avatar_file_, 1, wxALIGN_CENTER_VERTICAL);
         form->Add(avatar_row, 1, wxEXPAND);
 
-        root->Add(form, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+        root->Add(form, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
         lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
         lbl_error_->SetFont(Theme::get_font_small());
         lbl_error_->SetForegroundColour(Theme::ColorError);
-        root->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, FromDIP(8));
+        root->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 8));
 
         auto* btn_sizer = new wxBoxSizer(wxHORIZONTAL);
         auto* btn_cancel = new wxButton(this, wxID_CANCEL, wxT("Cancelar"));
@@ -95,11 +95,11 @@ public:
 
         btn_save->Bind(wxEVT_BUTTON, &CreateUserDialog::on_save, this);
 
-        btn_sizer->Add(btn_cancel, 0, wxRIGHT, FromDIP(10));
+        btn_sizer->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 10));
         btn_sizer->Add(btn_save, 0);
-        root->Add(btn_sizer, 0, wxALIGN_RIGHT | wxALL, FromDIP(16));
+        root->Add(btn_sizer, 0, wxALIGN_RIGHT | wxALL, Theme::px(this, 16));
 
-        root->SetMinSize(FromDIP(wxSize(touch ? 560 : 480, -1)));
+        root->SetMinSize(Theme::px(this, wxSize(touch ? 560 : 480, -1)));
         SetSizerAndFit(root);
         Centre();
     }
@@ -212,9 +212,9 @@ public:
         wxFont tf = title->GetFont();
         tf.SetWeight(wxFONTWEIGHT_BOLD);
         title->SetFont(tf);
-        root->Add(title, 0, wxALL | wxALIGN_CENTER, FromDIP(12));
+        root->Add(title, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 12));
 
-        auto* form = new wxFlexGridSizer(2, 2, FromDIP(10), FromDIP(12));
+        auto* form = new wxFlexGridSizer(2, 2, Theme::px(this, 10), Theme::px(this, 12));
         form->AddGrowableCol(1, 1);
 
         form->Add(new wxStaticText(this, wxID_ANY, wxT("Nueva contraseña:")), 0, wxALIGN_CENTER_VERTICAL);
@@ -225,23 +225,23 @@ public:
         txt_confirm_pwd_ = new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxTE_PASSWORD);
         form->Add(txt_confirm_pwd_, 1, wxEXPAND);
 
-        root->Add(form, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+        root->Add(form, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
         lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
         lbl_error_->SetForegroundColour(wxColour(200, 0, 0));
-        root->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, FromDIP(8));
+        root->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 8));
 
         auto* btn_sizer = new wxBoxSizer(wxHORIZONTAL);
         auto* btn_cancel = new wxButton(this, wxID_CANCEL, wxT("Cancelar"));
         auto* btn_save = new wxButton(this, wxID_OK, wxT("Actualizar"));
         btn_save->Bind(wxEVT_BUTTON, &ChangePasswordDialog::on_save, this);
 
-        btn_sizer->Add(btn_cancel, 0, wxRIGHT, FromDIP(10));
+        btn_sizer->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 10));
         btn_sizer->Add(btn_save, 0);
-        root->Add(btn_sizer, 0, wxALIGN_RIGHT | wxALL, FromDIP(14));
+        root->Add(btn_sizer, 0, wxALIGN_RIGHT | wxALL, Theme::px(this, 14));
 
         SetSizer(root);
-        SetSize(FromDIP(wxSize(400, 260)));
+        SetSize(Theme::px(this, wxSize(400, 260)));
         Centre();
     }
 
@@ -305,7 +305,7 @@ void BackofficeUsersPanel::setup_ui() {
     lbl_title_->SetForegroundColour(Theme::ColorBrandDeep);
 
     const int btn_h_logical = Theme::is_touch() ? 48 : 36;
-    const int btn_h_px = FromDIP(btn_h_logical);
+    const int btn_h_px = Theme::px(this, btn_h_logical);
 
     btn_new_user_ = new wxButton(this, wxID_ANY, wxT("Nuevo Usuario"));
     Theme::style_button_primary(btn_new_user_, btn_h_logical);
@@ -323,7 +323,7 @@ void BackofficeUsersPanel::setup_ui() {
     lbl_status_->SetForegroundColour(Theme::ColorTextSecondary);
 
     update_top_bar_layout();
-    root->Add(top_bar_sizer_, 0, wxEXPAND | wxALL, FromDIP(14));
+    root->Add(top_bar_sizer_, 0, wxEXPAND | wxALL, Theme::px(this, 14));
 
     // Tabla de usuarios
     list_ctrl_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
@@ -331,12 +331,12 @@ void BackofficeUsersPanel::setup_ui() {
     if (Theme::is_touch()) {
         ui::apply_touch_row_height(list_ctrl_);
     }
-    list_ctrl_->InsertColumn(0, wxT("Nombre Completo"), wxLIST_FORMAT_LEFT, FromDIP(200));
-    list_ctrl_->InsertColumn(1, wxT("Usuario"), wxLIST_FORMAT_LEFT, FromDIP(130));
-    list_ctrl_->InsertColumn(2, wxT("Correo Electrónico"), wxLIST_FORMAT_LEFT, FromDIP(220));
-    list_ctrl_->InsertColumn(3, wxT("Rol"), wxLIST_FORMAT_LEFT, FromDIP(120));
-    list_ctrl_->InsertColumn(4, wxT("Avatar"), wxLIST_FORMAT_CENTER, FromDIP(70));
-    list_ctrl_->InsertColumn(5, wxT("Estado"), wxLIST_FORMAT_CENTER, FromDIP(90));
+    list_ctrl_->InsertColumn(0, wxT("Nombre Completo"), wxLIST_FORMAT_LEFT, Theme::px(this, 200));
+    list_ctrl_->InsertColumn(1, wxT("Usuario"), wxLIST_FORMAT_LEFT, Theme::px(this, 130));
+    list_ctrl_->InsertColumn(2, wxT("Correo Electrónico"), wxLIST_FORMAT_LEFT, Theme::px(this, 220));
+    list_ctrl_->InsertColumn(3, wxT("Rol"), wxLIST_FORMAT_LEFT, Theme::px(this, 120));
+    list_ctrl_->InsertColumn(4, wxT("Avatar"), wxLIST_FORMAT_CENTER, Theme::px(this, 70));
+    list_ctrl_->InsertColumn(5, wxT("Estado"), wxLIST_FORMAT_CENTER, Theme::px(this, 90));
 
     list_ctrl_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
         e.Skip();
@@ -345,7 +345,7 @@ void BackofficeUsersPanel::setup_ui() {
     list_ctrl_->Bind(wxEVT_LIST_ITEM_SELECTED, &BackofficeUsersPanel::on_item_selected, this);
     list_ctrl_->Bind(wxEVT_LIST_ITEM_DESELECTED, &BackofficeUsersPanel::on_item_deselected, this);
 
-    root->Add(list_ctrl_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(14));
+    root->Add(list_ctrl_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 14));
 
     // Barra inferior de operaciones sobre la fila seleccionada
     auto* bottom_bar = new wxBoxSizer(wxHORIZONTAL);
@@ -356,9 +356,9 @@ void BackofficeUsersPanel::setup_ui() {
     Theme::setup_button_icon(btn_change_pwd_, "lock", lock_icon_sz, Theme::ColorTextSecondary);
     int pwd_tw = 0, pwd_th = 0;
     btn_change_pwd_->GetTextExtent(btn_change_pwd_->GetLabel(), &pwd_tw, &pwd_th);
-    const int lock_im = btn_change_pwd_->FromDIP(Theme::is_touch() ? 10 : 8) * 2;
-    const int pwd_bp = btn_change_pwd_->FromDIP(Theme::is_touch() ? 28 : 24);
-    int pwd_w = pwd_tw + btn_change_pwd_->FromDIP(lock_icon_sz.GetWidth()) + lock_im + pwd_bp;
+    const int lock_im = Theme::px(btn_change_pwd_, Theme::is_touch() ? 10 : 8) * 2;
+    const int pwd_bp = Theme::px(btn_change_pwd_, Theme::is_touch() ? 28 : 24);
+    int pwd_w = pwd_tw + Theme::px(btn_change_pwd_, lock_icon_sz.GetWidth()) + lock_im + pwd_bp;
     btn_change_pwd_->InvalidateBestSize();
     wxSize pwd_best = btn_change_pwd_->GetBestSize();
     if (pwd_best.GetWidth() > pwd_w) {
@@ -369,13 +369,13 @@ void BackofficeUsersPanel::setup_ui() {
     btn_change_pwd_->SetSize(wxSize(pwd_w, pwd_h));
     btn_change_pwd_->Enable(false);
     btn_change_pwd_->Bind(wxEVT_BUTTON, &BackofficeUsersPanel::on_change_password, this);
-    bottom_bar->Add(btn_change_pwd_, 0, wxRIGHT, FromDIP(8));
+    bottom_bar->Add(btn_change_pwd_, 0, wxRIGHT, Theme::px(this, 8));
 
     btn_toggle_active_ = new wxButton(this, wxID_ANY, wxT("Desactivar Cuenta"), wxDefaultPosition, wxDefaultSize);
     Theme::style_button_destructive(btn_toggle_active_, btn_h_logical);
     int act_tw = 0, act_th = 0;
     btn_toggle_active_->GetTextExtent(btn_toggle_active_->GetLabel(), &act_tw, &act_th);
-    int act_w = act_tw + btn_toggle_active_->FromDIP(Theme::is_touch() ? 32 : 28);
+    int act_w = act_tw + Theme::px(btn_toggle_active_, Theme::is_touch() ? 32 : 28);
     btn_toggle_active_->InvalidateBestSize();
     wxSize act_best = btn_toggle_active_->GetBestSize();
     if (act_best.GetWidth() > act_w) act_w = act_best.GetWidth();
@@ -384,7 +384,7 @@ void BackofficeUsersPanel::setup_ui() {
     btn_toggle_active_->SetSize(wxSize(act_w, act_h));
     btn_toggle_active_->Enable(false);
     btn_toggle_active_->Bind(wxEVT_BUTTON, &BackofficeUsersPanel::on_toggle_active, this);
-    bottom_bar->Add(btn_toggle_active_, 0, wxRIGHT, FromDIP(8));
+    bottom_bar->Add(btn_toggle_active_, 0, wxRIGHT, Theme::px(this, 8));
 
     btn_view_avatar_ = new wxButton(this, wxID_ANY, wxT("Ver Avatar"), wxDefaultPosition, wxDefaultSize);
     Theme::style_button_secondary(btn_view_avatar_, btn_h_logical);
@@ -392,7 +392,7 @@ void BackofficeUsersPanel::setup_ui() {
     Theme::setup_button_icon(btn_view_avatar_, "person", avatar_icon_sz, Theme::ColorTextSecondary);
     int av_tw = 0, av_th = 0;
     btn_view_avatar_->GetTextExtent(btn_view_avatar_->GetLabel(), &av_tw, &av_th);
-    int av_w = av_tw + btn_view_avatar_->FromDIP(avatar_icon_sz.GetWidth()) + lock_im + pwd_bp;
+    int av_w = av_tw + Theme::px(btn_view_avatar_, avatar_icon_sz.GetWidth()) + lock_im + pwd_bp;
     btn_view_avatar_->InvalidateBestSize();
     wxSize av_best = btn_view_avatar_->GetBestSize();
     if (av_best.GetWidth() > av_w) av_w = av_best.GetWidth();
@@ -403,7 +403,7 @@ void BackofficeUsersPanel::setup_ui() {
     btn_view_avatar_->Bind(wxEVT_BUTTON, &BackofficeUsersPanel::on_view_avatar, this);
     bottom_bar->Add(btn_view_avatar_, 0);
 
-    root->Add(bottom_bar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(14));
+    root->Add(bottom_bar, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 14));
 
     SetSizer(root);
     Bind(wxEVT_SIZE, &BackofficeUsersPanel::on_size, this);
@@ -428,8 +428,8 @@ void BackofficeUsersPanel::update_top_bar_layout() {
 
     // Ancho requerido en 1 fila calculado en tiempo de ejecución desde los controles reales
     // (referencia del plan: ~780 lógicos en Táctil).
-    const int need_one_row = title_w + FromDIP(16) + btn_new_w + FromDIP(10) + btn_ref_w
-                           + FromDIP(12) + status_w + FromDIP(8) + FromDIP(28) + FromDIP(8);
+    const int need_one_row = title_w + Theme::px(this, 16) + btn_new_w + Theme::px(this, 10) + btn_ref_w
+                           + Theme::px(this, 12) + status_w + Theme::px(this, 8) + Theme::px(this, 28) + Theme::px(this, 8);
     const int panel_w = GetClientSize().GetWidth();
     const bool two_rows = (panel_w > 0 && panel_w < need_one_row);
 
@@ -453,23 +453,23 @@ void BackofficeUsersPanel::update_top_bar_layout() {
 
     if (!two_rows) {
         top_bar_row1_ = new wxBoxSizer(wxHORIZONTAL);
-        top_bar_row1_->Add(lbl_title_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(16));
-        top_bar_row1_->Add(btn_new_user_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        top_bar_row1_->Add(lbl_title_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 16));
+        top_bar_row1_->Add(btn_new_user_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
         top_bar_row1_->Add(btn_refresh_, 0, wxALIGN_CENTER_VERTICAL);
         top_bar_row1_->AddStretchSpacer(1);
-        top_bar_row1_->Add(lbl_status_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        top_bar_row1_->Add(lbl_status_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
         top_bar_sizer_->Add(top_bar_row1_, 0, wxEXPAND);
     } else {
         top_bar_row1_ = new wxBoxSizer(wxHORIZONTAL);
         top_bar_row1_->Add(lbl_title_, 0, wxALIGN_CENTER_VERTICAL);
         top_bar_row1_->AddStretchSpacer(1);
-        top_bar_row1_->Add(lbl_status_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        top_bar_row1_->Add(lbl_status_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
         top_bar_sizer_->Add(top_bar_row1_, 0, wxEXPAND);
 
         top_bar_row2_ = new wxBoxSizer(wxHORIZONTAL);
-        top_bar_row2_->Add(btn_new_user_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        top_bar_row2_->Add(btn_new_user_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
         top_bar_row2_->Add(btn_refresh_, 0, wxALIGN_CENTER_VERTICAL);
-        top_bar_sizer_->Add(top_bar_row2_, 0, wxEXPAND | wxTOP, FromDIP(8));
+        top_bar_sizer_->Add(top_bar_row2_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
     }
 
     top_bar_initialized_ = true;
@@ -487,7 +487,7 @@ void BackofficeUsersPanel::auto_size_columns() {
     }
     if (full_w <= 50) return;
 
-    int row_h = list_ctrl_->FromDIP(Theme::is_touch() ? 42 : 20);
+    int row_h = Theme::px(list_ctrl_, Theme::is_touch() ? 42 : 20);
     const int rows = list_ctrl_->GetItemCount();
     if (rows > 0) {
         wxRect item_rect;
@@ -497,7 +497,7 @@ void BackofficeUsersPanel::auto_size_columns() {
     }
     const int rows_h = ui::header_height(list_ctrl_) + rows * row_h;
     const bool needs_vbar = client.GetHeight() > 0 && rows_h > client.GetHeight();
-    const int budget = full_w - (needs_vbar ? sb_w : 0) - std::max(2, list_ctrl_->FromDIP(2));
+    const int budget = full_w - (needs_vbar ? sb_w : 0) - std::max(2, Theme::px(list_ctrl_, 2));
     if (budget <= 50) return;
 
     const std::array<wxString, 6> headers = {
@@ -529,9 +529,9 @@ void BackofficeUsersPanel::auto_size_columns() {
         measure_cell(3, wxString::FromUTF8(u.role_name.c_str()));
     }
 
-    const int hpad = list_ctrl_->FromDIP(16);
-    const int cpad = list_ctrl_->FromDIP(18);
-    const int img_extra0 = Theme::is_touch() ? list_ctrl_->FromDIP(7) : 0;
+    const int hpad = Theme::px(list_ctrl_, 16);
+    const int cpad = Theme::px(list_ctrl_, 18);
+    const int img_extra0 = Theme::is_touch() ? Theme::px(list_ctrl_, 7) : 0;
 
     std::array<int, 6> hdr_w{};
     std::array<int, 6> want{};
@@ -738,20 +738,20 @@ void BackofficeUsersPanel::on_view_avatar(wxCommandEvent&) {
     }
 
     // Escalar proporcionalmente a max 160x160 (lógicos) si es necesario
-    const int max_av = FromDIP(160);
+    const int max_av = Theme::px(this, 160);
     if (img.GetWidth() > max_av || img.GetHeight() > max_av) {
         img.Rescale(max_av, max_av, wxIMAGE_QUALITY_HIGH);
     }
     wxBitmap bmp(img);
 
     wxDialog dlg(this, wxID_ANY, wxString::Format(wxT("Avatar de %s"), wxString::FromUTF8(u.display_name.c_str())),
-                 wxDefaultPosition, FromDIP(wxSize(220, 260)), wxDEFAULT_DIALOG_STYLE);
+                 wxDefaultPosition, Theme::px(this, wxSize(220, 260)), wxDEFAULT_DIALOG_STYLE);
     Theme::apply_app_icon(&dlg);
     auto* s = new wxBoxSizer(wxVERTICAL);
     auto* sbmp = new wxStaticBitmap(&dlg, wxID_ANY, bmp);
-    s->Add(sbmp, 1, wxALL | wxALIGN_CENTER, FromDIP(14));
+    s->Add(sbmp, 1, wxALL | wxALIGN_CENTER, Theme::px(this, 14));
     auto* btn_close = new wxButton(&dlg, wxID_OK, wxT("Cerrar"));
-    s->Add(btn_close, 0, wxALIGN_CENTER | wxBOTTOM, FromDIP(12));
+    s->Add(btn_close, 0, wxALIGN_CENTER | wxBOTTOM, Theme::px(this, 12));
     dlg.SetSizer(s);
     dlg.Centre();
     dlg.ShowModal();

@@ -27,7 +27,7 @@ void TicketHistoryDialog::setup_ui() {
     auto* lbl_title = new wxStaticText(this, wxID_ANY, wxT("Historial de Ventas y Tickets"));
     lbl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    main_sizer->Add(lbl_title, 0, wxALL, FromDIP(16));
+    main_sizer->Add(lbl_title, 0, wxALL, Theme::px(this, 16));
 
     // Barra de búsqueda por Folio
     auto* search_row = new wxBoxSizer(wxHORIZONTAL);
@@ -45,10 +45,10 @@ void TicketHistoryDialog::setup_ui() {
     Theme::setup_button_icon(btn_search_, "search", wxSize(16, 16), Theme::ColorTextSecondary);
     Theme::ensure_button_min_size(btn_search_, 100, search_h_logical);
 
-    search_row->Add(lbl_prompt, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
-    search_row->Add(search_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    search_row->Add(lbl_prompt, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
+    search_row->Add(search_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
     search_row->Add(btn_search_, 0, wxALIGN_CENTER_VERTICAL);
-    main_sizer->Add(search_row, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(14));
+    main_sizer->Add(search_row, 0, wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 14));
 
     // Tabla de Tickets
     list_tickets_ = new wxListCtrl(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
@@ -57,15 +57,15 @@ void TicketHistoryDialog::setup_ui() {
         ui::apply_touch_row_height(list_tickets_);
     }
     // T17: columna «Reembolsado» después del total (vacía si no hay reembolsos); los anchos suman menos que el diálogo
-    list_tickets_->InsertColumn(0, wxT("Folio"), wxLIST_FORMAT_LEFT, FromDIP(150));
-    list_tickets_->InsertColumn(1, wxT("Fecha y Hora"), wxLIST_FORMAT_LEFT, FromDIP(150));
-    list_tickets_->InsertColumn(2, wxT("Total"), wxLIST_FORMAT_RIGHT, FromDIP(90));
-    list_tickets_->InsertColumn(3, wxT("Reembolsado"), wxLIST_FORMAT_RIGHT, FromDIP(110));
-    list_tickets_->InsertColumn(4, wxT("Artículos"), wxLIST_FORMAT_RIGHT, FromDIP(80));
-    list_tickets_->InsertColumn(5, wxT("Cajero"), wxLIST_FORMAT_LEFT, FromDIP(120));
-    list_tickets_->InsertColumn(6, wxT("Método de Pago"), wxLIST_FORMAT_LEFT, FromDIP(110));
+    list_tickets_->InsertColumn(0, wxT("Folio"), wxLIST_FORMAT_LEFT, Theme::px(this, 150));
+    list_tickets_->InsertColumn(1, wxT("Fecha y Hora"), wxLIST_FORMAT_LEFT, Theme::px(this, 150));
+    list_tickets_->InsertColumn(2, wxT("Total"), wxLIST_FORMAT_RIGHT, Theme::px(this, 90));
+    list_tickets_->InsertColumn(3, wxT("Reembolsado"), wxLIST_FORMAT_RIGHT, Theme::px(this, 110));
+    list_tickets_->InsertColumn(4, wxT("Artículos"), wxLIST_FORMAT_RIGHT, Theme::px(this, 80));
+    list_tickets_->InsertColumn(5, wxT("Cajero"), wxLIST_FORMAT_LEFT, Theme::px(this, 120));
+    list_tickets_->InsertColumn(6, wxT("Método de Pago"), wxLIST_FORMAT_LEFT, Theme::px(this, 110));
 
-    main_sizer->Add(list_tickets_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(14));
+    main_sizer->Add(list_tickets_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 14));
 
     // Botones de acción
     auto* btn_row = new wxBoxSizer(wxHORIZONTAL);
@@ -79,13 +79,13 @@ void TicketHistoryDialog::setup_ui() {
     Theme::style_button_secondary(btn_close_, action_h_logical);
     Theme::ensure_button_min_size(btn_close_, 110, action_h_logical);
 
-    btn_row->Add(btn_reprint_, 0, wxRIGHT, FromDIP(10));
+    btn_row->Add(btn_reprint_, 0, wxRIGHT, Theme::px(this, 10));
     // T17: «Reembolsar» solo si la sesión tiene pos.refund; habilitado con un ticket elegido
     if (services_.account_service && services_.account_service->has_permission("pos.refund")) {
         btn_refund_ = new wxButton(this, wxID_ANY, wxT("Reembolsar"));
         Theme::style_button_secondary(btn_refund_, action_h_logical);
         Theme::ensure_button_min_size(btn_refund_, 140, action_h_logical);
-        btn_row->Add(btn_refund_, 0, wxRIGHT, FromDIP(10));
+        btn_row->Add(btn_refund_, 0, wxRIGHT, Theme::px(this, 10));
     }
     // B22: «Datos para facturar» de la venta elegida
     if (services_.invoice_data_service && services_.account_service &&
@@ -93,15 +93,15 @@ void TicketHistoryDialog::setup_ui() {
         btn_invoice_ = new wxButton(this, wxID_ANY, wxT("Datos para facturar"));
         Theme::style_button_secondary(btn_invoice_, action_h_logical);
         Theme::ensure_button_min_size(btn_invoice_, 180, action_h_logical);
-        btn_row->Add(btn_invoice_, 0, wxRIGHT, FromDIP(10));
+        btn_row->Add(btn_invoice_, 0, wxRIGHT, Theme::px(this, 10));
     }
     btn_row->AddStretchSpacer(1);
     btn_row->Add(btn_close_, 0);
 
-    main_sizer->Add(btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    main_sizer->Add(btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     SetSizer(main_sizer);
-    SetSize(FromDIP(wxSize(900, 520)));
+    SetSize(Theme::px(this, wxSize(900, 520)));
     Center();
 
     btn_search_->Bind(wxEVT_BUTTON, &TicketHistoryDialog::on_search, this);

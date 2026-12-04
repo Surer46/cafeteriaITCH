@@ -110,8 +110,8 @@ std::string format_closeout_summary_text(const contracts::ShiftCloseoutDto& dto,
 void ensure_btn_fits(wxButton* btn, int min_w_logical, int min_h_logical) {
     if (!btn) return;
     const int text_w = btn->GetTextExtent(btn->GetLabel()).GetWidth();
-    const int needed_w = std::max(btn->FromDIP(min_w_logical), text_w + btn->FromDIP(26));
-    const int min_h = btn->FromDIP(min_h_logical);
+    const int needed_w = std::max(Theme::px(btn, min_w_logical), text_w + Theme::px(btn, 26));
+    const int min_h = Theme::px(btn, min_h_logical);
     btn->SetMinSize(wxSize(needed_w, min_h));
     btn->SetSize(wxSize(needed_w, min_h));
 }
@@ -122,7 +122,7 @@ constexpr const char* kClosedPromptUtf8 = "No hay ningún turno abierto en la ca
 
 void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int wrap_w) {
     if (!lbl) return;
-    const int safe_w = std::max(lbl->FromDIP(120), wrap_w);
+    const int safe_w = std::max(Theme::px(lbl, 120), wrap_w);
     wxClientDC dc(lbl);
     dc.SetFont(lbl->GetFont());
     wxString wrapped;
@@ -166,7 +166,7 @@ void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int 
     line_count = std::max(1, line_count);
     const int line_h = dc.GetTextExtent(wxT("Ág")).GetHeight();
     const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + lbl->FromDIP(2);
+    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + Theme::px(lbl, 2);
 
     lbl->SetMinSize(wxDefaultSize);
     lbl->SetLabel(wrapped);
@@ -221,13 +221,13 @@ void CashShiftPanel::setup_ui() {
     auto* lbl_title = new wxStaticText(this, wxID_ANY, wxT("Control de Turno de Caja"));
     lbl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    top_bar->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+    top_bar->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
     btn_tab_current_ = new wxButton(this, wxID_ANY, wxT("Turno actual"));
     btn_tab_current_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     btn_tab_current_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_tab_current, this);
     ensure_btn_fits(btn_tab_current_, 120, btn_h);
-    top_bar->Add(btn_tab_current_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    top_bar->Add(btn_tab_current_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
 
     btn_tab_history_ = new wxButton(this, wxID_ANY, wxT("Cortes anteriores"));
     btn_tab_history_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -245,10 +245,10 @@ void CashShiftPanel::setup_ui() {
         Theme::setup_button_icon(btn_open_drawer_, "account_balance_wallet", wxSize(18, 18), Theme::ColorTextSecondary);
         Theme::ensure_button_min_size(btn_open_drawer_, 130, btn_h);
         btn_open_drawer_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_open_drawer_clicked, this);
-        top_bar->Add(btn_open_drawer_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, FromDIP(8));
+        top_bar->Add(btn_open_drawer_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT, Theme::px(this, 8));
     }
 
-    root->Add(top_bar, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    root->Add(top_bar, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     pnl_drawer_status_ = new wxPanel(this, wxID_ANY);
     pnl_drawer_status_->SetBackgroundColour(Theme::ColorSuccessSoft);
@@ -256,10 +256,10 @@ void CashShiftPanel::setup_ui() {
     lbl_drawer_status_ = new wxStaticText(pnl_drawer_status_, wxID_ANY, wxEmptyString);
     lbl_drawer_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_drawer_status_->SetForegroundColour(Theme::ColorSuccess);
-    ds_sizer->Add(lbl_drawer_status_, 0, wxEXPAND | wxALL, FromDIP(8));
+    ds_sizer->Add(lbl_drawer_status_, 0, wxEXPAND | wxALL, Theme::px(this, 8));
     pnl_drawer_status_->SetSizer(ds_sizer);
     pnl_drawer_status_->Hide();
-    root->Add(pnl_drawer_status_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    root->Add(pnl_drawer_status_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     Bind(wxEVT_TIMER, [this](wxTimerEvent&) {
         if (!destroying_ && !IsBeingDeleted()) hide_drawer_status();
@@ -363,21 +363,21 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     auto* card_sizer = new wxBoxSizer(wxVERTICAL);
 
     shift_badge_ = new StatusBadge(status_card_, wxT("Turno Cerrado"), false);
-    card_sizer->Add(shift_badge_, 0, wxBOTTOM, FromDIP(12));
+    card_sizer->Add(shift_badge_, 0, wxBOTTOM, Theme::px(this, 12));
 
     lbl_details_ = new wxStaticText(status_card_, wxID_ANY, wxEmptyString);
     lbl_details_->SetFont(Theme::get_font_body());
     lbl_details_->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_details_, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    card_sizer->Add(lbl_details_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
-    card_sizer->Add(new wxStaticLine(status_card_, wxID_ANY), 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    card_sizer->Add(new wxStaticLine(status_card_, wxID_ANY), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     auto* lbl_open_prompt = new wxStaticText(
         status_card_, wxID_ANY, wxT("Ingrese el fondo inicial en efectivo para iniciar el turno:")
     );
     lbl_open_prompt->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_open_prompt->SetForegroundColour(Theme::ColorText);
-    card_sizer->Add(lbl_open_prompt, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    card_sizer->Add(lbl_open_prompt, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     auto* open_row = new wxBoxSizer(touch ? wxVERTICAL : wxHORIZONTAL);
     auto* initial_field = ui::make_text_field(
@@ -392,16 +392,16 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     btn_open_shift_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_open_shift_clicked, this);
 
     if (touch) {
-        open_row->Add(initial_field, 0, wxBOTTOM | wxALIGN_LEFT, FromDIP(10));
+        open_row->Add(initial_field, 0, wxBOTTOM | wxALIGN_LEFT, Theme::px(this, 10));
         open_row->Add(btn_open_shift_, 0, wxALIGN_LEFT);
     } else {
-        open_row->Add(initial_field, 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, FromDIP(10));
+        open_row->Add(initial_field, 0, wxRIGHT | wxALIGN_CENTER_VERTICAL, Theme::px(this, 10));
         open_row->Add(btn_open_shift_, 0, wxALIGN_CENTER_VERTICAL);
     }
     card_sizer->Add(open_row, 0, wxEXPAND);
-    status_outer->Add(card_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    status_outer->Add(card_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     status_card_->SetSizer(status_outer);
-    closed_wrap_sizer->Add(status_card_, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    closed_wrap_sizer->Add(status_card_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     // Resumen del último corte recién cerrado
     last_closed_card_ = new CardPanel(pnl_closed_wrap_);
@@ -411,7 +411,7 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     lbl_last_closed_title_ = new wxStaticText(last_closed_card_, wxID_ANY, wxT("Resumen del corte guardado"));
     lbl_last_closed_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_last_closed_title_->SetForegroundColour(Theme::ColorBrandDeep);
-    lc_sizer->Add(lbl_last_closed_title_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    lc_sizer->Add(lbl_last_closed_title_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     pnl_last_mismatch_ = new wxPanel(last_closed_card_, wxID_ANY);
     pnl_last_mismatch_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -419,16 +419,16 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     lbl_last_mismatch_ = new wxStaticText(pnl_last_mismatch_, wxID_ANY, wxEmptyString);
     lbl_last_mismatch_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_last_mismatch_->SetForegroundColour(Theme::ColorError);
-    lm_s->Add(lbl_last_mismatch_, 1, wxALL, FromDIP(8));
+    lm_s->Add(lbl_last_mismatch_, 1, wxALL, Theme::px(this, 8));
     pnl_last_mismatch_->SetSizer(lm_s);
     pnl_last_mismatch_->Hide();
-    lc_sizer->Add(pnl_last_mismatch_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    lc_sizer->Add(pnl_last_mismatch_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     lbl_last_closed_body_ = new wxStaticText(last_closed_card_, wxID_ANY, wxEmptyString);
     lbl_last_closed_body_->SetFont(Theme::get_font_body());
     lbl_last_closed_body_->SetForegroundColour(Theme::ColorText);
     lc_sizer->Add(lbl_last_closed_body_, 1, wxEXPAND);
-    lc_outer->Add(lc_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    lc_outer->Add(lc_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     last_closed_card_->SetSizer(lc_outer);
     last_closed_card_->Hide();
     closed_wrap_sizer->Add(last_closed_card_, 0, wxEXPAND);
@@ -450,12 +450,12 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     auto* oh_row = new wxBoxSizer(wxHORIZONTAL);
 
     open_badge_ = new StatusBadge(open_header_card_, wxT("Turno Activo"), true);
-    oh_row->Add(open_badge_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    oh_row->Add(open_badge_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
     lbl_open_details_ = new wxStaticText(open_header_card_, wxID_ANY, wxEmptyString);
     lbl_open_details_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_open_details_->SetForegroundColour(Theme::ColorText);
-    oh_row->Add(lbl_open_details_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    oh_row->Add(lbl_open_details_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
     btn_preview_refresh_ = new wxButton(open_header_card_, wxID_ANY, wxT("Actualizar"));
     btn_preview_refresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -471,42 +471,42 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     lbl_open_mismatch_ = new wxStaticText(pnl_open_mismatch_, wxID_ANY, wxEmptyString);
     lbl_open_mismatch_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_open_mismatch_->SetForegroundColour(Theme::ColorError);
-    om_s->Add(lbl_open_mismatch_, 1, wxALL, FromDIP(8));
+    om_s->Add(lbl_open_mismatch_, 1, wxALL, Theme::px(this, 8));
     pnl_open_mismatch_->SetSizer(om_s);
     pnl_open_mismatch_->Hide();
-    oh_outer->Add(pnl_open_mismatch_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    oh_outer->Add(pnl_open_mismatch_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    oh_pad->Add(oh_outer, 1, wxEXPAND | wxALL, FromDIP(16));
+    oh_pad->Add(oh_outer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     open_header_card_->SetSizer(oh_pad);
-    open_wrap_sizer->Add(open_header_card_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    open_wrap_sizer->Add(open_header_card_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* split = new wxBoxSizer(wxHORIZONTAL);
 
     // --- Izquierda: Entradas y salidas de efectivo ---
     movements_card_ = new CardPanel(pnl_open_wrap_);
     movements_card_->set_card_background(Theme::ColorSurface);
-    movements_card_->SetMinSize(FromDIP(wxSize(touch ? 340 : 330, -1)));
+    movements_card_->SetMinSize(Theme::px(this, wxSize(touch ? 340 : 330, -1)));
     auto* mv_pad = new wxBoxSizer(wxVERTICAL);
     auto* mv_sizer = new wxBoxSizer(wxVERTICAL);
 
     auto* mv_title = new wxStaticText(movements_card_, wxID_ANY, wxT("Entradas y salidas de efectivo"));
     mv_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     mv_title->SetForegroundColour(Theme::ColorBrandDeep);
-    mv_sizer->Add(mv_title, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    mv_sizer->Add(mv_title, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* kind_row = new wxBoxSizer(wxHORIZONTAL);
     btn_move_inflow_ = new wxButton(movements_card_, wxID_ANY, wxT("Entrada de efectivo"));
     btn_move_inflow_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_move_inflow_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_move_kind_inflow, this);
     ensure_btn_fits(btn_move_inflow_, 120, btn_h);
-    kind_row->Add(btn_move_inflow_, 1, wxRIGHT, FromDIP(6));
+    kind_row->Add(btn_move_inflow_, 1, wxRIGHT, Theme::px(this, 6));
 
     btn_move_outflow_ = new wxButton(movements_card_, wxID_ANY, wxT("Salida de efectivo"));
     btn_move_outflow_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_move_outflow_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_move_kind_outflow, this);
     ensure_btn_fits(btn_move_outflow_, 120, btn_h);
     kind_row->Add(btn_move_outflow_, 1);
-    mv_sizer->Add(kind_row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    mv_sizer->Add(kind_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* mv_fields = new wxBoxSizer(wxHORIZONTAL);
     auto* col_amt = new wxBoxSizer(wxVERTICAL);
@@ -517,8 +517,8 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
         movements_card_, txt_move_amount_, field_h, 95, Theme::get_font_body()
     );
     txt_move_amount_->SetHint(wxT("Ej. 100.00"));
-    col_amt->Add(mamt_box, 0, wxEXPAND | wxTOP, FromDIP(6));
-    mv_fields->Add(col_amt, 1, wxEXPAND | wxRIGHT, FromDIP(8));
+    col_amt->Add(mamt_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
+    mv_fields->Add(col_amt, 1, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     auto* col_desc = new wxBoxSizer(wxVERTICAL);
     auto* lbl_mdesc = new wxStaticText(movements_card_, wxID_ANY, wxT("Descripción:"));
@@ -528,9 +528,9 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
         movements_card_, txt_move_desc_, field_h, 130, Theme::get_font_body()
     );
     txt_move_desc_->SetHint(wxT("Motivo (3 a 200 caracteres)"));
-    col_desc->Add(mdesc_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_desc->Add(mdesc_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     mv_fields->Add(col_desc, 2, wxEXPAND);
-    mv_sizer->Add(mv_fields, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    mv_sizer->Add(mv_fields, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* mv_btn_row = new wxBoxSizer(wxHORIZONTAL);
     btn_move_save_ = new wxButton(movements_card_, wxID_ANY, wxT("Registrar movimiento"));
@@ -539,12 +539,12 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     ensure_btn_fits(btn_move_save_, 165, btn_h);
     btn_move_save_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_register_movement, this);
     mv_btn_row->Add(btn_move_save_, 0, wxALIGN_CENTER_VERTICAL);
-    mv_sizer->Add(mv_btn_row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    mv_sizer->Add(mv_btn_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     lbl_move_feedback_ = new wxStaticText(movements_card_, wxID_ANY, wxEmptyString);
     lbl_move_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_move_feedback_->Hide();
-    mv_sizer->Add(lbl_move_feedback_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    mv_sizer->Add(lbl_move_feedback_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     lbl_move_empty_ = new wxStaticText(
         movements_card_, wxID_ANY, wxT("Sin movimientos de efectivo en este turno."),
@@ -553,7 +553,7 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     lbl_move_empty_->SetFont(Theme::get_font_body());
     lbl_move_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_move_empty_->Hide();
-    mv_sizer->Add(lbl_move_empty_, 1, wxEXPAND | wxTOP, FromDIP(6));
+    mv_sizer->Add(lbl_move_empty_, 1, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     movements_list_ = new wxListView(
         movements_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -565,20 +565,20 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     movements_list_->InsertColumn(1, wxT("Tipo"));
     movements_list_->InsertColumn(2, wxT("Importe"));
     movements_list_->InsertColumn(3, wxT("Descripción"));
-    movements_list_->SetMinSize(FromDIP(wxSize(-1, 68)));
+    movements_list_->SetMinSize(Theme::px(this, wxSize(-1, 68)));
     if (touch) {
         ui::apply_touch_row_height(movements_list_);
     }
     mv_sizer->Add(movements_list_, 1, wxEXPAND);
 
-    mv_pad->Add(mv_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    mv_pad->Add(mv_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     movements_card_->SetSizer(mv_pad);
-    split->Add(movements_card_, 10, wxEXPAND | wxRIGHT, FromDIP(8));
+    split->Add(movements_card_, 10, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     // --- Derecha: Corte de turno con arqueo ---
     closeout_card_ = new CardPanel(pnl_open_wrap_);
     closeout_card_->set_card_background(Theme::ColorSurface);
-    closeout_card_->SetMinSize(FromDIP(wxSize(touch ? 340 : 340, -1)));
+    closeout_card_->SetMinSize(Theme::px(this, wxSize(touch ? 340 : 340, -1)));
     auto* co_outer = new wxBoxSizer(wxVERTICAL);
 
     closeout_scroll_ = new wxScrolledWindow(
@@ -586,19 +586,19 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     );
     closeout_scroll_->SetBackgroundColour(Theme::ColorSurface);
     closeout_scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    closeout_scroll_->SetScrollRate(0, FromDIP(14));
+    closeout_scroll_->SetScrollRate(0, Theme::px(this, 14));
     auto* co_s = new wxBoxSizer(wxVERTICAL);
 
     auto* lbl_co_title = new wxStaticText(closeout_scroll_, wxID_ANY, wxT("Corte de turno (Arqueo)"));
     lbl_co_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_co_title->SetForegroundColour(Theme::ColorBrandDeep);
-    co_s->Add(lbl_co_title, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    co_s->Add(lbl_co_title, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     auto add_co_line = [&](wxStaticText*& ptr) {
         ptr = new wxStaticText(closeout_scroll_, wxID_ANY, wxEmptyString);
         ptr->SetFont(Theme::get_font_small());
         ptr->SetForegroundColour(Theme::ColorText);
-        co_s->Add(ptr, 0, wxEXPAND | wxBOTTOM, FromDIP(2));
+        co_s->Add(ptr, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 2));
     };
     add_co_line(lbl_co_initial_);
     add_co_line(lbl_co_sales_);
@@ -608,9 +608,9 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     lbl_co_expected_ = new wxStaticText(closeout_scroll_, wxID_ANY, wxEmptyString);
     lbl_co_expected_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_co_expected_->SetForegroundColour(Theme::ColorBrandDeep);
-    co_s->Add(lbl_co_expected_, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(8));
+    co_s->Add(lbl_co_expected_, 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 8));
 
-    co_s->Add(new wxStaticLine(closeout_scroll_, wxID_ANY), 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    co_s->Add(new wxStaticLine(closeout_scroll_, wxID_ANY), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* lbl_cnt = new wxStaticText(closeout_scroll_, wxID_ANY, wxT("Efectivo contado ($):"));
     lbl_cnt->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -622,27 +622,27 @@ void CashShiftPanel::build_current_view(wxWindow* parent) {
     txt_final_cash_->ChangeValue(wxEmptyString);
     txt_final_cash_->SetHint(wxT("Ej. 500.00"));
     txt_final_cash_->Bind(wxEVT_TEXT, &CashShiftPanel::on_final_cash_changed, this);
-    co_s->Add(final_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    co_s->Add(final_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     lbl_diff_preview_ = new wxStaticText(closeout_scroll_, wxID_ANY, wxEmptyString);
     lbl_diff_preview_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_diff_preview_->Hide();
-    co_s->Add(lbl_diff_preview_, 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(6));
+    co_s->Add(lbl_diff_preview_, 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 6));
 
     lbl_rsn_ = new wxStaticText(
         closeout_scroll_, wxID_ANY, wxString::FromUTF8(kCloseReasonLabelUtf8)
     );
     lbl_rsn_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_rsn_->SetForegroundColour(Theme::ColorText);
-    co_s->Add(lbl_rsn_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    co_s->Add(lbl_rsn_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
     wxWindow* reason_box = ui::make_text_field(
         closeout_scroll_, txt_close_reason_, field_h, 140, Theme::get_font_body()
     );
     txt_close_reason_->SetHint(wxT("Obligatorio si sobra o falta (3 a 200 caracteres)"));
-    co_s->Add(reason_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    co_s->Add(reason_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     closeout_scroll_->SetSizer(co_s);
-    const int co_pad = FromDIP(16);
+    const int co_pad = Theme::px(this, 16);
     co_outer->Add(closeout_scroll_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, co_pad);
 
     // Pie fijo de closeout_card_ para que el botón de cierre siempre sea visible en Táctil
@@ -689,21 +689,21 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     Theme::style_button_secondary(btn_hist_today_, btn_h);
     ensure_btn_fits(btn_hist_today_, 75, btn_h);
     btn_hist_today_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_hist_preset_today, this);
-    preset_row->Add(btn_hist_today_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    preset_row->Add(btn_hist_today_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     btn_hist_week_ = new wxButton(hist_filter_card_, wxID_ANY, wxT("Esta semana"));
     btn_hist_week_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_hist_week_, btn_h);
     ensure_btn_fits(btn_hist_week_, 115, btn_h);
     btn_hist_week_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_hist_preset_week, this);
-    preset_row->Add(btn_hist_week_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    preset_row->Add(btn_hist_week_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     btn_hist_month_ = new wxButton(hist_filter_card_, wxID_ANY, wxT("Este mes"));
     btn_hist_month_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_hist_month_, btn_h);
     ensure_btn_fits(btn_hist_month_, 95, btn_h);
     btn_hist_month_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_hist_preset_month, this);
-    preset_row->Add(btn_hist_month_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    preset_row->Add(btn_hist_month_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     preset_row->AddStretchSpacer(1);
 
@@ -713,21 +713,21 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     ensure_btn_fits(btn_hist_search_, 95, btn_h);
     btn_hist_search_->Bind(wxEVT_BUTTON, &CashShiftPanel::on_hist_search, this);
     preset_row->Add(btn_hist_search_, 0, wxALIGN_CENTER_VERTICAL);
-    hf_outer->Add(preset_row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    hf_outer->Add(preset_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* range_row = new wxBoxSizer(wxHORIZONTAL);
     auto* lbl_from = new wxStaticText(hist_filter_card_, wxID_ANY, wxT("Desde:"));
     lbl_from->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
-    range_row->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    range_row->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     wxWindow* hfrom_box = ui::make_text_field(
         hist_filter_card_, txt_hist_from_, field_h, 112, Theme::get_font_body()
     );
-    range_row->Add(hfrom_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
+    range_row->Add(hfrom_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 12));
 
     auto* lbl_to = new wxStaticText(hist_filter_card_, wxID_ANY, wxT("Hasta:"));
     lbl_to->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
-    range_row->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    range_row->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     wxWindow* hto_box = ui::make_text_field(
         hist_filter_card_, txt_hist_to_, field_h, 112, Theme::get_font_body()
@@ -741,14 +741,14 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_banner_ = new wxStaticText(pnl_hist_banner_, wxID_ANY, wxEmptyString);
     lbl_hist_banner_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_hist_banner_->SetForegroundColour(Theme::ColorError);
-    hb_s->Add(lbl_hist_banner_, 1, wxALL, FromDIP(6));
+    hb_s->Add(lbl_hist_banner_, 1, wxALL, Theme::px(this, 6));
     pnl_hist_banner_->SetSizer(hb_s);
     pnl_hist_banner_->Hide();
-    hf_outer->Add(pnl_hist_banner_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    hf_outer->Add(pnl_hist_banner_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    hf_pad->Add(hf_outer, 1, wxEXPAND | wxALL, FromDIP(16));
+    hf_pad->Add(hf_outer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     hist_filter_card_->SetSizer(hf_pad);
-    hs->Add(hist_filter_card_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    hs->Add(hist_filter_card_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // Lista superior de cortes cerrados
     hist_list_card_ = new CardPanel(pnl_history_);
@@ -762,7 +762,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_empty_->SetFont(Theme::get_font_body());
     lbl_hist_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_hist_empty_->Hide();
-    hl_s->Add(lbl_hist_empty_, 1, wxEXPAND | wxALL, FromDIP(16));
+    hl_s->Add(lbl_hist_empty_, 1, wxEXPAND | wxALL, Theme::px(this, 16));
 
     history_list_ = new wxListView(
         hist_list_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -777,15 +777,15 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     history_list_->InsertColumn(4, wxT("Contado"));
     history_list_->InsertColumn(5, wxT("Diferencia"));
     history_list_->InsertColumn(6, wxT("Motivo"));
-    history_list_->SetMinSize(FromDIP(wxSize(-1, touch ? 82 : 80)));
+    history_list_->SetMinSize(Theme::px(this, wxSize(-1, touch ? 82 : 80)));
     if (touch) {
         ui::apply_touch_row_height(history_list_);
     }
     history_list_->Bind(wxEVT_LIST_ITEM_SELECTED, &CashShiftPanel::on_hist_row_selected, this);
-    hl_s->Add(history_list_, 1, wxEXPAND | wxALL, FromDIP(12));
+    hl_s->Add(history_list_, 1, wxEXPAND | wxALL, Theme::px(this, 12));
 
     hist_list_card_->SetSizer(hl_s);
-    hs->Add(hist_list_card_, 3, wxEXPAND | wxBOTTOM, FromDIP(8));
+    hs->Add(hist_list_card_, 3, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // Detalle inferior de corte seleccionado: altura del resumen calculada dinámicamente (sin cota fija de 98)
     hist_detail_card_ = new CardPanel(pnl_history_);
@@ -797,14 +797,14 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     );
     hist_detail_scroll_->SetBackgroundColour(Theme::ColorSurface);
     hist_detail_scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    hist_detail_scroll_->SetScrollRate(0, FromDIP(14));
-    hist_detail_scroll_->SetMinSize(FromDIP(wxSize(-1, 74)));
+    hist_detail_scroll_->SetScrollRate(0, Theme::px(this, 14));
+    hist_detail_scroll_->SetMinSize(Theme::px(this, wxSize(-1, 74)));
     auto* hd_s = new wxBoxSizer(wxVERTICAL);
 
     auto* lbl_hd_title = new wxStaticText(hist_detail_scroll_, wxID_ANY, wxT("Detalle del corte"));
     lbl_hd_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_hd_title->SetForegroundColour(Theme::ColorBrandDeep);
-    hd_s->Add(lbl_hd_title, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    hd_s->Add(lbl_hd_title, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     pnl_hist_snapshot_ = new wxPanel(hist_detail_scroll_, wxID_ANY);
     pnl_hist_snapshot_->SetBackgroundColour(wxColour(254, 243, 199));
@@ -815,10 +815,10 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     );
     lbl_hist_snapshot_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_hist_snapshot_->SetForegroundColour(wxColour(180, 83, 9));
-    hs_s->Add(lbl_hist_snapshot_, 1, wxALL, FromDIP(6));
+    hs_s->Add(lbl_hist_snapshot_, 1, wxALL, Theme::px(this, 6));
     pnl_hist_snapshot_->SetSizer(hs_s);
     pnl_hist_snapshot_->Hide();
-    hd_s->Add(pnl_hist_snapshot_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    hd_s->Add(pnl_hist_snapshot_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     pnl_hist_mismatch_ = new wxPanel(hist_detail_scroll_, wxID_ANY);
     pnl_hist_mismatch_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -826,25 +826,25 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_mismatch_ = new wxStaticText(pnl_hist_mismatch_, wxID_ANY, wxEmptyString);
     lbl_hist_mismatch_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_hist_mismatch_->SetForegroundColour(Theme::ColorError);
-    hm_s->Add(lbl_hist_mismatch_, 1, wxALL, FromDIP(6));
+    hm_s->Add(lbl_hist_mismatch_, 1, wxALL, Theme::px(this, 6));
     pnl_hist_mismatch_->SetSizer(hm_s);
     pnl_hist_mismatch_->Hide();
-    hd_s->Add(pnl_hist_mismatch_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    hd_s->Add(pnl_hist_mismatch_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     lbl_hist_detail_ = new wxStaticText(
         hist_detail_scroll_, wxID_ANY, wxT("Selecciona un corte para ver su detalle y movimientos.")
     );
     lbl_hist_detail_->SetFont(Theme::get_font_body());
     lbl_hist_detail_->SetForegroundColour(Theme::ColorText);
-    hd_s->Add(lbl_hist_detail_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    hd_s->Add(lbl_hist_detail_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
     hist_detail_scroll_->SetSizer(hd_s);
-    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 12 : 8));
+    hd_outer->Add(hist_detail_scroll_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 12 : 8));
 
     auto* hd_moves_col = new wxBoxSizer(wxVERTICAL);
     auto* lbl_hm_title = new wxStaticText(hist_detail_card_, wxID_ANY, wxT("Movimientos del corte"));
     lbl_hm_title->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_hm_title->SetForegroundColour(Theme::ColorBrandDeep);
-    hd_moves_col->Add(lbl_hm_title, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    hd_moves_col->Add(lbl_hm_title, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     lbl_hist_moves_empty_ = new wxStaticText(
         hist_detail_card_, wxID_ANY, wxT("Sin movimientos de efectivo en este corte.")
@@ -852,7 +852,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     lbl_hist_moves_empty_->SetFont(Theme::get_font_small());
     lbl_hist_moves_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_hist_moves_empty_->Hide();
-    hd_moves_col->Add(lbl_hist_moves_empty_, 1, wxEXPAND | wxTOP, FromDIP(4));
+    hd_moves_col->Add(lbl_hist_moves_empty_, 1, wxEXPAND | wxTOP, Theme::px(this, 4));
 
     hist_movements_list_ = new wxListView(
         hist_detail_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -864,7 +864,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     hist_movements_list_->InsertColumn(1, wxT("Tipo"));
     hist_movements_list_->InsertColumn(2, wxT("Importe"));
     hist_movements_list_->InsertColumn(3, wxT("Descripción"));
-    hist_movements_list_->SetMinSize(FromDIP(wxSize(-1, touch ? 88 : 92)));
+    hist_movements_list_->SetMinSize(Theme::px(this, wxSize(-1, touch ? 88 : 92)));
     if (touch) {
         ui::apply_touch_row_height(hist_movements_list_);
     }
@@ -872,7 +872,7 @@ void CashShiftPanel::build_history_view(wxWindow* parent) {
     hd_moves_col->Add(hist_movements_list_, 1, wxEXPAND);
     hd_outer->Add(hd_moves_col, 1, wxEXPAND);
 
-    hd_pad->Add(hd_outer, 1, wxEXPAND | wxALL, FromDIP(12));
+    hd_pad->Add(hd_outer, 1, wxEXPAND | wxALL, Theme::px(this, 12));
     hist_detail_card_->SetSizer(hd_pad);
     hs->Add(hist_detail_card_, 8, wxEXPAND);
 
@@ -973,7 +973,7 @@ void CashShiftPanel::fit_list_columns(wxListView* list, const std::vector<int>&)
         const int flex_idx = static_cast<int>(flex);
         if (sum_w > cur_cw - 2) {
             const int cur_flex = list->GetColumnWidth(flex_idx);
-            const int trimmed = std::max(dc.GetTextExtent(specs[flex].header).GetWidth() + FromDIP(16),
+            const int trimmed = std::max(dc.GetTextExtent(specs[flex].header).GetWidth() + Theme::px(this, 16),
                                          cur_flex - (sum_w - (cur_cw - 2)));
             if (trimmed != cur_flex) {
                 list->SetColumnWidth(flex_idx, trimmed);
@@ -1029,7 +1029,7 @@ void CashShiftPanel::refresh_status() {
         pnl_open_wrap_->Hide();
         pnl_closed_wrap_->Show();
         shift_badge_->set_status(wxT("Turno Cerrado"), false);
-        const int wrap_w = std::max(FromDIP(240), pnl_current_->GetClientSize().GetWidth() - FromDIP(40));
+        const int wrap_w = std::max(Theme::px(this, 240), pnl_current_->GetClientSize().GetWidth() - Theme::px(this, 40));
         wrap_static_text_deterministic(lbl_details_, wxString::FromUTF8(kClosedPromptUtf8), wrap_w);
         render_last_closed_summary();
         status_card_->Layout();
@@ -1042,7 +1042,7 @@ void CashShiftPanel::refresh_status() {
 void CashShiftPanel::layout_open_wrap_texts() {
     if (destroying_) return;
     if (pnl_closed_wrap_ && pnl_closed_wrap_->IsShown()) {
-        const int cw = std::max(FromDIP(240), pnl_current_->GetClientSize().GetWidth() - FromDIP(40));
+        const int cw = std::max(Theme::px(this, 240), pnl_current_->GetClientSize().GetWidth() - Theme::px(this, 40));
         if (lbl_details_) {
             wrap_static_text_deterministic(lbl_details_, wxString::FromUTF8(kClosedPromptUtf8), cw);
         }
@@ -1058,27 +1058,27 @@ void CashShiftPanel::layout_open_wrap_texts() {
     if (!pnl_open_wrap_ || !pnl_open_wrap_->IsShown()) return;
     if (open_header_card_ && lbl_open_details_ && !last_open_header_txt_.empty()) {
         const int h_w = open_header_card_->GetClientSize().GetWidth();
-        const int badge_w = open_badge_ ? open_badge_->GetBestSize().GetWidth() : FromDIP(110);
-        const int btn_w = btn_preview_refresh_ ? btn_preview_refresh_->GetBestSize().GetWidth() : FromDIP(110);
-        const int avail_hdr = std::max(FromDIP(180), h_w - FromDIP(32) - badge_w - btn_w - FromDIP(24));
+        const int badge_w = open_badge_ ? open_badge_->GetBestSize().GetWidth() : Theme::px(this, 110);
+        const int btn_w = btn_preview_refresh_ ? btn_preview_refresh_->GetBestSize().GetWidth() : Theme::px(this, 110);
+        const int avail_hdr = std::max(Theme::px(this, 180), h_w - Theme::px(this, 32) - badge_w - btn_w - Theme::px(this, 24));
         wrap_static_text_deterministic(lbl_open_details_, wxString::FromUTF8(last_open_header_txt_), avail_hdr);
     }
     if (pnl_open_mismatch_ && pnl_open_mismatch_->IsShown() && lbl_open_mismatch_ && !last_open_mismatch_txt_.empty()) {
-        const int mw = std::max(FromDIP(200), open_header_card_->GetClientSize().GetWidth() - FromDIP(52));
+        const int mw = std::max(Theme::px(this, 200), open_header_card_->GetClientSize().GetWidth() - Theme::px(this, 52));
         wrap_static_text_deterministic(lbl_open_mismatch_, wxString::FromUTF8(last_open_mismatch_txt_), mw);
         pnl_open_mismatch_->Layout();
     }
     if (open_header_card_) open_header_card_->Layout();
 
     if (movements_card_ && lbl_move_feedback_ && lbl_move_feedback_->IsShown() && !last_move_fb_txt_.empty()) {
-        const int mv_w = std::max(FromDIP(180), movements_card_->GetClientSize().GetWidth() - FromDIP(36));
+        const int mv_w = std::max(Theme::px(this, 180), movements_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
         wrap_static_text_deterministic(lbl_move_feedback_, wxString::FromUTF8(last_move_fb_txt_), mv_w);
         movements_card_->Layout();
     }
 
     if (closeout_scroll_) {
         auto wrap_co = [&](int sc_w) {
-            const int w = std::max(FromDIP(180), sc_w - FromDIP(12));
+            const int w = std::max(Theme::px(this, 180), sc_w - Theme::px(this, 12));
             if (lbl_co_sales_ && !last_co_sales_txt_.empty()) {
                 wrap_static_text_deterministic(lbl_co_sales_, wxString::FromUTF8(last_co_sales_txt_), w);
             }
@@ -1101,7 +1101,7 @@ void CashShiftPanel::layout_open_wrap_texts() {
         }
     }
     if (closeout_card_ && lbl_close_feedback_ && lbl_close_feedback_->IsShown() && !last_close_fb_txt_.empty()) {
-        const int cw = std::max(FromDIP(180), closeout_card_->GetClientSize().GetWidth() - FromDIP(36));
+        const int cw = std::max(Theme::px(this, 180), closeout_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
         wrap_static_text_deterministic(lbl_close_feedback_, wxString::FromUTF8(last_close_fb_txt_), cw);
     }
     if (closeout_card_) closeout_card_->Layout();
@@ -1116,13 +1116,13 @@ void CashShiftPanel::layout_history_detail() {
     if (card_w <= 0) return;
 
     auto run_wrap = [&](int sw) {
-        const int w = std::max(FromDIP(180), sw - FromDIP(12));
+        const int w = std::max(Theme::px(this, 180), sw - Theme::px(this, 12));
         if (pnl_hist_snapshot_ && pnl_hist_snapshot_->IsShown() && lbl_hist_snapshot_) {
-            wrap_static_text_deterministic(lbl_hist_snapshot_, wxString::FromUTF8(kSnapshotNoticeUtf8), w - FromDIP(16));
+            wrap_static_text_deterministic(lbl_hist_snapshot_, wxString::FromUTF8(kSnapshotNoticeUtf8), w - Theme::px(this, 16));
             pnl_hist_snapshot_->Layout();
         }
         if (pnl_hist_mismatch_ && pnl_hist_mismatch_->IsShown() && lbl_hist_mismatch_ && !last_hist_mismatch_txt_.empty()) {
-            wrap_static_text_deterministic(lbl_hist_mismatch_, wxString::FromUTF8(last_hist_mismatch_txt_), w - FromDIP(16));
+            wrap_static_text_deterministic(lbl_hist_mismatch_, wxString::FromUTF8(last_hist_mismatch_txt_), w - Theme::px(this, 16));
             pnl_hist_mismatch_->Layout();
         }
         if (lbl_hist_detail_) {
@@ -1134,18 +1134,18 @@ void CashShiftPanel::layout_history_detail() {
         hist_detail_scroll_->Layout();
     };
 
-    const int inner_w = std::max(FromDIP(180), card_w - FromDIP(32));
+    const int inner_w = std::max(Theme::px(this, 180), card_w - Theme::px(this, 32));
     run_wrap(inner_w);
 
     const int need_h = hist_detail_scroll_->GetSizer()
-        ? (hist_detail_scroll_->GetSizer()->GetMinSize().GetHeight() + FromDIP(4))
-        : FromDIP(98);
+        ? (hist_detail_scroll_->GetSizer()->GetMinSize().GetHeight() + Theme::px(this, 4))
+        : Theme::px(this, 98);
 
     // Reservar siempre el alto mínimo de la sección "Movimientos del corte" + relleno de tarjeta (12*2) + gap
-    const int min_moves_block_h = FromDIP(touch ? 94 : 96) + FromDIP(28);
-    const int scroll_gap = FromDIP(touch ? 12 : 8);
+    const int min_moves_block_h = Theme::px(this, touch ? 94 : 96) + Theme::px(this, 28);
+    const int scroll_gap = Theme::px(this, touch ? 12 : 8);
     const int avail_for_scroll = (card_h > 0)
-        ? std::max(FromDIP(52), card_h - FromDIP(24) - scroll_gap - min_moves_block_h)
+        ? std::max(Theme::px(this, 52), card_h - Theme::px(this, 24) - scroll_gap - min_moves_block_h)
         : need_h;
     const int target_h = std::min(need_h, avail_for_scroll);
 
@@ -1155,7 +1155,7 @@ void CashShiftPanel::layout_history_detail() {
 
     // Si apareció barra vertical (en 1200x720 o 960x600), re-envolver con el client width real ya descontada la barra
     const int actual_sw = hist_detail_scroll_->GetClientSize().GetWidth();
-    if (actual_sw > 0 && actual_sw < inner_w - FromDIP(4)) {
+    if (actual_sw > 0 && actual_sw < inner_w - Theme::px(this, 4)) {
         run_wrap(actual_sw);
     }
     hist_detail_scroll_->FitInside();
@@ -1261,7 +1261,7 @@ void CashShiftPanel::render_last_closed_summary() {
         pnl_last_mismatch_->Hide();
     }
     last_closed_body_txt_ = format_closeout_summary_text(dto, true);
-    const int wrap_w = std::max(FromDIP(240), pnl_current_->GetClientSize().GetWidth() - FromDIP(40));
+    const int wrap_w = std::max(Theme::px(this, 240), pnl_current_->GetClientSize().GetWidth() - Theme::px(this, 40));
     wrap_static_text_deterministic(lbl_last_closed_body_, wxString::FromUTF8(last_closed_body_txt_), wrap_w);
     last_closed_card_->Show();
     last_closed_card_->Layout();
@@ -1408,7 +1408,7 @@ void CashShiftPanel::on_register_movement(wxCommandEvent&) {
     if (!res.is_success()) {
         last_move_fb_txt_ = res.error_message();
         lbl_move_feedback_->SetForegroundColour(Theme::ColorError);
-        const int mv_w = std::max(FromDIP(180), movements_card_->GetClientSize().GetWidth() - FromDIP(36));
+        const int mv_w = std::max(Theme::px(this, 180), movements_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
         wrap_static_text_deterministic(lbl_move_feedback_, wxString::FromUTF8(last_move_fb_txt_), mv_w);
         lbl_move_feedback_->Show();
         movements_card_->Layout();
@@ -1419,7 +1419,7 @@ void CashShiftPanel::on_register_movement(wxCommandEvent&) {
     txt_move_desc_->ChangeValue(wxEmptyString);
     last_move_fb_txt_ = movement_kind_plain(res.value().kind) + " registrada: " + res.value().amount.to_string();
     lbl_move_feedback_->SetForegroundColour(Theme::ColorSuccess);
-    const int mv_w = std::max(FromDIP(180), movements_card_->GetClientSize().GetWidth() - FromDIP(36));
+    const int mv_w = std::max(Theme::px(this, 180), movements_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
     wrap_static_text_deterministic(lbl_move_feedback_, wxString::FromUTF8(last_move_fb_txt_), mv_w);
     lbl_move_feedback_->Show();
     refresh_open_preview();
@@ -1465,7 +1465,7 @@ void CashShiftPanel::on_close_shift_clicked(wxCommandEvent&) {
     auto res = services_.shift_service->close_shift_with_count(shift_id, final_cash, reason);
     if (!res.is_success()) {
         last_close_fb_txt_ = res.error_message();
-        const int cw = std::max(FromDIP(180), closeout_card_->GetClientSize().GetWidth() - FromDIP(36));
+        const int cw = std::max(Theme::px(this, 180), closeout_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
         wrap_static_text_deterministic(lbl_close_feedback_, wxString::FromUTF8(last_close_fb_txt_), cw);
         lbl_close_feedback_->Show();
         closeout_card_->Layout();

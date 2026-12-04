@@ -23,7 +23,7 @@ int compute_dl_pct(std::int64_t done, std::int64_t total) {
 void show_plain_notice(wxWindow* parent, const wxString& title, const wxString& body, bool is_error) {
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 48 : 38;
-    const int wrap_w = parent->FromDIP(touch ? 560 : 460);
+    const int wrap_w = Theme::px(parent, touch ? 560 : 460);
 
     wxDialog dlg(parent, wxID_ANY, title, wxDefaultPosition, wxDefaultSize, wxDEFAULT_DIALOG_STYLE);
     Theme::apply_app_icon(&dlg);
@@ -34,13 +34,13 @@ void show_plain_notice(wxWindow* parent, const wxString& title, const wxString& 
     lbl_head->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_head->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorBrandDeep);
     lbl_head->Wrap(wrap_w);
-    root->Add(lbl_head, 0, wxLEFT | wxRIGHT | wxTOP, parent->FromDIP(20));
+    root->Add(lbl_head, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(parent, 20));
 
     auto* lbl_body = new wxStaticText(&dlg, wxID_ANY, body);
     lbl_body->SetFont(Theme::get_font_body());
     lbl_body->SetForegroundColour(Theme::ColorText);
     lbl_body->Wrap(wrap_w);
-    root->Add(lbl_body, 0, wxALL, parent->FromDIP(20));
+    root->Add(lbl_body, 0, wxALL, Theme::px(parent, 20));
 
     auto* btn_ok = new wxButton(&dlg, wxID_OK, wxT("Aceptar"));
     if (is_error) {
@@ -49,7 +49,7 @@ void show_plain_notice(wxWindow* parent, const wxString& title, const wxString& 
         Theme::style_button_primary(btn_ok, btn_h);
     }
     Theme::ensure_button_min_size(btn_ok, 140, btn_h);
-    root->Add(btn_ok, 0, wxALIGN_RIGHT | wxLEFT | wxRIGHT | wxBOTTOM, parent->FromDIP(20));
+    root->Add(btn_ok, 0, wxALIGN_RIGHT | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(parent, 20));
 
     dlg.SetSizerAndFit(root);
     dlg.CentreOnParent();
@@ -109,7 +109,7 @@ void BackofficeUpdatesPanel::setup_access_denied_ui() {
     auto* title = new wxStaticText(card, wxID_ANY, wxT("Sin permiso para actualizar el programa"));
     title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    cs->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    cs->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* body = new wxStaticText(
         card,
@@ -119,11 +119,11 @@ void BackofficeUpdatesPanel::setup_access_denied_ui() {
     );
     body->SetFont(Theme::get_font_body());
     body->SetForegroundColour(Theme::ColorText);
-    body->Wrap(FromDIP(640));
-    cs->Add(body, 0, wxALL, FromDIP(20));
+    body->Wrap(Theme::px(this, 640));
+    cs->Add(body, 0, wxALL, Theme::px(this, 20));
 
     card->SetSizer(cs);
-    root->Add(card, 0, wxEXPAND | wxALL, FromDIP(12));
+    root->Add(card, 0, wxEXPAND | wxALL, Theme::px(this, 12));
     root->AddStretchSpacer(1);
     SetSizer(root);
 }
@@ -132,13 +132,13 @@ void BackofficeUpdatesPanel::setup_ui() {
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 48 : 38;
     const int prim_h = touch ? 52 : 42;
-    const int gap = FromDIP(12);
+    const int gap = Theme::px(this, 12);
 
     auto* root_sizer = new wxBoxSizer(wxVERTICAL);
 
     scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
     scroll_->SetBackgroundColour(Theme::ColorBackground);
-    scroll_->SetScrollRate(0, FromDIP(16));
+    scroll_->SetScrollRate(0, Theme::px(this, 16));
     scroll_sizer_ = new wxBoxSizer(wxVERTICAL);
 
     // Banner inline de retroalimentación
@@ -148,7 +148,7 @@ void BackofficeUpdatesPanel::setup_ui() {
     lbl_feedback_ = new wxStaticText(pnl_feedback_, wxID_ANY, wxEmptyString);
     lbl_feedback_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_feedback_->SetForegroundColour(Theme::ColorSuccess);
-    fb_sizer->Add(lbl_feedback_, 1, wxALL, FromDIP(12));
+    fb_sizer->Add(lbl_feedback_, 1, wxALL, Theme::px(this, 12));
     pnl_feedback_->SetSizer(fb_sizer);
     pnl_feedback_->Hide();
     scroll_sizer_->Add(pnl_feedback_, 0, wxEXPAND | wxBOTTOM, gap);
@@ -163,9 +163,9 @@ void BackofficeUpdatesPanel::setup_ui() {
     auto* lbl_st_title = new wxStaticText(card_status_, wxID_ANY, wxT("Actualizaciones del programa"));
     lbl_st_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_st_title->SetForegroundColour(Theme::ColorBrandDeep);
-    st_sizer->Add(lbl_st_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    st_sizer->Add(lbl_st_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
-    auto* grid = new wxFlexGridSizer(3, 2, FromDIP(8), FromDIP(16));
+    auto* grid = new wxFlexGridSizer(3, 2, Theme::px(this, 8), Theme::px(this, 16));
     grid->AddGrowableCol(1, 1);
 
     auto add_row = [&](const wxString& key, wxStaticText*& out_lbl) {
@@ -183,7 +183,7 @@ void BackofficeUpdatesPanel::setup_ui() {
     add_row(wxT("Versión instalada:"), lbl_installed_ver_);
     add_row(wxT("Última comprobación:"), lbl_last_check_);
     add_row(wxT("Estado:"), lbl_check_result_);
-    st_sizer->Add(grid, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    st_sizer->Add(grid, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     pnl_info_ = new wxPanel(card_status_, wxID_ANY);
     pnl_info_->SetBackgroundColour(Theme::ColorSurfaceSubtle);
@@ -191,10 +191,10 @@ void BackofficeUpdatesPanel::setup_ui() {
     lbl_info_ = new wxStaticText(pnl_info_, wxID_ANY, wxEmptyString);
     lbl_info_->SetFont(Theme::get_font_body());
     lbl_info_->SetForegroundColour(Theme::ColorText);
-    info_sz->Add(lbl_info_, 1, wxALL, FromDIP(10));
+    info_sz->Add(lbl_info_, 1, wxALL, Theme::px(this, 10));
     pnl_info_->SetSizer(info_sz);
     pnl_info_->Hide();
-    st_sizer->Add(pnl_info_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    st_sizer->Add(pnl_info_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     pnl_error_ = new wxPanel(card_status_, wxID_ANY);
     pnl_error_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -202,10 +202,10 @@ void BackofficeUpdatesPanel::setup_ui() {
     lbl_error_ = new wxStaticText(pnl_error_, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    err_sz->Add(lbl_error_, 1, wxALL, FromDIP(10));
+    err_sz->Add(lbl_error_, 1, wxALL, Theme::px(this, 10));
     pnl_error_->SetSizer(err_sz);
     pnl_error_->Hide();
-    st_sizer->Add(pnl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    st_sizer->Add(pnl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     st_sizer->AddStretchSpacer(1);
 
@@ -214,7 +214,7 @@ void BackofficeUpdatesPanel::setup_ui() {
     Theme::setup_button_icon(btn_check_now_, "search", wxSize(18, 18), Theme::ColorSurface);
     Theme::ensure_button_min_size(btn_check_now_, 180, prim_h);
     btn_check_now_->Bind(wxEVT_BUTTON, &BackofficeUpdatesPanel::on_check_now, this);
-    st_sizer->Add(btn_check_now_, 0, wxALL, FromDIP(16));
+    st_sizer->Add(btn_check_now_, 0, wxALL, Theme::px(this, 16));
 
     card_status_->SetSizer(st_sizer);
 
@@ -228,16 +228,16 @@ void BackofficeUpdatesPanel::setup_ui() {
     lbl_avail_title_ = new wxStaticText(card_available_, wxID_ANY, wxT("Versión nueva disponible"));
     lbl_avail_title_->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_avail_title_->SetForegroundColour(Theme::ColorBrandDeep);
-    av_sizer->Add(lbl_avail_title_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    av_sizer->Add(lbl_avail_title_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_avail_summary_ = new wxStaticText(card_available_, wxID_ANY, wxEmptyString);
     lbl_avail_summary_->SetFont(Theme::get_font_body());
     lbl_avail_summary_->SetForegroundColour(Theme::ColorText);
-    av_sizer->Add(lbl_avail_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(10));
+    av_sizer->Add(lbl_avail_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 10));
 
-    gauge_dl_ = new wxGauge(card_available_, wxID_ANY, 100, wxDefaultPosition, wxSize(-1, FromDIP(16)));
+    gauge_dl_ = new wxGauge(card_available_, wxID_ANY, 100, wxDefaultPosition, wxSize(-1, Theme::px(this, 16)));
     gauge_dl_->Hide();
-    av_sizer->Add(gauge_dl_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    av_sizer->Add(gauge_dl_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     pnl_dl_error_ = new wxPanel(card_available_, wxID_ANY);
     pnl_dl_error_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -245,24 +245,24 @@ void BackofficeUpdatesPanel::setup_ui() {
     lbl_dl_error_ = new wxStaticText(pnl_dl_error_, wxID_ANY, wxEmptyString);
     lbl_dl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_dl_error_->SetForegroundColour(Theme::ColorError);
-    dl_err_sz->Add(lbl_dl_error_, 1, wxALL, FromDIP(10));
+    dl_err_sz->Add(lbl_dl_error_, 1, wxALL, Theme::px(this, 10));
     pnl_dl_error_->SetSizer(dl_err_sz);
     pnl_dl_error_->Hide();
-    av_sizer->Add(pnl_dl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    av_sizer->Add(pnl_dl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* av_btn_row = new wxBoxSizer(wxHORIZONTAL);
     btn_view_notes_ = new wxButton(card_available_, wxID_ANY, wxT("Ver novedades"));
     Theme::style_button_secondary(btn_view_notes_, btn_h);
     Theme::ensure_button_min_size(btn_view_notes_, 160, btn_h);
     btn_view_notes_->Bind(wxEVT_BUTTON, &BackofficeUpdatesPanel::on_open_notes, this);
-    av_btn_row->Add(btn_view_notes_, 0, wxRIGHT, FromDIP(12));
+    av_btn_row->Add(btn_view_notes_, 0, wxRIGHT, Theme::px(this, 12));
 
     btn_avail_action_ = new wxButton(card_available_, wxID_ANY, wxT("Descargar e instalar al cerrar"));
     Theme::style_button_primary(btn_avail_action_, btn_h);
     Theme::ensure_button_min_size(btn_avail_action_, 240, btn_h);
     btn_avail_action_->Bind(wxEVT_BUTTON, &BackofficeUpdatesPanel::on_accept_or_cancel, this);
     av_btn_row->Add(btn_avail_action_, 0);
-    av_sizer->Add(av_btn_row, 0, wxALL, FromDIP(16));
+    av_sizer->Add(av_btn_row, 0, wxALL, Theme::px(this, 16));
 
     card_available_->SetSizer(av_sizer);
     card_available_->Hide();
@@ -278,7 +278,7 @@ void BackofficeUpdatesPanel::setup_ui() {
     auto* lbl_usb_title = new wxStaticText(card_usb_, wxID_ANY, wxT("Actualizar desde un archivo (USB)"));
     lbl_usb_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_usb_title->SetForegroundColour(Theme::ColorBrandDeep);
-    usb_sizer->Add(lbl_usb_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    usb_sizer->Add(lbl_usb_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_usb_desc_ = new wxStaticText(
         card_usb_,
@@ -288,8 +288,8 @@ void BackofficeUpdatesPanel::setup_ui() {
     );
     lbl_usb_desc_->SetFont(Theme::get_font_body());
     lbl_usb_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-    lbl_usb_desc_->Wrap(FromDIP(640));
-    usb_sizer->Add(lbl_usb_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(10));
+    lbl_usb_desc_->Wrap(Theme::px(this, 640));
+    usb_sizer->Add(lbl_usb_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 10));
     usb_sizer->AddStretchSpacer(1);
 
     btn_usb_update_ = new wxButton(card_usb_, wxID_ANY, wxT("Actualizar desde un archivo (USB)"));
@@ -297,13 +297,13 @@ void BackofficeUpdatesPanel::setup_ui() {
     Theme::setup_button_icon(btn_usb_update_, "inventory_2", wxSize(18, 18), Theme::ColorTextSecondary);
     Theme::ensure_button_min_size(btn_usb_update_, 280, prim_h);
     btn_usb_update_->Bind(wxEVT_BUTTON, &BackofficeUpdatesPanel::on_usb_update, this);
-    usb_sizer->Add(btn_usb_update_, 0, wxALL, FromDIP(16));
+    usb_sizer->Add(btn_usb_update_, 0, wxALL, Theme::px(this, 16));
 
     card_usb_->SetSizer(usb_sizer);
 
     cards_row_sizer_ = new wxBoxSizer(wxVERTICAL);
     cards_row_sizer_->Add(card_status_, 0, wxEXPAND | wxBOTTOM, gap);
-    cards_row_sizer_->Add(card_usb_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    cards_row_sizer_->Add(card_usb_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
     scroll_sizer_->Add(cards_row_sizer_, 0, wxEXPAND);
 
     scroll_->SetSizer(scroll_sizer_);
@@ -322,8 +322,8 @@ void BackofficeUpdatesPanel::update_scroll_layout() {
     }
     const wxSize client = scroll_->GetClientSize();
     const int avail_w = client.GetWidth();
-    const int gap = FromDIP(12);
-    const bool want_wide = (avail_w >= FromDIP(1100));
+    const int gap = Theme::px(this, 12);
+    const bool want_wide = (avail_w >= Theme::px(this, 1100));
 
     if (cards_row_sizer_ && (!layout_initialized_ || want_wide != wide_layout_)) {
         layout_initialized_ = true;
@@ -336,32 +336,32 @@ void BackofficeUpdatesPanel::update_scroll_layout() {
             cards_row_sizer_->Add(card_usb_, 1, wxEXPAND);
         } else {
             cards_row_sizer_->Add(card_status_, 0, wxEXPAND | wxBOTTOM, gap);
-            cards_row_sizer_->Add(card_usb_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+            cards_row_sizer_->Add(card_usb_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
         }
         if (auto* row_item = scroll_sizer_->GetItem(cards_row_sizer_)) {
             row_item->SetProportion(wide_layout_ ? 1 : 0);
         }
     }
 
-    if (avail_w > FromDIP(240)) {
-        const int wrap_w = std::max(FromDIP(220), avail_w - FromDIP(64));
+    if (avail_w > Theme::px(this, 240)) {
+        const int wrap_w = std::max(Theme::px(this, 220), avail_w - Theme::px(this, 64));
         const int card_wrap_w = wide_layout_
-            ? std::max(FromDIP(220), (avail_w - gap) / 2 - FromDIP(48))
+            ? std::max(Theme::px(this, 220), (avail_w - gap) / 2 - Theme::px(this, 48))
             : wrap_w;
         if (lbl_check_result_) {
-            lbl_check_result_->Wrap(std::max(FromDIP(160), card_wrap_w - FromDIP(180)));
+            lbl_check_result_->Wrap(std::max(Theme::px(this, 160), card_wrap_w - Theme::px(this, 180)));
         }
         if (lbl_info_ && pnl_info_ && pnl_info_->IsShown()) {
-            lbl_info_->Wrap(std::max(FromDIP(160), card_wrap_w - FromDIP(24)));
+            lbl_info_->Wrap(std::max(Theme::px(this, 160), card_wrap_w - Theme::px(this, 24)));
         }
         if (lbl_error_ && pnl_error_ && pnl_error_->IsShown()) {
-            lbl_error_->Wrap(std::max(FromDIP(160), card_wrap_w - FromDIP(24)));
+            lbl_error_->Wrap(std::max(Theme::px(this, 160), card_wrap_w - Theme::px(this, 24)));
         }
         if (lbl_avail_summary_) {
             lbl_avail_summary_->Wrap(wrap_w);
         }
         if (lbl_dl_error_ && pnl_dl_error_ && pnl_dl_error_->IsShown()) {
-            lbl_dl_error_->Wrap(wrap_w - FromDIP(24));
+            lbl_dl_error_->Wrap(wrap_w - Theme::px(this, 24));
         }
         if (lbl_usb_desc_) {
             lbl_usb_desc_->SetLabel(

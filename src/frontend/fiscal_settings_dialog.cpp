@@ -17,7 +17,7 @@ int field_height() { return Theme::is_touch() ? 48 : 34; }
 // Etiqueta sobre un campo de texto.
 wxSizer* labeled(wxWindow* page, const wxString& label, wxTextCtrl*& out, int max_length) {
     auto* box = new wxBoxSizer(wxVERTICAL);
-    box->Add(ui::dialog_caption(page, label), 0, wxBOTTOM, page->FromDIP(4));
+    box->Add(ui::dialog_caption(page, label), 0, wxBOTTOM, Theme::px(page, 4));
     box->Add(ui::make_text_field(page, out, field_height(), -1, Theme::get_font_body()), 0, wxEXPAND);
     // El campo cuenta en unidades UTF-16 y un carácter puede ocupar dos: el límite en caracteres lo aplica el servicio.
     out->SetMaxLength(static_cast<unsigned long>(2 * max_length));
@@ -29,9 +29,9 @@ wxListCtrl* make_list(wxWindow* page, const std::vector<std::pair<wxString, int>
     list->SetFont(Theme::get_font_body());
     if (Theme::is_touch()) ui::apply_touch_row_height(list);
     for (std::size_t i = 0; i < columns.size(); ++i) {
-        list->InsertColumn(static_cast<long>(i), columns[i].first, wxLIST_FORMAT_LEFT, page->FromDIP(columns[i].second));
+        list->InsertColumn(static_cast<long>(i), columns[i].first, wxLIST_FORMAT_LEFT, Theme::px(page, columns[i].second));
     }
-    list->SetMinSize(page->FromDIP(wxSize(-1, height_logical)));
+    list->SetMinSize(Theme::px(page, wxSize(-1, height_logical)));
     return list;
 }
 
@@ -50,24 +50,24 @@ FiscalSettingsDialog::FiscalSettingsDialog(wxWindow* parent, std::shared_ptr<con
     for (int i = 0; i < 4; ++i) {
         tabs_[i] = ui::dialog_action(this, names[i], btn_h, i == 0);
         tabs_[i]->Bind(wxEVT_BUTTON, [this, i](wxCommandEvent&) { show_page(i); });
-        tab_row->Add(tabs_[i], 0, wxRIGHT, FromDIP(8));
+        tab_row->Add(tabs_[i], 0, wxRIGHT, Theme::px(this, 8));
     }
     tab_row->AddStretchSpacer(1);
     tab_row->Add(ui::dialog_action(this, wxT("Cerrar"), btn_h, false, wxID_CANCEL), 0);
-    root->Add(tab_row, 0, wxEXPAND | wxALL, FromDIP(12));
+    root->Add(tab_row, 0, wxEXPAND | wxALL, Theme::px(this, 12));
 
     pages_[0] = build_business_page(this);
     pages_[1] = build_taxes_page(this);
     pages_[2] = build_categories_page(this);
     pages_[3] = build_prices_page(this);
-    for (auto* page : pages_) root->Add(page, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
+    for (auto* page : pages_) root->Add(page, 1, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 12));
 
     lbl_message_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_message_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-    lbl_message_->SetMinSize(wxSize(FromDIP(kDialogWidth - 24), 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    root->Add(lbl_message_, 0, wxEXPAND | wxALL, FromDIP(12));
+    lbl_message_->SetMinSize(wxSize(Theme::px(this, kDialogWidth - 24), 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    root->Add(lbl_message_, 0, wxEXPAND | wxALL, Theme::px(this, 12));
     SetSizer(root);
-    SetClientSize(FromDIP(wxSize(kDialogWidth, touch ? 548 : 500)));
+    SetClientSize(Theme::px(this, wxSize(kDialogWidth, touch ? 548 : 500)));
 
     load_business();
     reload_taxes("");
@@ -81,15 +81,15 @@ wxPanel* FiscalSettingsDialog::build_business_page(wxWindow* parent) {
     auto* page = new wxPanel(parent, wxID_ANY);
     page->SetBackgroundColour(Theme::ColorSurface);
     auto* s = new wxBoxSizer(wxVERTICAL);
-    const int gap = page->FromDIP(Theme::is_touch() ? 8 : 10);
+    const int gap = Theme::px(page, Theme::is_touch() ? 8 : 10);
     auto* first = new wxBoxSizer(wxHORIZONTAL);
-    first->Add(labeled(page, wxT("Nombre del identificador (RFC, NIF...)"), txt_label_, 20), 1, wxRIGHT, page->FromDIP(12));
+    first->Add(labeled(page, wxT("Nombre del identificador (RFC, NIF...)"), txt_label_, 20), 1, wxRIGHT, Theme::px(page, 12));
     first->Add(labeled(page, wxT("Identificador"), txt_id_, 30), 1);
     s->Add(first, 0, wxEXPAND | wxBOTTOM, gap);
     s->Add(labeled(page, wxString::FromUTF8("Razón social"), txt_legal_, 150), 0, wxEXPAND | wxBOTTOM, gap);
     s->Add(labeled(page, wxString::FromUTF8("Régimen o categoría fiscal (opcional)"), txt_regime_, 100), 0, wxEXPAND | wxBOTTOM, gap);
     auto* last = new wxBoxSizer(wxHORIZONTAL);
-    last->Add(labeled(page, wxString::FromUTF8("Dirección (opcional)"), txt_address_, 200), 3, wxRIGHT, page->FromDIP(12));
+    last->Add(labeled(page, wxString::FromUTF8("Dirección (opcional)"), txt_address_, 200), 3, wxRIGHT, Theme::px(page, 12));
     last->Add(labeled(page, wxString::FromUTF8("Código postal"), txt_postal_, 12), 1);
     s->Add(last, 0, wxEXPAND | wxBOTTOM, gap);
     auto* save = ui::dialog_action(page, wxT("Guardar datos fiscales"), Theme::is_touch() ? 48 : 36, true);
@@ -106,29 +106,29 @@ wxPanel* FiscalSettingsDialog::build_taxes_page(wxWindow* parent) {
     page->SetBackgroundColour(Theme::ColorSurface);
     auto* s = new wxBoxSizer(wxVERTICAL);
     list_taxes_ = make_list(page, {{wxT("Impuesto"), 360}, {wxT("Tasa"), 140}, {wxT("Estado"), 150}}, touch ? 118 : 130);
-    s->Add(list_taxes_, 1, wxEXPAND | wxBOTTOM, page->FromDIP(8));
+    s->Add(list_taxes_, 1, wxEXPAND | wxBOTTOM, Theme::px(page, 8));
     auto* form = new wxBoxSizer(wxHORIZONTAL);
-    form->Add(labeled(page, wxT("Nombre"), txt_tax_name_, 30), 3, wxRIGHT, page->FromDIP(12));
-    form->Add(labeled(page, wxT("Tasa (%)"), txt_tax_rate_, 7), 1, wxRIGHT, page->FromDIP(12));
+    form->Add(labeled(page, wxT("Nombre"), txt_tax_name_, 30), 3, wxRIGHT, Theme::px(page, 12));
+    form->Add(labeled(page, wxT("Tasa (%)"), txt_tax_rate_, 7), 1, wxRIGHT, Theme::px(page, 12));
     auto* actions = new wxBoxSizer(wxHORIZONTAL);
     auto* fresh = ui::dialog_action(page, wxT("Nuevo"), btn_h, false);
     btn_tax_save_ = ui::dialog_action(page, wxT("Agregar"), btn_h, true);
     btn_tax_toggle_ = ui::dialog_action(page, wxT("Desactivar"), btn_h, false);
-    actions->Add(fresh, 0, wxRIGHT, page->FromDIP(6));
-    actions->Add(btn_tax_save_, 0, wxRIGHT, page->FromDIP(6));
+    actions->Add(fresh, 0, wxRIGHT, Theme::px(page, 6));
+    actions->Add(btn_tax_save_, 0, wxRIGHT, Theme::px(page, 6));
     actions->Add(btn_tax_toggle_, 0);
     form->Add(actions, 0, wxALIGN_BOTTOM);
-    s->Add(form, 0, wxEXPAND | wxBOTTOM, page->FromDIP(10));
+    s->Add(form, 0, wxEXPAND | wxBOTTOM, Theme::px(page, 10));
 
-    s->Add(ui::dialog_caption(page, wxT("Cargo por pago con tarjeta")), 0, wxBOTTOM, page->FromDIP(4));
+    s->Add(ui::dialog_caption(page, wxT("Cargo por pago con tarjeta")), 0, wxBOTTOM, Theme::px(page, 4));
     auto* sur = new wxBoxSizer(wxHORIZONTAL);
     auto* choice_box = new wxBoxSizer(wxVERTICAL);
-    choice_box->Add(ui::dialog_caption(page, wxT("Su impuesto")), 0, wxBOTTOM, page->FromDIP(4));
+    choice_box->Add(ui::dialog_caption(page, wxT("Su impuesto")), 0, wxBOTTOM, Theme::px(page, 4));
     surcharge_choice_ = ui::make_choice_field(page, field_height(), 210);
     choice_box->Add(surcharge_choice_.window, 0, wxEXPAND);
-    sur->Add(choice_box, 2, wxRIGHT, page->FromDIP(12));
-    sur->Add(labeled(page, wxT("Clave de producto"), txt_surcharge_product_, 20), 1, wxRIGHT, page->FromDIP(12));
-    sur->Add(labeled(page, wxT("Clave de unidad"), txt_surcharge_unit_, 20), 1, wxRIGHT, page->FromDIP(12));
+    sur->Add(choice_box, 2, wxRIGHT, Theme::px(page, 12));
+    sur->Add(labeled(page, wxT("Clave de producto"), txt_surcharge_product_, 20), 1, wxRIGHT, Theme::px(page, 12));
+    sur->Add(labeled(page, wxT("Clave de unidad"), txt_surcharge_unit_, 20), 1, wxRIGHT, Theme::px(page, 12));
     auto* save_sur = ui::dialog_action(page, wxT("Guardar cargo"), btn_h, false);
     sur->Add(save_sur, 0, wxALIGN_BOTTOM);
     s->Add(sur, 0, wxEXPAND);
@@ -139,7 +139,7 @@ wxPanel* FiscalSettingsDialog::build_taxes_page(wxWindow* parent) {
         // El teclado no tapa el rótulo ni la fila del campo y sus botones.
         wxWindow* box = txt_tax_rate_->GetParent();
         keypad_->bind_field(txt_tax_rate_, box, true, box, [this, page, box]() {
-            const int caption = page->FromDIP(30);
+            const int caption = Theme::px(page, 30);
             const wxPoint at = page->ScreenToClient(box->GetScreenPosition());
             return std::vector<wxRect>{wxRect(0, at.y - caption, page->GetClientSize().GetWidth(), box->GetSize().GetHeight() + caption)};
         });
@@ -164,15 +164,15 @@ wxPanel* FiscalSettingsDialog::build_categories_page(wxWindow* parent) {
     auto* hint = new wxStaticText(page, wxID_ANY, wxString::FromUTF8("Los productos sin impuesto propio usan el de su categoría."));
     hint->SetFont(Theme::get_font_body());
     hint->SetForegroundColour(Theme::ColorTextSecondary);
-    s->Add(hint, 0, wxBOTTOM, page->FromDIP(8));
+    s->Add(hint, 0, wxBOTTOM, Theme::px(page, 8));
     list_categories_ = make_list(page, {{wxString::FromUTF8("Categoría"), 400}, {wxT("Impuesto por omisión"), 260}}, 200);
-    s->Add(list_categories_, 1, wxEXPAND | wxBOTTOM, page->FromDIP(10));
+    s->Add(list_categories_, 1, wxEXPAND | wxBOTTOM, Theme::px(page, 10));
     auto* row = new wxBoxSizer(wxHORIZONTAL);
     auto* choice_box = new wxBoxSizer(wxVERTICAL);
-    choice_box->Add(ui::dialog_caption(page, wxString::FromUTF8("Impuesto de la categoría elegida")), 0, wxBOTTOM, page->FromDIP(4));
+    choice_box->Add(ui::dialog_caption(page, wxString::FromUTF8("Impuesto de la categoría elegida")), 0, wxBOTTOM, Theme::px(page, 4));
     category_choice_ = ui::make_choice_field(page, field_height(), 300);
     choice_box->Add(category_choice_.window, 0, wxEXPAND);
-    row->Add(choice_box, 1, wxRIGHT, page->FromDIP(12));
+    row->Add(choice_box, 1, wxRIGHT, Theme::px(page, 12));
     auto* assign = ui::dialog_action(page, wxString::FromUTF8("Asignar a la categoría"), touch ? 48 : 34, true);
     row->Add(assign, 0, wxALIGN_BOTTOM);
     s->Add(row, 0, wxEXPAND);
@@ -197,24 +197,24 @@ wxPanel* FiscalSettingsDialog::build_prices_page(wxWindow* parent) {
         "Elige cómo están escritos los precios del catálogo. Aplica a todo el negocio y solo se puede cambiar sin turno abierto."));
     hint->SetFont(Theme::get_font_body());
     hint->SetForegroundColour(Theme::ColorTextSecondary);
-    hint->Wrap(page->FromDIP(kDialogWidth - 48));
-    s->Add(hint, 0, wxBOTTOM, page->FromDIP(10));
+    hint->Wrap(Theme::px(page, kDialogWidth - 48));
+    s->Add(hint, 0, wxBOTTOM, Theme::px(page, 10));
     lbl_price_current_ = new wxStaticText(page, wxID_ANY, wxEmptyString);
     lbl_price_current_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_price_current_->SetForegroundColour(Theme::ColorText);
-    s->Add(lbl_price_current_, 0, wxBOTTOM, page->FromDIP(10));
-    s->Add(ui::dialog_caption(page, wxString::FromUTF8("Modo de precios")), 0, wxBOTTOM, page->FromDIP(4));
+    s->Add(lbl_price_current_, 0, wxBOTTOM, Theme::px(page, 10));
+    s->Add(ui::dialog_caption(page, wxString::FromUTF8("Modo de precios")), 0, wxBOTTOM, Theme::px(page, 4));
     price_mode_choice_ = ui::make_choice_field(page, field_height(), 460);
     price_mode_choice_.set(wxArrayString(), -1);
     wxArrayString modes;
     modes.Add(wxString::FromUTF8("Precios con el impuesto incluido (como siempre)"));
     modes.Add(wxString::FromUTF8("Precios sin impuesto: el impuesto se suma al cobrar"));
     price_mode_choice_.set(modes, 0);
-    s->Add(price_mode_choice_.window, 0, wxBOTTOM, page->FromDIP(10));
+    s->Add(price_mode_choice_.window, 0, wxBOTTOM, Theme::px(page, 10));
     lbl_price_example_ = new wxStaticText(page, wxID_ANY, wxEmptyString);
     lbl_price_example_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_price_example_->SetForegroundColour(Theme::ColorText);
-    s->Add(lbl_price_example_, 0, wxBOTTOM, page->FromDIP(10));
+    s->Add(lbl_price_example_, 0, wxBOTTOM, Theme::px(page, 10));
     auto* save = ui::dialog_action(page, wxString::FromUTF8("Guardar modo de precios"), touch ? 48 : 36, true);
     s->Add(save, 0);
     page->SetSizer(s);
@@ -251,7 +251,7 @@ void FiscalSettingsDialog::update_price_example() {
                                      from_utf8(ex.tax_label) + wxString::FromUTF8("): hoy se cobra ") + from_utf8(ex.before.to_string()) +
                                      wxString::FromUTF8("; después se cobraría ") + from_utf8(ex.after.to_string()) + wxT("."));
     }
-    lbl_price_example_->Wrap(FromDIP(kDialogWidth - 48));
+    lbl_price_example_->Wrap(Theme::px(this, kDialogWidth - 48));
     lbl_price_example_->GetParent()->Layout();
     Layout();
 }
@@ -300,7 +300,7 @@ void FiscalSettingsDialog::show_page(int index) {
 void FiscalSettingsDialog::show_message(const wxString& text, bool is_error) {
     lbl_message_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
     lbl_message_->SetLabel(text);
-    if (!text.empty()) lbl_message_->Wrap(FromDIP(kDialogWidth - 32));
+    if (!text.empty()) lbl_message_->Wrap(Theme::px(this, kDialogWidth - 32));
     lbl_message_->Refresh();
     Layout();
 }

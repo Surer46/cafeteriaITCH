@@ -34,6 +34,7 @@ from gui_dpi import (
     get_client_size,
     get_window_scale,
     to_px,
+    touch_factor,
     min_px,
     max_px,
     set_client_logical_size,
@@ -298,13 +299,16 @@ def run_suite(label, exe_path):
             assert all(sec_btns), f"[{label}] Faltan botones de sidebar: {sec_labels}"
             sidebar_hwnd = user32.GetParent(sec_btns[0])
             sb_rc = get_rect(sidebar_hwnd)
-            sb_w_log = (sb_rc[2] - sb_rc[0]) / scale
+            # B29b: en Táctil la barra lateral crece con el factor Táctil (1,25 al 100 %, 1 al 125 %);
+            # sus unidades lógicas son escala × factor. El rango no cambia.
+            sb_unit = scale * touch_factor(scale)
+            sb_w_log = (sb_rc[2] - sb_rc[0]) / sb_unit
             print(f"  [MEDIDA Sidebar Táctil {label}] ancho={sb_w_log:.1f} log ({sb_rc[2] - sb_rc[0]} px)", flush=True)
             assert 88.0 - 0.5 <= sb_w_log <= 112.0 + 0.5, f"[{label}] Sidebar Táctil fuera de 88..112 log: {sb_w_log:.1f}"
             for s, hb in zip(sec_labels, sec_btns):
                 rc = get_rect(hb)
-                bw_log = (rc[2] - rc[0]) / scale
-                bh_log = (rc[3] - rc[1]) / scale
+                bw_log = (rc[2] - rc[0]) / sb_unit
+                bh_log = (rc[3] - rc[1]) / sb_unit
                 assert bh_log >= 80.0 - 0.5, f"[{label}] Cuadro sidebar '{s}' alto {bh_log:.1f} < 80 log"
                 print(f"    sidebar '{s}': {bw_log:.1f}x{bh_log:.1f} log", flush=True)
 

@@ -27,12 +27,12 @@ wxWindow* make_dialog_text_field(
     out->SetBackgroundColour(Theme::ColorSurface);
 
     const int best_h = out->GetBestSize().GetHeight();
-    const int box_h = std::max(min_height_px, best_h + parent->FromDIP(4));
+    const int box_h = std::max(min_height_px, best_h + Theme::px(parent, 4));
     box->SetMinSize(wxSize(min_width_px, box_h));
 
     auto* sz = new wxBoxSizer(wxVERTICAL);
     sz->AddStretchSpacer(1);
-    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, parent->FromDIP(8));
+    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(parent, 8));
     sz->AddStretchSpacer(1);
     box->SetSizer(sz);
 
@@ -72,13 +72,13 @@ LoginDialog::LoginDialog(
         title->SetFont(f);
     }
     title->SetForegroundColour(wxColour(138, 3, 3));
-    main_sizer->Add(title, 0, wxALL | wxALIGN_CENTER, FromDIP(14));
+    main_sizer->Add(title, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 14));
 
-    auto* form_sizer = new wxFlexGridSizer(2, 2, FromDIP(touch ? 12 : 10), FromDIP(12));
+    auto* form_sizer = new wxFlexGridSizer(2, 2, Theme::px(this, touch ? 12 : 10), Theme::px(this, 12));
     form_sizer->AddGrowableCol(1, 1);
 
-    const int field_h = FromDIP(48);
-    const int field_w = FromDIP(touch ? 240 : 210);
+    const int field_h = Theme::px(this, 48);
+    const int field_w = Theme::px(this, touch ? 240 : 210);
 
     auto* lbl_user = new wxStaticText(this, wxID_ANY, wxT("Usuario:"));
     if (touch) {
@@ -99,14 +99,14 @@ LoginDialog::LoginDialog(
             this, txt_password_, wxTE_PASSWORD | wxTE_PROCESS_ENTER, field_h, field_w, body_font, touch),
         1, wxEXPAND | wxALIGN_CENTER_VERTICAL);
 
-    main_sizer->Add(form_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    main_sizer->Add(form_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     if (touch) {
         lbl_error_->SetFont(body_font);
     }
     lbl_error_->SetForegroundColour(wxColour(200, 0, 0));
-    main_sizer->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, FromDIP(8));
+    main_sizer->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, Theme::px(this, 8));
 
     auto* btn_login = new wxButton(this, wxID_ANY, wxT("Iniciar Sesión"), wxDefaultPosition, wxDefaultSize);
     btn_login->SetBackgroundColour(wxColour(180, 20, 30));
@@ -118,14 +118,14 @@ LoginDialog::LoginDialog(
         btn_f.SetWeight(wxFONTWEIGHT_BOLD);
         btn_login->SetFont(btn_f);
     }
-    btn_login->SetMinSize(FromDIP(wxSize(-1, touch ? 56 : 40)));
+    btn_login->SetMinSize(Theme::px(this, wxSize(-1, touch ? 56 : 40)));
 
     btn_login->Bind(wxEVT_BUTTON, &LoginDialog::on_submit, this);
     txt_password_->Bind(wxEVT_TEXT_ENTER, &LoginDialog::on_submit, this);
 
-    main_sizer->Add(btn_login, 0, wxEXPAND | wxALL, FromDIP(16));
+    main_sizer->Add(btn_login, 0, wxEXPAND | wxALL, Theme::px(this, 16));
 
-    main_sizer->SetMinSize(FromDIP(wxSize(touch ? 440 : 380, touch ? -1 : 280)));
+    main_sizer->SetMinSize(Theme::px(this, wxSize(touch ? 440 : 380, touch ? -1 : 280)));
     SetSizerAndFit(main_sizer);
     SetMinSize(GetSize());
     Centre();
@@ -137,7 +137,7 @@ void LoginDialog::on_submit(wxCommandEvent&) {
 
     if (username.empty() || password.empty()) {
         lbl_error_->SetLabel(wxT("Ingrese usuario y contraseña."));
-        lbl_error_->Wrap(std::max(FromDIP(240), GetClientSize().GetWidth() - FromDIP(32)));
+        lbl_error_->Wrap(std::max(Theme::px(this, 240), GetClientSize().GetWidth() - Theme::px(this, 32)));
         Layout();
         Fit();
         return;
@@ -146,7 +146,7 @@ void LoginDialog::on_submit(wxCommandEvent&) {
     auto res = account_service_->login(username, password);
     if (!res.is_success()) {
         lbl_error_->SetLabel(wxString::FromUTF8(res.error_message().c_str()));
-        lbl_error_->Wrap(std::max(FromDIP(240), GetClientSize().GetWidth() - FromDIP(32)));
+        lbl_error_->Wrap(std::max(Theme::px(this, 240), GetClientSize().GetWidth() - Theme::px(this, 32)));
         Layout();
         Fit();
         return;

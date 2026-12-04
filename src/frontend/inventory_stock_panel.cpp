@@ -31,8 +31,8 @@ std::string format_pieces_readable(std::int64_t units) {
 void ensure_btn_fits(wxButton* btn, int min_w_logical, int min_h_logical) {
     if (!btn) return;
     const int text_w = btn->GetTextExtent(btn->GetLabel()).GetWidth();
-    const int needed_w = std::max(btn->FromDIP(min_w_logical), text_w + btn->FromDIP(26));
-    const int min_h = btn->FromDIP(min_h_logical);
+    const int needed_w = std::max(Theme::px(btn, min_w_logical), text_w + Theme::px(btn, 26));
+    const int min_h = Theme::px(btn, min_h_logical);
     btn->SetMinSize(wxSize(needed_w, min_h));
     btn->SetSize(wxSize(needed_w, min_h));
 }
@@ -79,14 +79,14 @@ void InventoryStockPanel::build_ui() {
     auto* np_title = new wxStaticText(pnl_no_permission_, wxID_ANY, wxT("Existencias"));
     np_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     np_title->SetForegroundColour(Theme::ColorBrandDeep);
-    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* np_msg = new wxStaticText(
         pnl_no_permission_, wxID_ANY, wxT("Sin permiso para ver existencias")
     );
     np_msg->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     np_msg->SetForegroundColour(Theme::ColorError);
-    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* np_sub = new wxStaticText(
         pnl_no_permission_,
@@ -95,7 +95,7 @@ void InventoryStockPanel::build_ui() {
     );
     np_sub->SetFont(Theme::get_font_body());
     np_sub->SetForegroundColour(Theme::ColorTextSecondary);
-    np_sizer->Add(np_sub, 0, wxALL, FromDIP(20));
+    np_sizer->Add(np_sub, 0, wxALL, Theme::px(this, 20));
     pnl_no_permission_->SetSizer(np_sizer);
     pnl_no_permission_->Hide();
     root->Add(pnl_no_permission_, 1, wxEXPAND);
@@ -127,9 +127,9 @@ void InventoryStockPanel::build_ui() {
     ensure_btn_fits(btn_refresh_, 105, btn_h_logical);
     btn_refresh_->Bind(wxEVT_BUTTON, &InventoryStockPanel::on_refresh, this);
     header_box_->Add(header_row_a_, 0, wxEXPAND);
-    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
     update_header_row();
-    card_sizer->Add(header_box_, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    card_sizer->Add(header_box_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     // Fila de búsqueda y filtros
     auto* filter_row = new wxBoxSizer(wxHORIZONTAL);
@@ -138,7 +138,7 @@ void InventoryStockPanel::build_ui() {
     );
     txt_search_->SetHint(wxT("Buscar por nombre..."));
     txt_search_->Bind(wxEVT_TEXT, &InventoryStockPanel::on_search_changed, this);
-    filter_row->Add(search_box, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    filter_row->Add(search_box, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
 
     wxArrayString type_choices;
     type_choices.Add(wxT("Todos los tipos"));
@@ -149,20 +149,20 @@ void InventoryStockPanel::build_ui() {
 
     if (touch) {
         cb_type_ = new ui::TouchComboBox(
-            main_card_, wxID_ANY, wxSize(FromDIP(170), FromDIP(field_h_logical)), type_choices
+            main_card_, wxID_ANY, wxSize(Theme::px(this, 170), Theme::px(this, field_h_logical)), type_choices
         );
         cb_type_->SetFont(Theme::get_font_body());
-        cb_type_->SetMinSize(wxSize(FromDIP(165), FromDIP(field_h_logical)));
+        cb_type_->SetMinSize(wxSize(Theme::px(this, 165), Theme::px(this, field_h_logical)));
         cb_type_->SetSelection(0);
         cb_type_->Bind(wxEVT_COMBOBOX, &InventoryStockPanel::on_type_filter_changed, this);
-        filter_row->Add(cb_type_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        filter_row->Add(cb_type_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
     } else {
         ch_type_ = new wxChoice(main_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, type_choices);
         ch_type_->SetFont(Theme::get_font_body());
-        ch_type_->SetMinSize(wxSize(FromDIP(155), FromDIP(field_h_logical)));
+        ch_type_->SetMinSize(wxSize(Theme::px(this, 155), Theme::px(this, field_h_logical)));
         ch_type_->SetSelection(0);
         ch_type_->Bind(wxEVT_CHOICE, &InventoryStockPanel::on_type_filter_changed, this);
-        filter_row->Add(ch_type_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        filter_row->Add(ch_type_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
     }
 
     btn_low_only_ = new wxButton(main_card_, wxID_ANY, wxT("Solo con poco o agotado"));
@@ -171,7 +171,7 @@ void InventoryStockPanel::build_ui() {
     ensure_btn_fits(btn_low_only_, 180, btn_h_logical);
     btn_low_only_->Bind(wxEVT_BUTTON, &InventoryStockPanel::on_toggle_low_only, this);
     filter_row->Add(btn_low_only_, 0, wxALIGN_CENTER_VERTICAL);
-    card_sizer->Add(filter_row, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    card_sizer->Add(filter_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     lbl_empty_ = new wxStaticText(
         main_card_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL
@@ -179,7 +179,7 @@ void InventoryStockPanel::build_ui() {
     lbl_empty_->SetFont(Theme::get_font_body());
     lbl_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_empty_->Hide();
-    card_sizer->Add(lbl_empty_, 1, wxEXPAND | wxTOP, FromDIP(8));
+    card_sizer->Add(lbl_empty_, 1, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     list_ = new wxListView(
         main_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -203,9 +203,9 @@ void InventoryStockPanel::build_ui() {
     lbl_detail_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_detail_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_detail_->Hide();
-    card_sizer->Add(lbl_detail_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    card_sizer->Add(lbl_detail_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    card_outer->Add(card_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    card_outer->Add(card_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     main_card_->SetSizer(card_outer);
     root->Add(main_card_, 1, wxEXPAND);
 
@@ -314,10 +314,10 @@ void InventoryStockPanel::refresh_data() {
 
 void InventoryStockPanel::update_header_row() {
     if (!header_box_ || !main_card_) return;
-    const int avail = main_card_->GetClientSize().GetWidth() - 2 * FromDIP(16);
+    const int avail = main_card_->GetClientSize().GetWidth() - 2 * Theme::px(this, 16);
     layout_header_row(header_box_, header_row_a_, header_row_b_,
                       {lbl_title_, lbl_count_}, {btn_print_list_, btn_refresh_},
-                      avail > 0 ? avail : FromDIP(2000), FromDIP(10), FromDIP(8));
+                      avail > 0 ? avail : Theme::px(this, 2000), Theme::px(this, 10), Theme::px(this, 8));
 }
 
 void InventoryStockPanel::on_print_shopping_list(wxCommandEvent&) {
@@ -413,7 +413,7 @@ void InventoryStockPanel::update_empty_state() {
         list_->Show();
     }
     if (lbl_empty_->IsShown()) {
-        lbl_empty_->Wrap(std::max(FromDIP(200), main_card_->GetClientSize().GetWidth() - FromDIP(32)));
+        lbl_empty_->Wrap(std::max(Theme::px(this, 200), main_card_->GetClientSize().GetWidth() - Theme::px(this, 32)));
     }
 }
 
@@ -457,7 +457,7 @@ void InventoryStockPanel::update_detail_label() {
         return;
     }
     lbl_detail_->SetLabel(wxString::FromUTF8(last_detail_));
-    const int wrap_w = std::max(FromDIP(200), main_card_->GetClientSize().GetWidth() - FromDIP(24));
+    const int wrap_w = std::max(Theme::px(this, 200), main_card_->GetClientSize().GetWidth() - Theme::px(this, 24));
     lbl_detail_->Wrap(wrap_w);
     lbl_detail_->Show();
 }

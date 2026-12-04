@@ -20,16 +20,16 @@ ProductTaxDialog::ProductTaxDialog(wxWindow* parent, std::shared_ptr<contracts::
     auto* name = new wxStaticText(this, wxID_ANY, from_utf8(product_name));
     name->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     name->SetForegroundColour(Theme::ColorBrandDeep);
-    name->Wrap(FromDIP(kContentWidth));
-    col->Add(name, 0, wxBOTTOM, FromDIP(12));
+    name->Wrap(Theme::px(this, kContentWidth));
+    col->Add(name, 0, wxBOTTOM, Theme::px(this, 12));
 
-    col->Add(ui::dialog_caption(this, wxT("Impuesto")), 0, wxBOTTOM, FromDIP(4));
+    col->Add(ui::dialog_caption(this, wxT("Impuesto")), 0, wxBOTTOM, Theme::px(this, 4));
     choice_ = ui::make_choice_field(this, field_h, kContentWidth);
-    col->Add(choice_.window, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
-    col->Add(ui::dialog_caption(this, wxString::FromUTF8("Clave de producto (opcional)")), 0, wxBOTTOM, FromDIP(4));
-    col->Add(ui::make_text_field(this, txt_product_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(10));
-    col->Add(ui::dialog_caption(this, wxString::FromUTF8("Clave de unidad (opcional)")), 0, wxBOTTOM, FromDIP(4));
-    col->Add(ui::make_text_field(this, txt_unit_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    col->Add(choice_.window, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
+    col->Add(ui::dialog_caption(this, wxString::FromUTF8("Clave de producto (opcional)")), 0, wxBOTTOM, Theme::px(this, 4));
+    col->Add(ui::make_text_field(this, txt_product_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
+    col->Add(ui::dialog_caption(this, wxString::FromUTF8("Clave de unidad (opcional)")), 0, wxBOTTOM, Theme::px(this, 4));
+    col->Add(ui::make_text_field(this, txt_unit_key_, field_h, -1, Theme::get_font_body()), 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
     // El límite es de 20 caracteres (lo aplica el servicio); el campo cuenta unidades UTF-16, hasta dos por carácter.
     txt_product_key_->SetMaxLength(40);
     txt_unit_key_->SetMaxLength(40);
@@ -37,18 +37,18 @@ ProductTaxDialog::ProductTaxDialog(wxWindow* parent, std::shared_ptr<contracts::
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    lbl_error_->SetMinSize(wxSize(FromDIP(kContentWidth), 2 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    lbl_error_->SetMinSize(wxSize(Theme::px(this, kContentWidth), 2 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     buttons->AddStretchSpacer(1);
-    buttons->Add(ui::dialog_action(this, wxT("Cancelar"), touch ? 48 : 36, false, wxID_CANCEL), 0, wxRIGHT, FromDIP(8));
+    buttons->Add(ui::dialog_action(this, wxT("Cancelar"), touch ? 48 : 36, false, wxID_CANCEL), 0, wxRIGHT, Theme::px(this, 8));
     btn_save_ = ui::dialog_action(this, wxT("Guardar"), touch ? 48 : 36, true);
     buttons->Add(btn_save_, 0);
     col->Add(buttons, 0, wxEXPAND);
 
     auto* outer = new wxBoxSizer(wxVERTICAL);
-    outer->Add(col, 1, wxEXPAND | wxALL, FromDIP(16));
+    outer->Add(col, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     SetSizer(outer);
 
     auto current = tax_service_->get_product_tax(product_id_);
@@ -79,7 +79,7 @@ ProductTaxDialog::ProductTaxDialog(wxWindow* parent, std::shared_ptr<contracts::
 
 void ProductTaxDialog::show_error(const std::string& message) {
     lbl_error_->SetLabel(from_utf8(message));
-    lbl_error_->Wrap(FromDIP(kContentWidth));
+    lbl_error_->Wrap(Theme::px(this, kContentWidth));
     Layout();
 }
 

@@ -177,12 +177,12 @@ void InventoryRestockPanel::build_ui() {
     auto* np_title = new wxStaticText(pnl_no_permission_, wxID_ANY, wxT("Reabastecimiento"));
     np_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     np_title->SetForegroundColour(Theme::ColorBrandDeep);
-    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* np_msg = new wxStaticText(pnl_no_permission_, wxID_ANY, wxT("Sin permiso para registrar compras"));
     np_msg->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     np_msg->SetForegroundColour(Theme::ColorError);
-    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* np_sub = new wxStaticText(
         pnl_no_permission_,
@@ -191,7 +191,7 @@ void InventoryRestockPanel::build_ui() {
     );
     np_sub->SetFont(Theme::get_font_body());
     np_sub->SetForegroundColour(Theme::ColorTextSecondary);
-    np_sizer->Add(np_sub, 0, wxALL, FromDIP(20));
+    np_sizer->Add(np_sub, 0, wxALL, Theme::px(this, 20));
     pnl_no_permission_->SetSizer(np_sizer);
     pnl_no_permission_->Hide();
     root->Add(pnl_no_permission_, 1, wxEXPAND);
@@ -200,13 +200,13 @@ void InventoryRestockPanel::build_ui() {
     main_body_ = new wxBoxSizer(wxHORIZONTAL);
 
     form_card_ = new CardPanel(this);
-    form_card_->SetMinSize(FromDIP(wxSize(touch ? 285 : 275, -1)));
+    form_card_->SetMinSize(Theme::px(this, wxSize(touch ? 285 : 275, -1)));
     auto* form_sizer = new wxBoxSizer(wxVERTICAL);
 
     auto* lbl_form_title = new wxStaticText(form_card_, wxID_ANY, wxT("Registrar compra"));
     lbl_form_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_form_title->SetForegroundColour(Theme::ColorBrandDeep);
-    form_sizer->Add(lbl_form_title, 0, wxEXPAND | wxBOTTOM, FromDIP(touch ? 6 : 10));
+    form_sizer->Add(lbl_form_title, 0, wxEXPAND | wxBOTTOM, Theme::px(this, touch ? 6 : 10));
 
     auto* lbl_ing = new wxStaticText(form_card_, wxID_ANY, wxT("Ingrediente:"));
     lbl_ing->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -215,79 +215,79 @@ void InventoryRestockPanel::build_ui() {
 
     if (touch) {
         cb_ingredient_ = new ui::TouchComboBox(
-            form_card_, wxID_ANY, wxSize(-1, FromDIP(field_h_logical)), wxArrayString()
+            form_card_, wxID_ANY, wxSize(-1, Theme::px(this, field_h_logical)), wxArrayString()
         );
         cb_ingredient_->SetFont(Theme::get_font_body());
-        cb_ingredient_->SetMinSize(wxSize(-1, FromDIP(field_h_logical)));
+        cb_ingredient_->SetMinSize(wxSize(-1, Theme::px(this, field_h_logical)));
         cb_ingredient_->Bind(wxEVT_COMBOBOX, &InventoryRestockPanel::on_ingredient_changed, this);
-        form_sizer->Add(cb_ingredient_, 0, wxEXPAND | wxTOP, FromDIP(6));
+        form_sizer->Add(cb_ingredient_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     } else {
         ch_ingredient_ = new wxChoice(form_card_, wxID_ANY);
         ch_ingredient_->SetFont(Theme::get_font_body());
-        ch_ingredient_->SetMinSize(wxSize(-1, FromDIP(field_h_logical)));
+        ch_ingredient_->SetMinSize(wxSize(-1, Theme::px(this, field_h_logical)));
         ch_ingredient_->Bind(wxEVT_CHOICE, &InventoryRestockPanel::on_ingredient_changed, this);
-        form_sizer->Add(ch_ingredient_, 0, wxEXPAND | wxTOP, FromDIP(6));
+        form_sizer->Add(ch_ingredient_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     }
 
     auto* lbl_qty = new wxStaticText(form_card_, wxID_ANY, wxT("Cantidad y unidad compradas:"));
     lbl_qty->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_qty->SetForegroundColour(Theme::ColorText);
-    form_sizer->Add(lbl_qty, 0, wxEXPAND | wxTOP, FromDIP(touch ? 8 : 10));
+    form_sizer->Add(lbl_qty, 0, wxEXPAND | wxTOP, Theme::px(this, touch ? 8 : 10));
 
     auto* qty_row = new wxBoxSizer(wxHORIZONTAL);
     wxWindow* qty_box = ui::make_text_field(
         form_card_, txt_qty_, field_h_logical, 80, Theme::get_font_body()
     );
-    qty_row->Add(qty_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    qty_row->Add(qty_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     if (touch) {
         cb_unit_ = new ui::TouchComboBox(
-            form_card_, wxID_ANY, wxSize(FromDIP(108), FromDIP(field_h_logical)), wxArrayString()
+            form_card_, wxID_ANY, wxSize(Theme::px(this, 108), Theme::px(this, field_h_logical)), wxArrayString()
         );
         cb_unit_->SetFont(Theme::get_font_body());
-        cb_unit_->SetMinSize(wxSize(FromDIP(108), FromDIP(field_h_logical)));
+        cb_unit_->SetMinSize(wxSize(Theme::px(this, 108), Theme::px(this, field_h_logical)));
         qty_row->Add(cb_unit_, 0, wxALIGN_CENTER_VERTICAL);
     } else {
         ch_unit_ = new wxChoice(form_card_, wxID_ANY);
         ch_unit_->SetFont(Theme::get_font_body());
-        ch_unit_->SetMinSize(wxSize(FromDIP(96), FromDIP(field_h_logical)));
+        ch_unit_->SetMinSize(wxSize(Theme::px(this, 96), Theme::px(this, field_h_logical)));
         qty_row->Add(ch_unit_, 0, wxALIGN_CENTER_VERTICAL);
     }
-    form_sizer->Add(qty_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    form_sizer->Add(qty_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* lbl_cost = new wxStaticText(form_card_, wxID_ANY, wxT("Costo total pagado ($):"));
     lbl_cost->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_cost->SetForegroundColour(Theme::ColorText);
-    form_sizer->Add(lbl_cost, 0, wxEXPAND | wxTOP, FromDIP(touch ? 8 : 10));
+    form_sizer->Add(lbl_cost, 0, wxEXPAND | wxTOP, Theme::px(this, touch ? 8 : 10));
 
     wxWindow* cost_box = ui::make_text_field(
         form_card_, txt_cost_, field_h_logical, 100, Theme::get_font_body()
     );
-    form_sizer->Add(cost_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    form_sizer->Add(cost_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* lbl_cost_hint = new wxStaticText(form_card_, wxID_ANY, wxT("Ejemplo: 1 kg por 50.00"));
     lbl_cost_hint->SetFont(Theme::get_font_small());
     lbl_cost_hint->SetForegroundColour(Theme::ColorTextSecondary);
-    form_sizer->Add(lbl_cost_hint, 0, wxEXPAND | wxTOP, FromDIP(6));
+    form_sizer->Add(lbl_cost_hint, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     btn_register_ = new wxButton(form_card_, wxID_ANY, wxT("Registrar compra"));
     btn_register_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_primary(btn_register_, btn_h_logical);
     Theme::ensure_button_min_size(btn_register_, 180, btn_h_logical);
     btn_register_->Bind(wxEVT_BUTTON, &InventoryRestockPanel::on_register_purchase, this);
-    form_sizer->Add(btn_register_, 0, wxALIGN_LEFT | wxTOP, FromDIP(touch ? 8 : 12));
+    form_sizer->Add(btn_register_, 0, wxALIGN_LEFT | wxTOP, Theme::px(this, touch ? 8 : 12));
 
     lbl_feedback_ = new wxStaticText(form_card_, wxID_ANY, wxEmptyString);
     lbl_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_feedback_->SetForegroundColour(Theme::ColorText);
-    form_sizer->Add(lbl_feedback_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    form_sizer->Add(lbl_feedback_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     form_sizer->AddStretchSpacer(1);
 
     auto* form_outer = new wxBoxSizer(wxVERTICAL);
-    form_outer->Add(form_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    form_outer->Add(form_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     form_card_->SetSizer(form_outer);
-    main_body_->Add(form_card_, 0, wxEXPAND | wxRIGHT, FromDIP(8));
+    main_body_->Add(form_card_, 0, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     // Derecha: Lista de compras recientes
     list_card_ = new CardPanel(this);
@@ -300,10 +300,10 @@ void InventoryRestockPanel::build_ui() {
     auto* lbl_ro = new wxStaticText(pnl_readonly_notice_, wxID_ANY, wxT("Sin permiso para registrar compras"));
     lbl_ro->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_ro->SetForegroundColour(Theme::ColorError);
-    ro_sizer->Add(lbl_ro, 1, wxALL, FromDIP(8));
+    ro_sizer->Add(lbl_ro, 1, wxALL, Theme::px(this, 8));
     pnl_readonly_notice_->SetSizer(ro_sizer);
     pnl_readonly_notice_->Hide();
-    list_sizer->Add(pnl_readonly_notice_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    list_sizer->Add(pnl_readonly_notice_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* list_header = new wxBoxSizer(wxHORIZONTAL);
     auto* lbl_list_title = new wxStaticText(list_card_, wxID_ANY, wxT("Compras recientes"));
@@ -317,7 +317,7 @@ void InventoryRestockPanel::build_ui() {
     Theme::ensure_button_min_size(btn_refresh_, 115, btn_h_logical);
     btn_refresh_->Bind(wxEVT_BUTTON, &InventoryRestockPanel::on_refresh, this);
     list_header->Add(btn_refresh_, 0, wxALIGN_CENTER_VERTICAL);
-    list_sizer->Add(list_header, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    list_sizer->Add(list_header, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     lbl_empty_state_ = new wxStaticText(
         list_card_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL
@@ -325,7 +325,7 @@ void InventoryRestockPanel::build_ui() {
     lbl_empty_state_->SetFont(Theme::get_font_body());
     lbl_empty_state_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_empty_state_->Hide();
-    list_sizer->Add(lbl_empty_state_, 1, wxEXPAND | wxTOP, FromDIP(8));
+    list_sizer->Add(lbl_empty_state_, 1, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     list_ = new wxListView(list_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
     list_->SetFont(Theme::get_font_body());
@@ -341,7 +341,7 @@ void InventoryRestockPanel::build_ui() {
     }
     list_sizer->Add(list_, 1, wxEXPAND);
 
-    list_outer->Add(list_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    list_outer->Add(list_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     list_card_->SetSizer(list_outer);
     main_body_->Add(list_card_, 1, wxEXPAND);
 
@@ -500,14 +500,14 @@ void InventoryRestockPanel::update_empty_state() {
         lbl_empty_state_->SetLabel(wxString::FromUTF8(last_list_error_));
         lbl_empty_state_->SetForegroundColour(Theme::ColorError);
         lbl_empty_state_->Show();
-        const int wrap_w = std::max(FromDIP(180), list_card_->GetClientSize().GetWidth() - FromDIP(40));
+        const int wrap_w = std::max(Theme::px(this, 180), list_card_->GetClientSize().GetWidth() - Theme::px(this, 40));
         lbl_empty_state_->Wrap(wrap_w);
     } else if (entries_.empty()) {
         list_->Hide();
         lbl_empty_state_->SetLabel(wxT("Todavía no hay compras registradas."));
         lbl_empty_state_->SetForegroundColour(Theme::ColorTextSecondary);
         lbl_empty_state_->Show();
-        const int wrap_w = std::max(FromDIP(180), list_card_->GetClientSize().GetWidth() - FromDIP(40));
+        const int wrap_w = std::max(Theme::px(this, 180), list_card_->GetClientSize().GetWidth() - Theme::px(this, 40));
         lbl_empty_state_->Wrap(wrap_w);
     } else {
         lbl_empty_state_->Hide();
@@ -565,7 +565,7 @@ void InventoryRestockPanel::set_feedback(const std::string& message, bool is_err
     lbl_feedback_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
     lbl_feedback_->SetLabel(wxString::FromUTF8(message));
     if (form_card_) {
-        const int wrap_w = std::max(FromDIP(180), form_card_->GetClientSize().GetWidth() - FromDIP(28));
+        const int wrap_w = std::max(Theme::px(this, 180), form_card_->GetClientSize().GetWidth() - Theme::px(this, 28));
         lbl_feedback_->Wrap(wrap_w);
         form_card_->Layout();
     }
@@ -638,7 +638,7 @@ void InventoryRestockPanel::on_size(wxSizeEvent& event) {
         update_empty_state();
         update_list_column_widths();
         if (lbl_feedback_ && form_card_) {
-            const int wrap_w = std::max(FromDIP(180), form_card_->GetClientSize().GetWidth() - FromDIP(28));
+            const int wrap_w = std::max(Theme::px(this, 180), form_card_->GetClientSize().GetWidth() - Theme::px(this, 28));
             lbl_feedback_->SetLabel(wxString::FromUTF8(last_feedback_));
             lbl_feedback_->Wrap(wrap_w);
         }

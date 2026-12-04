@@ -12,7 +12,7 @@ constexpr const char* kSubtitleUtf8 = "Registro cronológico inmutable de operac
 
 void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int wrap_w) {
     if (!lbl) return;
-    const int safe_w = std::max(lbl->FromDIP(120), wrap_w);
+    const int safe_w = std::max(Theme::px(lbl, 120), wrap_w);
     wxClientDC dc(lbl);
     dc.SetFont(lbl->GetFont());
     wxString wrapped;
@@ -42,7 +42,7 @@ void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int 
     line_count = std::max(1, line_count);
     const int line_h = dc.GetTextExtent(wxT("Ág")).GetHeight();
     const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + lbl->FromDIP(2);
+    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + Theme::px(lbl, 2);
 
     lbl->SetMinSize(wxDefaultSize);
     lbl->SetLabel(wrapped);
@@ -75,21 +75,21 @@ void AuditLogPanel::setup_ui() {
 
     const int btn_h_logical = Theme::is_touch() ? 48 : 34;
     const int ctrl_h_logical = Theme::is_touch() ? 48 : 34;
-    const int ctrl_h = FromDIP(ctrl_h_logical);
+    const int ctrl_h = Theme::px(this, ctrl_h_logical);
 
     // 1. Barra superior (se apila automáticamente si el ancho no alcanza para título + subtítulo)
     top_bar_ = new wxBoxSizer(wxHORIZONTAL);
     lbl_title_ = new wxStaticText(this, wxID_ANY, wxT("Bitácora de Auditoría y Eventos"));
     lbl_title_->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title_->SetForegroundColour(Theme::ColorBrandDeep);
-    top_bar_->Add(lbl_title_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(16));
+    top_bar_->Add(lbl_title_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 16));
 
     lbl_subtitle_ = new wxStaticText(this, wxID_ANY, wxString::FromUTF8(kSubtitleUtf8));
     lbl_subtitle_->SetFont(Theme::get_font_small());
     lbl_subtitle_->SetForegroundColour(Theme::ColorTextSecondary);
     top_bar_->Add(lbl_subtitle_, 0, wxALIGN_CENTER_VERTICAL);
 
-    root_sizer->Add(top_bar_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    root_sizer->Add(top_bar_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // 2. Banner de aviso/error
     pnl_warning_ = new wxPanel(this, wxID_ANY);
@@ -98,10 +98,10 @@ void AuditLogPanel::setup_ui() {
     lbl_warning_ = new wxStaticText(pnl_warning_, wxID_ANY, wxEmptyString);
     lbl_warning_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_warning_->SetForegroundColour(Theme::ColorError);
-    warn_sizer->Add(lbl_warning_, 1, wxALL, FromDIP(10));
+    warn_sizer->Add(lbl_warning_, 1, wxALL, Theme::px(this, 10));
     pnl_warning_->SetSizer(warn_sizer);
     pnl_warning_->Show(false);
-    root_sizer->Add(pnl_warning_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    root_sizer->Add(pnl_warning_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // 3. Tarjeta contenedora principal (relleno interior 16 lógicas en los 4 lados)
     main_card_ = new CardPanel(this, wxID_ANY);
@@ -118,23 +118,23 @@ void AuditLogPanel::setup_ui() {
     auto* lbl_ev = new wxStaticText(main_card_, wxID_ANY, wxT("Tipo de evento:"));
     lbl_ev->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_ev->SetForegroundColour(Theme::ColorText);
-    row1_sizer->Add(lbl_ev, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    row1_sizer->Add(lbl_ev, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
-    choice_event_type_ = new ui::TouchComboBox(main_card_, wxID_ANY, wxSize(FromDIP(160), ctrl_h));
+    choice_event_type_ = new ui::TouchComboBox(main_card_, wxID_ANY, wxSize(Theme::px(this, 160), ctrl_h));
     choice_event_type_->SetFont(Theme::get_font_body());
     choice_event_type_->Append(wxT("Todos"));
     choice_event_type_->SetSelection(0);
-    choice_event_type_->SetMinSize(wxSize(FromDIP(160), ctrl_h));
-    row1_sizer->Add(choice_event_type_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+    choice_event_type_->SetMinSize(wxSize(Theme::px(this, 160), ctrl_h));
+    row1_sizer->Add(choice_event_type_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
     auto* lbl_u = new wxStaticText(main_card_, wxID_ANY, wxT("Usuario:"));
     lbl_u->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_u->SetForegroundColour(Theme::ColorText);
-    row1_sizer->Add(lbl_u, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    row1_sizer->Add(lbl_u, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     auto* user_field = ui::make_text_field(main_card_, txt_user_, ctrl_h_logical, 140, Theme::get_font_body());
     txt_user_->SetHint(wxT("Username o ID"));
-    row1_sizer->Add(user_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+    row1_sizer->Add(user_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
     btn_search_ = new wxButton(main_card_, wxID_ANY, wxT("Buscar"));
     Theme::style_button_primary(btn_search_, btn_h_logical);
@@ -143,7 +143,7 @@ void AuditLogPanel::setup_ui() {
     btn_search_->Bind(wxEVT_BUTTON, &AuditLogPanel::on_search_clicked, this);
     row1_sizer->Add(btn_search_, 0, wxALIGN_CENTER_VERTICAL);
 
-    filters_box->Add(row1_sizer, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    filters_box->Add(row1_sizer, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // Fila 2 de filtros: Fecha desde, Fecha hasta
     auto* row2_sizer = new wxBoxSizer(wxHORIZONTAL);
@@ -151,23 +151,23 @@ void AuditLogPanel::setup_ui() {
     auto* lbl_from = new wxStaticText(main_card_, wxID_ANY, wxT("Fecha desde:"));
     lbl_from->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_from->SetForegroundColour(Theme::ColorText);
-    row2_sizer->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    row2_sizer->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     auto* from_field = ui::make_text_field(main_card_, txt_date_from_, ctrl_h_logical, 120, Theme::get_font_body());
     txt_date_from_->SetHint(wxT("YYYY-MM-DD"));
-    row2_sizer->Add(from_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+    row2_sizer->Add(from_field, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
     auto* lbl_to = new wxStaticText(main_card_, wxID_ANY, wxT("Fecha hasta:"));
     lbl_to->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_to->SetForegroundColour(Theme::ColorText);
-    row2_sizer->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    row2_sizer->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     auto* to_field = ui::make_text_field(main_card_, txt_date_to_, ctrl_h_logical, 120, Theme::get_font_body());
     txt_date_to_->SetHint(wxT("YYYY-MM-DD"));
     row2_sizer->Add(to_field, 0, wxALIGN_CENTER_VERTICAL);
 
     filters_box->Add(row2_sizer, 0, wxEXPAND);
-    card_sizer->Add(filters_box, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    card_sizer->Add(filters_box, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
     // 3.2 Lista de eventos
     list_events_ = new wxListView(
@@ -178,10 +178,10 @@ void AuditLogPanel::setup_ui() {
     if (Theme::is_touch()) {
         ui::apply_touch_row_height(list_events_);
     }
-    list_events_->InsertColumn(0, wxT("Fecha y hora"), wxLIST_FORMAT_LEFT, FromDIP(160));
-    list_events_->InsertColumn(1, wxT("Usuario"), wxLIST_FORMAT_LEFT, FromDIP(110));
-    list_events_->InsertColumn(2, wxT("Evento"), wxLIST_FORMAT_LEFT, FromDIP(130));
-    list_events_->InsertColumn(3, wxT("Detalle"), wxLIST_FORMAT_LEFT, FromDIP(260));
+    list_events_->InsertColumn(0, wxT("Fecha y hora"), wxLIST_FORMAT_LEFT, Theme::px(this, 160));
+    list_events_->InsertColumn(1, wxT("Usuario"), wxLIST_FORMAT_LEFT, Theme::px(this, 110));
+    list_events_->InsertColumn(2, wxT("Evento"), wxLIST_FORMAT_LEFT, Theme::px(this, 130));
+    list_events_->InsertColumn(3, wxT("Detalle"), wxLIST_FORMAT_LEFT, Theme::px(this, 260));
 
     // Recalcular al cambiar el tamaño de la lista o al aparecer/desaparecer la barra vertical.
     list_events_->Bind(wxEVT_SIZE, [this](wxSizeEvent& e) {
@@ -190,15 +190,15 @@ void AuditLogPanel::setup_ui() {
     });
     list_events_->Bind(wxEVT_LIST_ITEM_SELECTED, &AuditLogPanel::on_item_selected, this);
     list_events_->Bind(wxEVT_LIST_ITEM_DESELECTED, &AuditLogPanel::on_item_deselected, this);
-    card_sizer->Add(list_events_, 1, wxEXPAND | wxBOTTOM, FromDIP(12));
+    card_sizer->Add(list_events_, 1, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
     // 3.3 Visualizador de detalle completo
     auto* lbl_detail_hdr = new wxStaticText(main_card_, wxID_ANY, wxT("Detalle completo del evento seleccionado:"));
     lbl_detail_hdr->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_detail_hdr->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_detail_hdr, 0, wxBOTTOM, FromDIP(6));
+    card_sizer->Add(lbl_detail_hdr, 0, wxBOTTOM, Theme::px(this, 6));
 
-    int detail_h = FromDIP(Theme::is_touch() ? 64 : 48);
+    int detail_h = Theme::px(this, Theme::is_touch() ? 64 : 48);
     txt_detail_ = new wxTextCtrl(
         main_card_, wxID_ANY,
         wxT("Seleccione un evento de la lista para ver el detalle completo."),
@@ -207,7 +207,7 @@ void AuditLogPanel::setup_ui() {
     );
     txt_detail_->SetFont(Theme::get_font_body());
     txt_detail_->SetBackgroundColour(Theme::ColorSurfaceSubtle);
-    card_sizer->Add(txt_detail_, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+    card_sizer->Add(txt_detail_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
 
     // 3.4 Barra de paginación inferior
     auto* page_sizer = new wxBoxSizer(wxHORIZONTAL);
@@ -216,12 +216,12 @@ void AuditLogPanel::setup_ui() {
     Theme::style_button_secondary(btn_prev_, btn_h_logical);
     Theme::ensure_button_min_size(btn_prev_, 100, btn_h_logical);
     btn_prev_->Bind(wxEVT_BUTTON, &AuditLogPanel::on_prev_page, this);
-    page_sizer->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    page_sizer->Add(btn_prev_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
     lbl_page_ = new wxStaticText(main_card_, wxID_ANY, wxT("Página 1"));
     lbl_page_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_page_->SetForegroundColour(Theme::ColorText);
-    page_sizer->Add(lbl_page_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+    page_sizer->Add(lbl_page_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
     btn_next_ = new wxButton(main_card_, wxID_ANY, wxT("Siguiente"));
     Theme::style_button_secondary(btn_next_, btn_h_logical);
@@ -238,7 +238,7 @@ void AuditLogPanel::setup_ui() {
 
     card_sizer->Add(page_sizer, 0, wxEXPAND);
 
-    card_outer->Add(card_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    card_outer->Add(card_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     main_card_->SetSizer(card_outer);
     root_sizer->Add(main_card_, 1, wxEXPAND);
 
@@ -398,28 +398,28 @@ void AuditLogPanel::update_responsive_header() {
     dc_s.SetFont(lbl_subtitle_->GetFont());
     const int sub_w = dc_s.GetTextExtent(wxString::FromUTF8(kSubtitleUtf8)).GetWidth();
 
-    const bool want_stacked = avail_w < (title_w + FromDIP(16) + sub_w + FromDIP(4));
+    const bool want_stacked = avail_w < (title_w + Theme::px(this, 16) + sub_w + Theme::px(this, 4));
     if (want_stacked != top_bar_stacked_) {
         top_bar_stacked_ = want_stacked;
         top_bar_->SetOrientation(want_stacked ? wxVERTICAL : wxHORIZONTAL);
         if (auto* it_t = top_bar_->GetItem(lbl_title_)) {
             it_t->SetFlag(want_stacked ? wxEXPAND : (wxALIGN_CENTER_VERTICAL | wxRIGHT));
-            it_t->SetBorder(want_stacked ? 0 : FromDIP(16));
+            it_t->SetBorder(want_stacked ? 0 : Theme::px(this, 16));
         }
         if (auto* it_s = top_bar_->GetItem(lbl_subtitle_)) {
             it_s->SetFlag(want_stacked ? (wxEXPAND | wxTOP) : wxALIGN_CENTER_VERTICAL);
-            it_s->SetBorder(want_stacked ? FromDIP(2) : 0);
+            it_s->SetBorder(want_stacked ? Theme::px(this, 2) : 0);
         }
     }
     if (want_stacked) {
-        wrap_static_text_deterministic(lbl_subtitle_, wxString::FromUTF8(kSubtitleUtf8), avail_w - FromDIP(4));
+        wrap_static_text_deterministic(lbl_subtitle_, wxString::FromUTF8(kSubtitleUtf8), avail_w - Theme::px(this, 4));
     } else {
         lbl_subtitle_->SetMinSize(wxDefaultSize);
         lbl_subtitle_->SetLabel(wxString::FromUTF8(kSubtitleUtf8));
         lbl_subtitle_->InvalidateBestSize();
     }
     if (pnl_warning_ && pnl_warning_->IsShown() && lbl_warning_ && !last_warning_text_.empty()) {
-        wrap_static_text_deterministic(lbl_warning_, wxString::FromUTF8(last_warning_text_), avail_w - FromDIP(24));
+        wrap_static_text_deterministic(lbl_warning_, wxString::FromUTF8(last_warning_text_), avail_w - Theme::px(this, 24));
         pnl_warning_->Layout();
     }
 }

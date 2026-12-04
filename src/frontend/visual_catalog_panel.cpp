@@ -156,7 +156,7 @@ void VisualCatalogPanel::setup_ui() {
     // Búsqueda incremental por nombre (también acepta SKU o código de barras, como el servicio)
     auto* search_box = ui::make_text_field(this, txt_search_, ctrl_h, -1, Theme::get_font_body(), wxTE_PROCESS_ENTER);
     txt_search_->SetHint(wxT("Buscar código o nombre..."));
-    left->Add(search_box, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    left->Add(search_box, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // T20: aviso no modal de escaneo (oculto en reposo, se oculta a los 4 s o en el siguiente escaneo)
     pnl_scan_status_ = new wxPanel(this, wxID_ANY);
@@ -165,24 +165,24 @@ void VisualCatalogPanel::setup_ui() {
     lbl_scan_status_ = new wxStaticText(pnl_scan_status_, wxID_ANY, wxEmptyString);
     lbl_scan_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_scan_status_->SetForegroundColour(Theme::ColorError);
-    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, FromDIP(8));
+    scan_status_sizer->Add(lbl_scan_status_, 1, wxEXPAND | wxALL, Theme::px(this, 8));
     pnl_scan_status_->SetSizer(scan_status_sizer);
     pnl_scan_status_->Hide();
-    left->Add(pnl_scan_status_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    left->Add(pnl_scan_status_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // Categorías como filtro (fila de chips con flechas si no caben)
-    chips_host_ = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxSize(-1, FromDIP(ctrl_h)));
+    chips_host_ = new wxPanel(this, wxID_ANY, wxDefaultPosition, wxSize(-1, Theme::px(this, ctrl_h)));
     chips_host_->SetBackgroundColour(Theme::ColorBackground);
-    chips_host_->SetMinSize(wxSize(-1, FromDIP(ctrl_h)));
-    chip_prev_ = new wxButton(chips_host_, wxID_ANY, wxT("‹"), wxDefaultPosition, wxSize(FromDIP(ctrl_h), FromDIP(ctrl_h)), wxBU_EXACTFIT);
-    chip_next_ = new wxButton(chips_host_, wxID_ANY, wxT("›"), wxDefaultPosition, wxSize(FromDIP(ctrl_h), FromDIP(ctrl_h)), wxBU_EXACTFIT);
+    chips_host_->SetMinSize(wxSize(-1, Theme::px(this, ctrl_h)));
+    chip_prev_ = new wxButton(chips_host_, wxID_ANY, wxT("‹"), wxDefaultPosition, wxSize(Theme::px(this, ctrl_h), Theme::px(this, ctrl_h)), wxBU_EXACTFIT);
+    chip_next_ = new wxButton(chips_host_, wxID_ANY, wxT("›"), wxDefaultPosition, wxSize(Theme::px(this, ctrl_h), Theme::px(this, ctrl_h)), wxBU_EXACTFIT);
     Theme::style_button_secondary(chip_prev_, ctrl_h);
     Theme::style_button_secondary(chip_next_, ctrl_h);
     chip_prev_->SetToolTip(wxT("Categorías anteriores"));
     chip_next_->SetToolTip(wxT("Más categorías"));
     chip_prev_->Hide();
     chip_next_->Hide();
-    left->Add(chips_host_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    left->Add(chips_host_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     // Cuadrícula de tarjetas (controles reales; se crean solo las que caben)
     grid_host_ = new wxPanel(this, wxID_ANY);
@@ -217,10 +217,10 @@ void VisualCatalogPanel::setup_ui() {
     nav->AddStretchSpacer(1);
     nav->Add(btn_next_, 0, wxALIGN_CENTER_VERTICAL);
     nav_row_ = nav;
-    left->Add(nav, 0, wxEXPAND | wxTOP, FromDIP(8));
-    left->SetMinSize(FromDIP(wxSize(300, -1)));
+    left->Add(nav, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
+    left->SetMinSize(Theme::px(this, wxSize(300, -1)));
 
-    main_sizer->Add(left, 1, wxEXPAND | wxRIGHT, FromDIP(touch ? 16 : 14));
+    main_sizer->Add(left, 1, wxEXPAND | wxRIGHT, Theme::px(this, touch ? 16 : 14));
 
     // Resumen de la cuenta compartido con Venta, con la lista de líneas del carrito
     summary_ = new CartSummaryCard(this, true);
@@ -338,15 +338,15 @@ void VisualCatalogPanel::layout_chips() {
     const int W = chips_host_->GetClientSize().GetWidth();
     const int H = chips_host_->GetClientSize().GetHeight();
     if (W <= 0) return;
-    const int gap = FromDIP(8);
-    const int arrow_w = FromDIP(Theme::is_touch() ? 48 : 36);
+    const int gap = Theme::px(this, 8);
+    const int arrow_w = Theme::px(this, Theme::is_touch() ? 48 : 36);
     std::vector<int> widths;
     int total = 0;
     for (auto* b : chips_) {
         int tw = 0, th = 0;
         const wxFont chip_font = b->GetFont();
         b->GetTextExtent(b->GetLabel(), &tw, &th, nullptr, nullptr, &chip_font);
-        const int w = tw + 2 * FromDIP(16);
+        const int w = tw + 2 * Theme::px(this, 16);
         widths.push_back(w);
         total += w + gap;
     }
@@ -412,7 +412,7 @@ void VisualCatalogPanel::on_search_timer(wxTimerEvent&) {
 
 void VisualCatalogPanel::compute_metrics() {
     const bool touch = Theme::is_touch();
-    thumb_px_ = FromDIP(touch ? 64 : 56);
+    thumb_px_ = Theme::px(this, touch ? 64 : 56);
     const wxFont name_font = Theme::get_font_body(wxFONTWEIGHT_MEDIUM);
     const wxFont price_font = Theme::get_font_subtitle(wxFONTWEIGHT_BOLD);
     const wxFont status_font = Theme::get_font_small(wxFONTWEIGHT_BOLD);
@@ -424,22 +424,22 @@ void VisualCatalogPanel::compute_metrics() {
     GetTextExtent(wxT("+ imp."), &tax_label_w_, &w, nullptr, nullptr, &status_font);
     GetTextExtent(wxT("Agregar"), &add_text_w, &add_text_h, nullptr, nullptr, &btn_font);
     if (touch) {
-        add_w_ = std::max(add_text_w + FromDIP(16), FromDIP(64));
-        add_h_ = std::max(FromDIP(22) + FromDIP(4) + add_text_h + FromDIP(14), FromDIP(64));
+        add_w_ = std::max(add_text_w + Theme::px(this, 16), Theme::px(this, 64));
+        add_h_ = std::max(Theme::px(this, 22) + Theme::px(this, 4) + add_text_h + Theme::px(this, 14), Theme::px(this, 64));
     } else {
-        add_h_ = FromDIP(36);
-        add_w_ = std::max(add_text_w + 2 * FromDIP(16), FromDIP(92));
+        add_h_ = Theme::px(this, 36);
+        add_w_ = std::max(add_text_w + 2 * Theme::px(this, 16), Theme::px(this, 92));
     }
     // Alto mínimo de la tarjeta: relleno de 16 arriba y abajo + el mayor entre texto (nombre de 2 líneas + 4 +
     // precio/estado), la imagen y el botón Agregar (cuadro >= 64 en Táctil, 36 en Estándar).
-    const int text_h = 2 * name_h + FromDIP(4) + std::max(price_h, status_h);
-    card_min_h_ = 2 * FromDIP(16) + std::max({text_h, thumb_px_, add_h_});
+    const int text_h = 2 * name_h + Theme::px(this, 4) + std::max(price_h, status_h);
+    card_min_h_ = 2 * Theme::px(this, 16) + std::max({text_h, thumb_px_, add_h_});
 }
 
 void VisualCatalogPanel::ensure_slots(std::size_t count) {
     const bool touch = Theme::is_touch();
-    const int pad = FromDIP(16);
-    const int gap = FromDIP(12);
+    const int pad = Theme::px(this, 16);
+    const int gap = Theme::px(this, 12);
     while (slots_.size() < count) {
         CardSlot s;
         s.panel = new CardPanel(grid_host_);
@@ -472,12 +472,12 @@ void VisualCatalogPanel::ensure_slots(std::size_t count) {
 
         auto* text_col = new wxBoxSizer(wxVERTICAL);
         text_col->Add(s.name, 0, wxEXPAND);
-        text_col->AddSpacer(FromDIP(4));
+        text_col->AddSpacer(Theme::px(this, 4));
         auto* price_row = new wxBoxSizer(wxHORIZONTAL);
         price_row->Add(s.price, 0, wxALIGN_CENTER_VERTICAL);
-        s.tax_gap = price_row->AddSpacer(FromDIP(8));
+        s.tax_gap = price_row->AddSpacer(Theme::px(this, 8));
         price_row->Add(s.tax, 0, wxALIGN_CENTER_VERTICAL);
-        price_row->AddSpacer(FromDIP(8));
+        price_row->AddSpacer(Theme::px(this, 8));
         s.price_row = price_row;
         price_row->Add(s.status, 0, wxALIGN_CENTER_VERTICAL);
         text_col->Add(price_row, 0, wxEXPAND);
@@ -540,12 +540,12 @@ void VisualCatalogPanel::layout_cards() {
     const int H = grid_host_->GetClientSize().GetHeight();
     if (W <= 0 || H <= 0) return;
     const bool touch = Theme::is_touch();
-    const int gap = FromDIP(12);
+    const int gap = Theme::px(this, 12);
     // Ancho mínimo de tarjeta: relleno de 16 a cada lado + imagen + dos separaciones + botón Agregar + al menos
     // 100 (Estándar) o 120 (Táctil) lógicos para el texto, de modo que el nombre en dos líneas no se trunque.
     // B26: con productos "+ imp." la fila del precio lleva además la etiqueta y su separación.
-    const int tax_extra = plus_tax_seen_ ? tax_label_w_ + FromDIP(8) : 0;
-    const int min_w = 2 * FromDIP(16) + thumb_px_ + 2 * gap + add_w_ + FromDIP(touch ? 120 : 100) + tax_extra;
+    const int tax_extra = plus_tax_seen_ ? tax_label_w_ + Theme::px(this, 8) : 0;
+    const int min_w = 2 * Theme::px(this, 16) + thumb_px_ + 2 * gap + add_w_ + Theme::px(this, touch ? 120 : 100) + tax_extra;
     // Columnas y filas con el tamaño medido del área (no hay constantes por resolución).
     cols_ = std::max(1, (W + gap) / (min_w + gap));
     rows_ = std::max(1, (H + gap) / (card_min_h_ + gap));
@@ -568,7 +568,7 @@ void VisualCatalogPanel::layout_cards() {
         card_w0 = std::min(card_w0, x1 - x0);
     }
     // Ancho disponible para el texto: tarjeta − relleno − imagen − separaciones − botón.
-    text_w_ = std::max(FromDIP(60), card_w0 - 2 * FromDIP(16) - thumb_px_ - 2 * gap - add_w_);
+    text_w_ = std::max(Theme::px(this, 60), card_w0 - 2 * Theme::px(this, 16) - thumb_px_ - 2 * gap - add_w_);
 
     if (page_changed) {
         reload_page();
@@ -900,8 +900,8 @@ void VisualCatalogPanel::show_scan_status(const wxString& message, bool is_error
     pnl_scan_status_->SetBackgroundColour(is_error ? Theme::ColorErrorSoft : Theme::ColorSuccessSoft);
     lbl_scan_status_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
 
-    int max_w = grid_host_ ? (grid_host_->GetSize().GetWidth() - FromDIP(16)) : FromDIP(320);
-    if (max_w < FromDIP(160)) max_w = FromDIP(320);
+    int max_w = grid_host_ ? (grid_host_->GetSize().GetWidth() - Theme::px(this, 16)) : Theme::px(this, 320);
+    if (max_w < Theme::px(this, 160)) max_w = Theme::px(this, 320);
 
     lbl_scan_status_->SetMinSize(wxDefaultSize);
     lbl_scan_status_->SetLabel(message);
@@ -910,7 +910,7 @@ void VisualCatalogPanel::show_scan_status(const wxString& message, bool is_error
     wxClientDC dc(lbl_scan_status_);
     dc.SetFont(lbl_scan_status_->GetFont());
     const wxSize ext = dc.GetMultiLineTextExtent(lbl_scan_status_->GetLabel());
-    lbl_scan_status_->SetMinSize(wxSize(-1, ext.GetHeight() + FromDIP(2)));
+    lbl_scan_status_->SetMinSize(wxSize(-1, ext.GetHeight() + Theme::px(this, 2)));
 
     pnl_scan_status_->Show();
     pnl_scan_status_->Layout();

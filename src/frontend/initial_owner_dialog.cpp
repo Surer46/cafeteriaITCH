@@ -27,12 +27,12 @@ wxWindow* make_dialog_text_field(
     out->SetBackgroundColour(Theme::ColorSurface);
 
     const int best_h = out->GetBestSize().GetHeight();
-    const int box_h = std::max(min_height_px, best_h + parent->FromDIP(4));
+    const int box_h = std::max(min_height_px, best_h + Theme::px(parent, 4));
     box->SetMinSize(wxSize(min_width_px, box_h));
 
     auto* sz = new wxBoxSizer(wxVERTICAL);
     sz->AddStretchSpacer(1);
-    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, parent->FromDIP(8));
+    sz->Add(out, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(parent, 8));
     sz->AddStretchSpacer(1);
     box->SetSizer(sz);
 
@@ -74,7 +74,7 @@ InitialOwnerDialog::InitialOwnerDialog(
     }
     title->SetForegroundColour(wxColour(138, 3, 3));
     main_sizer->Add(title, 0, touch ? (wxTOP | wxLEFT | wxRIGHT | wxBOTTOM | wxALIGN_CENTER) : (wxALL | wxALIGN_CENTER),
-                    FromDIP(touch ? 8 : 14));
+                    Theme::px(this, touch ? 8 : 14));
 
     auto* desc = new wxStaticText(this, wxID_ANY,
         wxT("Para comenzar, registre la cuenta principal con rol Dueño.\n")
@@ -83,14 +83,14 @@ InitialOwnerDialog::InitialOwnerDialog(
     if (touch) {
         desc->SetFont(body_font);
     }
-    main_sizer->Add(desc, 0, wxLEFT | wxRIGHT | wxBOTTOM | wxALIGN_CENTER, FromDIP(touch ? 8 : 10));
+    main_sizer->Add(desc, 0, wxLEFT | wxRIGHT | wxBOTTOM | wxALIGN_CENTER, Theme::px(this, touch ? 8 : 10));
 
     // Formulario
-    auto* form_sizer = new wxFlexGridSizer(5, 2, FromDIP(touch ? 6 : 10), FromDIP(12));
+    auto* form_sizer = new wxFlexGridSizer(5, 2, Theme::px(this, touch ? 6 : 10), Theme::px(this, 12));
     form_sizer->AddGrowableCol(1, 1);
 
-    const int field_h = FromDIP(48);
-    const int field_w = FromDIP(touch ? 240 : 210);
+    const int field_h = Theme::px(this, 48);
+    const int field_w = Theme::px(this, touch ? 240 : 210);
 
     auto add_field_row = [this, form_sizer, touch, &body_font, field_h, field_w](
                              const wxString& label_text, wxTextCtrl*& out, long style = 0) {
@@ -110,7 +110,7 @@ InitialOwnerDialog::InitialOwnerDialog(
     add_field_row(wxT("Contraseña:"), txt_password_, wxTE_PASSWORD);
     add_field_row(wxT("Confirmar contraseña:"), txt_confirm_password_, wxTE_PASSWORD);
 
-    main_sizer->Add(form_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(touch ? 12 : 16));
+    main_sizer->Add(form_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, touch ? 12 : 16));
 
     // Mensaje de error
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
@@ -118,7 +118,7 @@ InitialOwnerDialog::InitialOwnerDialog(
         lbl_error_->SetFont(body_font);
     }
     lbl_error_->SetForegroundColour(wxColour(200, 0, 0));
-    main_sizer->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, FromDIP(touch ? 4 : 8));
+    main_sizer->Add(lbl_error_, 0, wxALL | wxALIGN_CENTER, Theme::px(this, touch ? 4 : 8));
 
     // Botón Crear Cuenta
     auto* btn_submit = new wxButton(this, wxID_ANY, wxT("Registrar Cuenta Dueño"), wxDefaultPosition, wxDefaultSize);
@@ -131,12 +131,12 @@ InitialOwnerDialog::InitialOwnerDialog(
         btn_f.SetWeight(wxFONTWEIGHT_BOLD);
         btn_submit->SetFont(btn_f);
     }
-    btn_submit->SetMinSize(FromDIP(wxSize(-1, touch ? 56 : 42)));
+    btn_submit->SetMinSize(Theme::px(this, wxSize(-1, touch ? 56 : 42)));
 
     btn_submit->Bind(wxEVT_BUTTON, &InitialOwnerDialog::on_submit, this);
-    main_sizer->Add(btn_submit, 0, wxEXPAND | wxALL, FromDIP(touch ? 10 : 16));
+    main_sizer->Add(btn_submit, 0, wxEXPAND | wxALL, Theme::px(this, touch ? 10 : 16));
 
-    main_sizer->SetMinSize(FromDIP(wxSize(touch ? 520 : 440, touch ? -1 : 400)));
+    main_sizer->SetMinSize(Theme::px(this, wxSize(touch ? 520 : 440, touch ? -1 : 400)));
     SetSizerAndFit(main_sizer);
     SetMinSize(GetSize());
     Centre();
@@ -151,7 +151,7 @@ void InitialOwnerDialog::on_submit(wxCommandEvent&) {
 
     auto show_error = [this](const wxString& msg) {
         lbl_error_->SetLabel(msg);
-        lbl_error_->Wrap(std::max(FromDIP(260), GetClientSize().GetWidth() - FromDIP(32)));
+        lbl_error_->Wrap(std::max(Theme::px(this, 260), GetClientSize().GetWidth() - Theme::px(this, 32)));
         Layout();
         Fit();
     };

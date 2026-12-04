@@ -118,8 +118,8 @@ std::string iso_date(const wxDateTime& dt) {
 void ensure_btn_fits(wxButton* btn, int min_w_logical, int min_h_logical) {
     if (!btn) return;
     const int text_w = btn->GetTextExtent(btn->GetLabel()).GetWidth();
-    const int needed_w = std::max(btn->FromDIP(min_w_logical), text_w + btn->FromDIP(26));
-    const int min_h = btn->FromDIP(min_h_logical);
+    const int needed_w = std::max(Theme::px(btn, min_w_logical), text_w + Theme::px(btn, 26));
+    const int min_h = Theme::px(btn, min_h_logical);
     btn->SetMinSize(wxSize(needed_w, min_h));
     btn->SetSize(wxSize(needed_w, min_h));
 }
@@ -164,14 +164,14 @@ void ReportsPanel::build_ui() {
     auto* np_title = new wxStaticText(pnl_no_permission_, wxID_ANY, wxT("Reportes"));
     np_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     np_title->SetForegroundColour(Theme::ColorBrandDeep);
-    np_s->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    np_s->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* np_msg = new wxStaticText(
         pnl_no_permission_, wxID_ANY, wxT("Sin permiso para ver reportes")
     );
     np_msg->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     np_msg->SetForegroundColour(Theme::ColorError);
-    np_s->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    np_s->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* np_sub = new wxStaticText(
         pnl_no_permission_,
@@ -180,7 +180,7 @@ void ReportsPanel::build_ui() {
     );
     np_sub->SetFont(Theme::get_font_body());
     np_sub->SetForegroundColour(Theme::ColorTextSecondary);
-    np_s->Add(np_sub, 0, wxALL, FromDIP(20));
+    np_s->Add(np_sub, 0, wxALL, Theme::px(this, 20));
     pnl_no_permission_->SetSizer(np_s);
     pnl_no_permission_->Hide();
     root->Add(pnl_no_permission_, 1, wxEXPAND);
@@ -196,7 +196,7 @@ void ReportsPanel::build_ui() {
     auto* lbl_title = new wxStaticText(main_card_, wxID_ANY, wxT("Reportes"));
     lbl_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(8));
+    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
 
     wxArrayString report_choices;
     for (const char* lbl : kReportLabels) {
@@ -204,20 +204,20 @@ void ReportsPanel::build_ui() {
     }
     if (touch) {
         cb_kind_ = new ui::TouchComboBox(
-            main_card_, wxID_ANY, wxSize(FromDIP(250), FromDIP(field_h)), report_choices
+            main_card_, wxID_ANY, wxSize(Theme::px(this, 250), Theme::px(this, field_h)), report_choices
         );
         cb_kind_->SetFont(Theme::get_font_body());
-        cb_kind_->SetMinSize(wxSize(FromDIP(240), FromDIP(field_h)));
+        cb_kind_->SetMinSize(wxSize(Theme::px(this, 240), Theme::px(this, field_h)));
         cb_kind_->SetSelection(0);
         cb_kind_->Bind(wxEVT_COMBOBOX, &ReportsPanel::on_kind_changed, this);
-        top_row->Add(cb_kind_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(8));
+        top_row->Add(cb_kind_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
     } else {
         ch_kind_ = new wxChoice(main_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, report_choices);
         ch_kind_->SetFont(Theme::get_font_body());
-        ch_kind_->SetMinSize(wxSize(FromDIP(230), FromDIP(field_h)));
+        ch_kind_->SetMinSize(wxSize(Theme::px(this, 230), Theme::px(this, field_h)));
         ch_kind_->SetSelection(0);
         ch_kind_->Bind(wxEVT_CHOICE, &ReportsPanel::on_kind_changed, this);
-        top_row->Add(ch_kind_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(8));
+        top_row->Add(ch_kind_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
     }
 
     btn_query_ = new wxButton(main_card_, wxID_ANY, wxT("Consultar"));
@@ -225,14 +225,14 @@ void ReportsPanel::build_ui() {
     Theme::style_button_primary(btn_query_, btn_h);
     ensure_btn_fits(btn_query_, 110, btn_h);
     btn_query_->Bind(wxEVT_BUTTON, &ReportsPanel::on_query_clicked, this);
-    top_row->Add(btn_query_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(8));
+    top_row->Add(btn_query_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
 
     btn_export_ = new wxButton(main_card_, wxID_ANY, wxT("Exportar a CSV"));
     btn_export_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_export_, btn_h);
     ensure_btn_fits(btn_export_, 145, btn_h);
     btn_export_->Bind(wxEVT_BUTTON, &ReportsPanel::on_export_clicked, this);
-    top_row->Add(btn_export_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(8));
+    top_row->Add(btn_export_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, Theme::px(this, 8));
 
     if (invoice_data_service_) {   // B22: factura global con el rango Desde / Hasta
         btn_invoice_ = new wxButton(main_card_, wxID_ANY, wxT("Datos para facturar"));
@@ -246,7 +246,7 @@ void ReportsPanel::build_ui() {
             InvoiceDataDialog dlg(this, invoice_data_service_, from, to);
             dlg.ShowModal();
         });
-        top_row->Add(btn_invoice_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxBOTTOM, FromDIP(8));
+        top_row->Add(btn_invoice_, 0, wxALIGN_CENTER_VERTICAL | wxLEFT | wxBOTTOM, Theme::px(this, 8));
     }
 
     card_s->Add(top_row, 0, wxEXPAND);
@@ -259,7 +259,7 @@ void ReportsPanel::build_ui() {
         Theme::style_button_secondary(btn, btn_h);
         ensure_btn_fits(btn, min_w, btn_h);
         btn->Bind(wxEVT_BUTTON, handler, this);
-        range_row->Add(btn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+        range_row->Add(btn, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
         return btn;
     };
     btn_today_ = make_preset(wxT("Hoy"), &ReportsPanel::on_preset_today, 68);
@@ -270,21 +270,21 @@ void ReportsPanel::build_ui() {
 
     auto* lbl_from = new wxStaticText(main_card_, wxID_ANY, wxT("Desde:"));
     lbl_from->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
-    range_row->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    range_row->Add(lbl_from, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
     wxWindow* from_box = ui::make_text_field(
         main_card_, txt_from_, field_h, 110, Theme::get_font_body()
     );
-    range_row->Add(from_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    range_row->Add(from_box, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     auto* lbl_to = new wxStaticText(main_card_, wxID_ANY, wxT("Hasta:"));
     lbl_to->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
-    range_row->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    range_row->Add(lbl_to, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
     wxWindow* to_box = ui::make_text_field(
         main_card_, txt_to_, field_h, 110, Theme::get_font_body()
     );
-    range_row->Add(to_box, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(6));
+    range_row->Add(to_box, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, Theme::px(this, 6));
 
-    card_s->Add(range_row, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    card_s->Add(range_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
 
     // Banners de error / discrepancia / truncamiento / exportación
     auto make_banner = [&](wxPanel*& pnl, wxStaticText*& lbl, const wxColour& bg, const wxColour& fg) {
@@ -294,10 +294,10 @@ void ReportsPanel::build_ui() {
         lbl = new wxStaticText(pnl, wxID_ANY, wxEmptyString);
         lbl->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
         lbl->SetForegroundColour(fg);
-        bs->Add(lbl, 1, wxALL, FromDIP(8));
+        bs->Add(lbl, 1, wxALL, Theme::px(this, 8));
         pnl->SetSizer(bs);
         pnl->Hide();
-        card_s->Add(pnl, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+        card_s->Add(pnl, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
     };
     make_banner(pnl_error_, lbl_error_, Theme::ColorErrorSoft, Theme::ColorError);
     make_banner(pnl_mismatch_, lbl_mismatch_, Theme::ColorErrorSoft, Theme::ColorError);
@@ -312,7 +312,7 @@ void ReportsPanel::build_ui() {
     lbl_empty_->SetFont(Theme::get_font_body());
     lbl_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_empty_->Hide();
-    card_s->Add(lbl_empty_, 1, wxEXPAND | wxTOP, FromDIP(8));
+    card_s->Add(lbl_empty_, 1, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     list_ = new wxListView(
         main_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -330,9 +330,9 @@ void ReportsPanel::build_ui() {
     lbl_detail_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_detail_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_detail_->Hide();
-    card_s->Add(lbl_detail_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    card_s->Add(lbl_detail_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    card_outer->Add(card_s, 1, wxEXPAND | wxALL, FromDIP(16));
+    card_outer->Add(card_s, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     main_card_->SetSizer(card_outer);
     root->Add(main_card_, 1, wxEXPAND);
 
@@ -412,7 +412,7 @@ void ReportsPanel::clear_banners() {
 
 void ReportsPanel::show_error(const std::string& msg) {
     lbl_error_->SetLabel(wxString::FromUTF8(msg));
-    lbl_error_->Wrap(std::max(FromDIP(260), main_card_->GetClientSize().GetWidth() - FromDIP(40)));
+    lbl_error_->Wrap(std::max(Theme::px(this, 260), main_card_->GetClientSize().GetWidth() - Theme::px(this, 40)));
     pnl_error_->Show();
 }
 
@@ -422,7 +422,7 @@ void ReportsPanel::show_mismatch(std::int64_t mismatch_cents) {
         "Aviso: las ventas no cuadran con los pagos registrados por " +
         abs_money_cents(mismatch_cents).to_string() + ".";
     lbl_mismatch_->SetLabel(wxString::FromUTF8(msg));
-    lbl_mismatch_->Wrap(std::max(FromDIP(260), main_card_->GetClientSize().GetWidth() - FromDIP(40)));
+    lbl_mismatch_->Wrap(std::max(Theme::px(this, 260), main_card_->GetClientSize().GetWidth() - Theme::px(this, 40)));
     pnl_mismatch_->Show();
 }
 
@@ -431,7 +431,7 @@ void ReportsPanel::show_truncated(std::size_t shown_count) {
         "Se muestran los primeros " + std::to_string(shown_count) +
         " movimientos; exporta a CSV para verlos todos";
     lbl_truncated_->SetLabel(wxString::FromUTF8(msg));
-    lbl_truncated_->Wrap(std::max(FromDIP(260), main_card_->GetClientSize().GetWidth() - FromDIP(40)));
+    lbl_truncated_->Wrap(std::max(Theme::px(this, 260), main_card_->GetClientSize().GetWidth() - Theme::px(this, 40)));
     pnl_truncated_->Show();
 }
 
@@ -439,7 +439,7 @@ void ReportsPanel::show_export_success(const contracts::ReportExportResultDto& r
     const std::string msg =
         "Reporte guardado: " + res.file_name + " (" + std::to_string(res.rows_written) + " filas)";
     lbl_export_ok_->SetLabel(wxString::FromUTF8(msg));
-    lbl_export_ok_->Wrap(std::max(FromDIP(260), main_card_->GetClientSize().GetWidth() - FromDIP(40)));
+    lbl_export_ok_->Wrap(std::max(Theme::px(this, 260), main_card_->GetClientSize().GetWidth() - Theme::px(this, 40)));
     pnl_export_ok_->Show();
 }
 
@@ -958,7 +958,7 @@ void ReportsPanel::on_row_selected(wxListEvent& evt) {
         lbl_detail_->Hide();
     } else {
         lbl_detail_->SetLabel(wxString::FromUTF8(row_summaries_[static_cast<std::size_t>(row)]));
-        lbl_detail_->Wrap(std::max(FromDIP(260), main_card_->GetClientSize().GetWidth() - FromDIP(32)));
+        lbl_detail_->Wrap(std::max(Theme::px(this, 260), main_card_->GetClientSize().GetWidth() - Theme::px(this, 32)));
         lbl_detail_->Show();
     }
     main_card_->Layout();

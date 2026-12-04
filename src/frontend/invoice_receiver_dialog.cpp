@@ -25,56 +25,56 @@ InvoiceReceiverDialog::InvoiceReceiverDialog(wxWindow* parent, std::shared_ptr<c
     auto* title = new wxStaticText(this, wxID_ANY, wxString::FromUTF8("Venta ") + from_utf8(folio_));
     title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    col->Add(title, 0, wxBOTTOM, FromDIP(10));
+    col->Add(title, 0, wxBOTTOM, Theme::px(this, 10));
 
     // Un campo con su rótulo. El límite lo aplica el servicio; el control cuenta unidades UTF-16, hasta dos por carácter.
     auto field = [&](wxSizer* into, const char* caption, wxTextCtrl*& out, int width, int max_chars) {
         auto* box = new wxBoxSizer(wxVERTICAL);
-        box->Add(ui::dialog_caption(this, wxString::FromUTF8(caption)), 0, wxBOTTOM, FromDIP(4));
+        box->Add(ui::dialog_caption(this, wxString::FromUTF8(caption)), 0, wxBOTTOM, Theme::px(this, 4));
         wxWindow* wrapper = ui::make_text_field(this, out, field_h, -1, Theme::get_font_body());
-        wrapper->SetMinSize(wxSize(FromDIP(width), wrapper->GetMinSize().GetHeight()));
+        wrapper->SetMinSize(wxSize(Theme::px(this, width), wrapper->GetMinSize().GetHeight()));
         box->Add(wrapper, 0, wxEXPAND);
         out->SetMaxLength(2 * static_cast<unsigned long>(max_chars));
         into->Add(box, 1, wxEXPAND);
     };
     auto pair = [&]() {
         auto* row = new wxBoxSizer(wxHORIZONTAL);
-        col->Add(row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+        col->Add(row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
         return row;
     };
 
     auto* first = pair();
     field(first, "Nombre del identificador", txt_label_, kHalfWidth, 20);
-    first->AddSpacer(FromDIP(kGap));
+    first->AddSpacer(Theme::px(this, kGap));
     field(first, "Identificador", txt_id_, kHalfWidth, 30);
     txt_label_->SetHint(wxString::FromUTF8("RFC, NIF, CUIT..."));
     field(pair(), "Nombre o razón social", txt_name_, kContentWidth, 150);
     auto* third = pair();
     field(third, "Código postal (opcional)", txt_postal_, kHalfWidth, 12);
-    third->AddSpacer(FromDIP(kGap));
+    third->AddSpacer(Theme::px(this, kGap));
     field(third, "Régimen fiscal (opcional)", txt_regime_, kHalfWidth, 100);
     auto* fourth = pair();
     field(fourth, "Uso de la factura (opcional)", txt_use_, kHalfWidth, 100);
-    fourth->AddSpacer(FromDIP(kGap));
+    fourth->AddSpacer(Theme::px(this, kGap));
     field(fourth, "Correo (opcional)", txt_email_, kHalfWidth, 254);
 
     lbl_error_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    lbl_error_->SetMinSize(wxSize(FromDIP(kContentWidth), 3 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    lbl_error_->SetMinSize(wxSize(Theme::px(this, kContentWidth), 3 * lbl_error_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    col->Add(lbl_error_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     btn_remove_ = ui::dialog_action(this, wxT("Quitar datos"), btn_h, false);
     buttons->Add(btn_remove_, 0);
     buttons->AddStretchSpacer(1);
-    buttons->Add(ui::dialog_action(this, wxT("Cancelar"), btn_h, false, wxID_CANCEL), 0, wxRIGHT, FromDIP(8));
+    buttons->Add(ui::dialog_action(this, wxT("Cancelar"), btn_h, false, wxID_CANCEL), 0, wxRIGHT, Theme::px(this, 8));
     btn_save_ = ui::dialog_action(this, wxT("Guardar"), btn_h, true);
     buttons->Add(btn_save_, 0);
     col->Add(buttons, 0, wxEXPAND);
 
     auto* outer = new wxBoxSizer(wxVERTICAL);
-    outer->Add(col, 1, wxEXPAND | wxALL, FromDIP(16));
+    outer->Add(col, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     SetSizer(outer);
 
     auto current = service_->get_sale_receiver(folio_);
@@ -103,7 +103,7 @@ InvoiceReceiverDialog::InvoiceReceiverDialog(wxWindow* parent, std::shared_ptr<c
 
 void InvoiceReceiverDialog::show_error(const std::string& message) {
     lbl_error_->SetLabelText(from_utf8(message));
-    lbl_error_->Wrap(FromDIP(kContentWidth));
+    lbl_error_->Wrap(Theme::px(this, kContentWidth));
     Layout();
 }
 

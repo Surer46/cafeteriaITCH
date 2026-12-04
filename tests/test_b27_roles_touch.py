@@ -174,7 +174,8 @@ def measure_roles(hwnd, titles, touch, label, shot):
     # El cuerpo desplazable empieza con encabezado y formulario; se avanza hasta que la primera fila de
     # permiso quede en el borde superior del área (lo que hace una persona al bajar a los permisos).
     s_client = get_client_screen_rect(h_scroll)
-    line_px = to_px(6, scale)  # SetScrollRate(0, FromDIP(6))
+    # SetScrollRate(0, Theme::px(this, 6)): en Táctil el paso lleva el factor Táctil, igual que la app (B29b).
+    line_px = touch_to_px(6, scale) if touch else to_px(6, scale)
 
     def row0_top():
         return get_rect(perm_rows(hwnd, titles)[0]["row"])[1]

@@ -71,7 +71,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     auto* lbl_title = new wxStaticText(card, wxID_ANY, wxT("Configuración de Impresora Térmica"));
     lbl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    card_sizer->Add(lbl_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    card_sizer->Add(lbl_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     lbl_subtitle_ = new wxStaticText(card, wxID_ANY,
         wxT("Seleccione la impresora instalada y el ancho nominal del papel para esta estación.\n")
@@ -80,7 +80,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     );
     lbl_subtitle_->SetFont(Theme::get_font_small());
     lbl_subtitle_->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_subtitle_, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(10));
+    card_sizer->Add(lbl_subtitle_, 0, wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 10));
 
     // Contenido dividido en 2 columnas: Opciones a la izquierda, Vista Previa a la derecha
     cols_sizer_ = new wxBoxSizer(wxHORIZONTAL);
@@ -94,7 +94,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     auto* lbl_printer_sel = new wxStaticText(card, wxID_ANY, wxT("Impresora instalada:"));
     lbl_printer_sel->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_printer_sel->SetForegroundColour(Theme::ColorText);
-    opt_sizer->Add(lbl_printer_sel, 0, wxBOTTOM, FromDIP(6));
+    opt_sizer->Add(lbl_printer_sel, 0, wxBOTTOM, Theme::px(this, 6));
 
     // Enumerar impresoras instaladas
     installed_printers_ = enumerate_installed_printers();
@@ -106,26 +106,26 @@ void BackofficePrintConfigPanel::setup_ui() {
     if (installed_printers_.empty()) {
         printer_choices.Add(wxT("(No se detectaron impresoras instaladas)"));
     }
-    const int combo_w = FromDIP(260);
-    const int combo_h = FromDIP(Theme::is_touch() ? 48 : 36);
+    const int combo_w = Theme::px(this, 260);
+    const int combo_h = Theme::px(this, Theme::is_touch() ? 48 : 36);
     choice_printer_ = new ui::TouchComboBox(card, wxID_ANY, wxSize(combo_w, combo_h), printer_choices);
     choice_printer_->SetFont(Theme::get_font_body());
     choice_printer_->SetMinSize(wxSize(combo_w, combo_h));
     choice_printer_->SetSelection(0);
-    opt_sizer->Add(choice_printer_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    opt_sizer->Add(choice_printer_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     lbl_printer_hint_ = new wxStaticText(card, wxID_ANY,
         wxT("Seleccione la impresora térmica de este puesto. Si no aparece en la lista,\n")
         wxT("instale su controlador desde la configuración de Windows."));
     lbl_printer_hint_->SetFont(Theme::get_font_small());
     lbl_printer_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    opt_sizer->Add(lbl_printer_hint_, 0, wxBOTTOM, FromDIP(10));
+    opt_sizer->Add(lbl_printer_hint_, 0, wxBOTTOM, Theme::px(this, 10));
 
     // --- Perfil de papel ---
     auto* lbl_profile = new wxStaticText(card, wxID_ANY, wxT("Perfil de Papel Térmico:"));
     lbl_profile->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_profile->SetForegroundColour(Theme::ColorText);
-    opt_sizer->Add(lbl_profile, 0, wxBOTTOM, FromDIP(6));
+    opt_sizer->Add(lbl_profile, 0, wxBOTTOM, Theme::px(this, 6));
 
     wxArrayString profiles;
     profiles.Add(wxT("Perfil 80 mm (Estándar de mostrador — ~42 columnas nominales)"));
@@ -134,7 +134,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     choice_profile_->SetFont(Theme::get_font_body());
     choice_profile_->SetMinSize(wxSize(combo_w, combo_h));
     choice_profile_->SetSelection(0);
-    opt_sizer->Add(choice_profile_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    opt_sizer->Add(choice_profile_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     // Nota: sin etiqueta "Columnas efectivas" ya que es estimación nominal,
     // no una medición real del DC del controlador.
@@ -143,19 +143,19 @@ void BackofficePrintConfigPanel::setup_ui() {
         wxT("del controlador y el DPI de la impresora seleccionada."));
     lbl_paper_hint_->SetFont(Theme::get_font_small());
     lbl_paper_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    opt_sizer->Add(lbl_paper_hint_, 0, wxBOTTOM, FromDIP(10));
+    opt_sizer->Add(lbl_paper_hint_, 0, wxBOTTOM, Theme::px(this, 10));
 
     // --- Cajón de dinero opcional (T20, apagado por omisión) ---
     chk_open_drawer_ = new wxCheckBox(card, wxID_ANY, wxT("Abrir cajón al cobrar en efectivo"));
     chk_open_drawer_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-    chk_open_drawer_->SetMinSize(wxSize(-1, FromDIP(Theme::is_touch() ? 48 : 28)));
-    opt_sizer->Add(chk_open_drawer_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    chk_open_drawer_->SetMinSize(wxSize(-1, Theme::px(this, Theme::is_touch() ? 48 : 28)));
+    opt_sizer->Add(chk_open_drawer_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     auto* pulse_row = new wxBoxSizer(wxHORIZONTAL);
     auto* lbl_pulse = new wxStaticText(card, wxID_ANY, wxT("Pulso ESC/POS:"));
     lbl_pulse->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_pulse->SetForegroundColour(Theme::ColorTextSecondary);
-    pulse_row->Add(lbl_pulse, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    pulse_row->Add(lbl_pulse, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
 
     auto* pulse_field = ui::make_text_field(
         card, txt_drawer_pulse_, Theme::is_touch() ? 48 : 34, 170, Theme::get_font_body()
@@ -164,7 +164,7 @@ void BackofficePrintConfigPanel::setup_ui() {
     txt_drawer_pulse_->SetValue(wxString::FromUTF8(contracts::kDefaultCashDrawerPulseCommand));
     txt_drawer_pulse_->Enable(false);
     pulse_row->Add(pulse_field, 1, wxALIGN_CENTER_VERTICAL);
-    opt_sizer->Add(pulse_row, 0, wxEXPAND | wxBOTTOM, FromDIP(10));
+    opt_sizer->Add(pulse_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 10));
 
     // Botón Guardar
     const int btn_h_logical = Theme::is_touch() ? 48 : 38;
@@ -172,14 +172,14 @@ void BackofficePrintConfigPanel::setup_ui() {
     Theme::style_button_primary(btn_save_, btn_h_logical);
     Theme::setup_button_icon(btn_save_, "check_circle", wxSize(18, 18), Theme::ColorSurface);
     Theme::ensure_button_min_size(btn_save_, 220, btn_h_logical);
-    opt_sizer->Add(btn_save_, 0, wxBOTTOM, FromDIP(8));
+    opt_sizer->Add(btn_save_, 0, wxBOTTOM, Theme::px(this, 8));
 
     lbl_status_ = new wxStaticText(card, wxID_ANY, wxEmptyString);
     lbl_status_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_status_->SetForegroundColour(Theme::ColorTextMuted);
     opt_sizer->Add(lbl_status_, 0, wxEXPAND);
 
-    cols_sizer->Add(opt_sizer, 0, wxRIGHT, FromDIP(20));
+    cols_sizer->Add(opt_sizer, 0, wxRIGHT, Theme::px(this, 20));
 
     // Columna derecha: Vista previa interactiva en vivo
     prev_box_ = new wxBoxSizer(wxVERTICAL);
@@ -188,15 +188,15 @@ void BackofficePrintConfigPanel::setup_ui() {
         wxT("Vista Previa Estimada del Formato de Impresión:"));
     lbl_prev_title->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_prev_title->SetForegroundColour(Theme::ColorText);
-    prev_box->Add(lbl_prev_title, 0, wxBOTTOM, FromDIP(2));
+    prev_box->Add(lbl_prev_title, 0, wxBOTTOM, Theme::px(this, 2));
 
     auto* lbl_prev_note = new wxStaticText(card, wxID_ANY,
         wxT("Estimación basada en columnas nominales del perfil."));
     lbl_prev_note->SetFont(Theme::get_font_small());
     lbl_prev_note->SetForegroundColour(Theme::ColorTextSecondary);
-    prev_box->Add(lbl_prev_note, 0, wxBOTTOM, FromDIP(6));
+    prev_box->Add(lbl_prev_note, 0, wxBOTTOM, Theme::px(this, 6));
 
-    txt_preview_ = new wxTextCtrl(card, wxID_ANY, wxEmptyString, wxDefaultPosition, FromDIP(wxSize(280, 240)), wxTE_MULTILINE | wxTE_READONLY);
+    txt_preview_ = new wxTextCtrl(card, wxID_ANY, wxEmptyString, wxDefaultPosition, Theme::px(this, wxSize(280, 240)), wxTE_MULTILINE | wxTE_READONLY);
     wxFont f_mono(9, wxFONTFAMILY_TELETYPE, wxFONTSTYLE_NORMAL, wxFONTWEIGHT_NORMAL);
     txt_preview_->SetFont(f_mono);
     txt_preview_->SetBackgroundColour(Theme::ColorSurface);
@@ -204,10 +204,10 @@ void BackofficePrintConfigPanel::setup_ui() {
 
     cols_sizer->Add(prev_box, 1, wxEXPAND);
 
-    card_sizer->Add(cols_sizer, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(14));
+    card_sizer->Add(cols_sizer, 1, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 14));
     card->SetSizer(card_sizer);
 
-    main_sizer->Add(card, 1, wxEXPAND | wxALL, FromDIP(10));
+    main_sizer->Add(card, 1, wxEXPAND | wxALL, Theme::px(this, 10));
     SetSizer(main_sizer);
 
     choice_profile_->Bind(wxEVT_COMBOBOX, &BackofficePrintConfigPanel::on_profile_selected, this);
@@ -219,8 +219,8 @@ void BackofficePrintConfigPanel::set_stacked_layout(bool stacked, int wrap_width
     if (!cols_sizer_ || !opt_sizer_ || !prev_box_) {
         return;
     }
-    const int eff_wrap = (wrap_width_px > FromDIP(180)) ? wrap_width_px : FromDIP(560);
-    if (stacked == stacked_ && std::abs(eff_wrap - last_wrap_px_) <= FromDIP(8)) {
+    const int eff_wrap = (wrap_width_px > Theme::px(this, 180)) ? wrap_width_px : Theme::px(this, 560);
+    if (stacked == stacked_ && std::abs(eff_wrap - last_wrap_px_) <= Theme::px(this, 8)) {
         return;
     }
     const bool orient_changed = (stacked != stacked_);
@@ -238,7 +238,7 @@ void BackofficePrintConfigPanel::set_stacked_layout(bool stacked, int wrap_width
         wxClientDC dc(lbl);
         dc.SetFont(lbl->GetFont());
         const wxSize ext = dc.GetMultiLineTextExtent(lbl->GetLabel());
-        lbl->SetMinSize(wxSize(-1, ext.GetHeight() + FromDIP(2)));
+        lbl->SetMinSize(wxSize(-1, ext.GetHeight() + Theme::px(this, 2)));
     };
 
     if (stacked_) {
@@ -291,7 +291,7 @@ void BackofficePrintConfigPanel::set_stacked_layout(bool stacked, int wrap_width
 
     if (txt_preview_) {
         const int stacked_prev_h = Theme::is_touch() ? 92 : 108;
-        txt_preview_->SetMinSize(stacked_ ? FromDIP(wxSize(240, stacked_prev_h)) : FromDIP(wxSize(280, 240)));
+        txt_preview_->SetMinSize(stacked_ ? Theme::px(this, wxSize(240, stacked_prev_h)) : Theme::px(this, wxSize(280, 240)));
     }
 
     if (orient_changed) {
@@ -299,10 +299,10 @@ void BackofficePrintConfigPanel::set_stacked_layout(bool stacked, int wrap_width
         cols_sizer_->Detach(prev_box_);
         cols_sizer_->SetOrientation(stacked_ ? wxVERTICAL : wxHORIZONTAL);
         if (stacked_) {
-            cols_sizer_->Add(opt_sizer_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+            cols_sizer_->Add(opt_sizer_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
             cols_sizer_->Add(prev_box_, 1, wxEXPAND);
         } else {
-            cols_sizer_->Add(opt_sizer_, 0, wxRIGHT, FromDIP(20));
+            cols_sizer_->Add(opt_sizer_, 0, wxRIGHT, Theme::px(this, 20));
             cols_sizer_->Add(prev_box_, 1, wxEXPAND);
         }
     }

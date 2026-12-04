@@ -44,7 +44,7 @@ ToggleSwitch::ToggleSwitch(
 
 wxSize ToggleSwitch::DoGetBestSize() const {
     const wxSize base = Theme::is_touch() ? wxSize(60, 48) : wxSize(44, 24);
-    return FromDIP(base);
+    return Theme::px(this, base);
 }
 
 void ToggleSwitch::SetValue(bool value) {
@@ -156,9 +156,9 @@ void ToggleSwitch::on_paint(wxPaintEvent&) {
         mark_col = wxColour(0xD4, 0x8A, 0x8A);
     }
 
-    const double pad = static_cast<double>(FromDIP(2));
+    const double pad = static_cast<double>(Theme::px(this, 2));
     const double track_box_h = std::min(static_cast<double>(sz.GetHeight()),
-                                        static_cast<double>(FromDIP(Theme::is_touch() ? 32 : 24)));
+                                        static_cast<double>(Theme::px(this, Theme::is_touch() ? 32 : 24)));
     const double top_offset = (static_cast<double>(sz.GetHeight()) - track_box_h) / 2.0;
     const double tx = pad;
     const double ty = top_offset + pad;
@@ -167,7 +167,7 @@ void ToggleSwitch::on_paint(wxPaintEvent&) {
     const double track_radius = th / 2.0;
 
     if (enabled && HasFocus()) {
-        const double focus_w = std::max(1.5, static_cast<double>(FromDIP(2)));
+        const double focus_w = std::max(1.5, static_cast<double>(Theme::px(this, 2)));
         const double fx = pad / 2.0;
         const double fy = top_offset + pad / 2.0;
         const double fw = static_cast<double>(sz.GetWidth()) - pad;
@@ -181,7 +181,7 @@ void ToggleSwitch::on_paint(wxPaintEvent&) {
     gc->SetPen(*wxTRANSPARENT_PEN);
     gc->DrawRoundedRectangle(tx, ty, tw, th, track_radius);
 
-    const double knob_margin = std::max(static_cast<double>(FromDIP(2)), th * 0.14);
+    const double knob_margin = std::max(static_cast<double>(Theme::px(this, 2)), th * 0.14);
     const double knob_d = th - 2.0 * knob_margin;
     const double knob_y = ty + knob_margin;
     const double knob_x = checked_ ? (tx + tw - knob_margin - knob_d) : (tx + knob_margin);
@@ -195,7 +195,7 @@ void ToggleSwitch::on_paint(wxPaintEvent&) {
         const double cy = knob_y + knob_d / 2.0;
         const double r = knob_d * 0.28;
 
-        wxPen mark_pen(mark_col, static_cast<int>(std::max(static_cast<long>(FromDIP(2)), std::lround(knob_d * 0.14))));
+        wxPen mark_pen(mark_col, static_cast<int>(std::max(static_cast<long>(Theme::px(this, 2)), std::lround(knob_d * 0.14))));
         mark_pen.SetCap(wxCAP_ROUND);
         mark_pen.SetJoin(wxJOIN_ROUND);
         gc->SetPen(mark_pen);

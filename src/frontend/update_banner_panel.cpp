@@ -54,20 +54,20 @@ void UpdateBannerPanel::setup_ui() {
     lbl_message_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_message_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_message_->SetForegroundColour(Theme::ColorText);
-    row->Add(lbl_message_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(12));
+    row->Add(lbl_message_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 12));
 
     const int btn_h = banner_button_height();
     btn_primary_ = new wxButton(this, wxID_ANY, wxT("Ver novedades"));
     Theme::style_button_primary(btn_primary_, btn_h);
     Theme::ensure_button_min_size(btn_primary_, 130, btn_h);
-    row->Add(btn_primary_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    row->Add(btn_primary_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
 
     btn_secondary_ = new wxButton(this, wxID_ANY, wxT("Ahora no"));
     Theme::style_button_secondary(btn_secondary_, btn_h);
     Theme::ensure_button_min_size(btn_secondary_, 110, btn_h);
     row->Add(btn_secondary_, 0, wxALIGN_CENTER_VERTICAL);
 
-    outer->Add(row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(8));
+    outer->Add(row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 8));
     outer->Add(new wxStaticLine(this, wxID_ANY), 0, wxEXPAND);
     SetSizer(outer);
 
@@ -112,8 +112,8 @@ void UpdateBannerPanel::refresh_profile() {
 
 void UpdateBannerPanel::apply_layout_refresh() {
     if (IsShown()) {
-        const int avail_w = GetSize().GetWidth() > FromDIP(320) ? GetSize().GetWidth() - FromDIP(300) : FromDIP(500);
-        lbl_message_->Wrap(std::max(FromDIP(260), avail_w));
+        const int avail_w = GetSize().GetWidth() > Theme::px(this, 320) ? GetSize().GetWidth() - Theme::px(this, 300) : Theme::px(this, 500);
+        lbl_message_->Wrap(std::max(Theme::px(this, 260), avail_w));
     }
     Layout();
     if (wxWindow* parent = GetParent()) {

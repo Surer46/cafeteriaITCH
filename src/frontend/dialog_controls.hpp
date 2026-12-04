@@ -21,9 +21,9 @@ inline wxButton* dialog_action(wxWindow* parent, const wxString& text, int heigh
     auto* b = new wxButton(parent, id, text);
     if (primary) Theme::style_button_primary(b, height);
     else Theme::style_button_secondary(b, height);
-    const int w = b->GetTextExtent(text).GetWidth() + b->FromDIP(36);
+    const int w = b->GetTextExtent(text).GetWidth() + Theme::px(b, 36);
     b->InvalidateBestSize();
-    b->SetMinSize(wxSize(std::max(w, b->GetBestSize().GetWidth()), std::max(b->FromDIP(height), b->GetBestSize().GetHeight())));
+    b->SetMinSize(wxSize(std::max(w, b->GetBestSize().GetWidth()), std::max(Theme::px(b, height), b->GetBestSize().GetHeight())));
     return b;
 }
 
@@ -42,7 +42,7 @@ struct ChoiceField {
 
 inline ChoiceField make_choice_field(wxWindow* parent, int height_logical, int width_logical) {
     ChoiceField out;
-    const wxSize size = parent->FromDIP(wxSize(width_logical, height_logical));
+    const wxSize size = Theme::px(parent, wxSize(width_logical, height_logical));
     if (Theme::is_touch()) {
         auto* combo = new TouchComboBox(parent, wxID_ANY, size, wxArrayString());
         out.window = combo;

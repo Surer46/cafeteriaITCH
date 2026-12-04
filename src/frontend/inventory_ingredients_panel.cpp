@@ -69,7 +69,7 @@ constexpr const char* kStockHintUtf8 = "Se modifica registrando compras o mermas
 
 void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int wrap_w) {
     if (!lbl) return;
-    const int safe_w = std::max(lbl->FromDIP(110), wrap_w);
+    const int safe_w = std::max(Theme::px(lbl, 110), wrap_w);
     wxClientDC dc(lbl);
     dc.SetFont(lbl->GetFont());
     wxString wrapped;
@@ -99,7 +99,7 @@ void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int 
     line_count = std::max(1, line_count);
     const int line_h = dc.GetTextExtent(wxT("Ág")).GetHeight();
     const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + lbl->FromDIP(2);
+    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + Theme::px(lbl, 2);
 
     lbl->SetMinSize(wxDefaultSize);
     lbl->SetLabel(wrapped);
@@ -195,10 +195,10 @@ InventoryIngredientsPanel::~InventoryIngredientsPanel() {
 
 void InventoryIngredientsPanel::build_ui() {
     const bool touch = Theme::is_touch();
-    const int btn_h_px = touch ? std::max(FromDIP(48), Theme::get_button_height(this)) : Theme::get_button_height(this);
+    const int btn_h_px = touch ? std::max(Theme::px(this, 48), Theme::get_button_height(this)) : Theme::get_button_height(this);
     const int btn_h_logical = ToDIP(btn_h_px);
     const int field_h_logical = touch ? std::max(48, ToDIP(Theme::get_touch_target_min(this))) : 34;
-    const int field_h_px = FromDIP(field_h_logical);
+    const int field_h_px = Theme::px(this, field_h_logical);
 
     auto* root = new wxBoxSizer(wxVERTICAL);
 
@@ -220,7 +220,7 @@ void InventoryIngredientsPanel::build_ui() {
         btn_new_->GetTextExtent(btn_new_->GetLabel(), &tw, &th);
         btn_new_->InvalidateBestSize();
         const wxSize best = btn_new_->GetBestSize();
-        const int w = std::max(tw + FromDIP(touch ? 36 : 28), best.GetWidth());
+        const int w = std::max(tw + Theme::px(this, touch ? 36 : 28), best.GetWidth());
         btn_new_->SetMinSize(wxSize(w, std::max(btn_h_px, best.GetHeight())));
     }
     btn_new_->Bind(wxEVT_BUTTON, &InventoryIngredientsPanel::on_new_ingredient, this);
@@ -233,7 +233,7 @@ void InventoryIngredientsPanel::build_ui() {
         btn_refresh_->GetTextExtent(btn_refresh_->GetLabel(), &tw, &th);
         btn_refresh_->InvalidateBestSize();
         const wxSize best = btn_refresh_->GetBestSize();
-        const int w = std::max(tw + FromDIP(touch ? 36 : 28), best.GetWidth());
+        const int w = std::max(tw + Theme::px(this, touch ? 36 : 28), best.GetWidth());
         btn_refresh_->SetMinSize(wxSize(w, std::max(btn_h_px, best.GetHeight())));
     }
     btn_refresh_->Bind(wxEVT_BUTTON, &InventoryIngredientsPanel::on_refresh, this);
@@ -243,16 +243,16 @@ void InventoryIngredientsPanel::build_ui() {
     btn_print_list_->Show(account_service_ && account_service_->has_permission("inventory.view"));
 
     header_box_->Add(header_row_a_, 0, wxEXPAND);
-    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    header_box_->Add(header_row_b_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
     update_header_row();
     root->Add(header_box_, 0, wxEXPAND);
-    root->AddSpacer(FromDIP(touch ? 4 : 6));
+    root->AddSpacer(Theme::px(this, touch ? 4 : 6));
 
     // 2. Cuerpo dividido: Lista izquierda + Detalle derecha
     auto* body = new wxBoxSizer(wxHORIZONTAL);
 
     left_card_ = new CardPanel(this);
-    left_card_->SetMinSize(FromDIP(wxSize(touch ? 488 : 472, -1)));
+    left_card_->SetMinSize(Theme::px(this, wxSize(touch ? 488 : 472, -1)));
     auto* left_sizer = new wxBoxSizer(wxVERTICAL);
 
     lbl_empty_state_ = new wxStaticText(
@@ -260,7 +260,7 @@ void InventoryIngredientsPanel::build_ui() {
     lbl_empty_state_->SetFont(Theme::get_font_body());
     lbl_empty_state_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_empty_state_->Hide();
-    left_sizer->Add(lbl_empty_state_, 1, wxEXPAND | wxALL, FromDIP(16));
+    left_sizer->Add(lbl_empty_state_, 1, wxEXPAND | wxALL, Theme::px(this, 16));
 
     list_ = new wxListView(left_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL);
     list_->SetFont(Theme::get_font_body());
@@ -274,26 +274,26 @@ void InventoryIngredientsPanel::build_ui() {
         ui::apply_touch_row_height(list_);
     }
     list_->Bind(wxEVT_LIST_ITEM_SELECTED, &InventoryIngredientsPanel::on_list_selected, this);
-    left_sizer->Add(list_, 1, wxEXPAND | wxALL, FromDIP(16));
+    left_sizer->Add(list_, 1, wxEXPAND | wxALL, Theme::px(this, 16));
 
     left_card_->SetSizer(left_sizer);
-    body->Add(left_card_, touch ? 19 : 16, wxEXPAND | wxRIGHT, FromDIP(8));
+    body->Add(left_card_, touch ? 19 : 16, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     // 3. Tarjeta de detalle derecha (envuelta en wxScrolledWindow con relleno interior 16 lógicas)
     right_card_ = new CardPanel(this);
-    right_card_->SetMinSize(FromDIP(wxSize(220, -1)));
+    right_card_->SetMinSize(Theme::px(this, wxSize(220, -1)));
     right_scroll_ = new wxScrolledWindow(
         right_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL
     );
     right_scroll_->SetBackgroundColour(Theme::ColorSurface);
     right_scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    right_scroll_->SetScrollRate(0, FromDIP(14));
+    right_scroll_->SetScrollRate(0, Theme::px(this, 14));
     auto* right_sizer = new wxBoxSizer(wxVERTICAL);
 
     lbl_form_title_ = new wxStaticText(right_scroll_, wxID_ANY, wxString::FromUTF8("Ingrediente"));
     lbl_form_title_->SetFont(Theme::get_font_subtitle());
     lbl_form_title_->SetForegroundColour(Theme::ColorText);
-    right_sizer->Add(lbl_form_title_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    right_sizer->Add(lbl_form_title_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     pnl_warning_ = new wxPanel(right_scroll_, wxID_ANY);
     pnl_warning_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -301,12 +301,12 @@ void InventoryIngredientsPanel::build_ui() {
     lbl_warning_ = new wxStaticText(pnl_warning_, wxID_ANY, wxEmptyString);
     lbl_warning_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_warning_->SetForegroundColour(Theme::ColorError);
-    warn_sizer->Add(lbl_warning_, 1, wxEXPAND | wxALL, FromDIP(6));
+    warn_sizer->Add(lbl_warning_, 1, wxEXPAND | wxALL, Theme::px(this, 6));
     pnl_warning_->SetSizer(warn_sizer);
     pnl_warning_->Hide();
-    right_sizer->Add(pnl_warning_, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    right_sizer->Add(pnl_warning_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
-    auto* form_grid = new wxFlexGridSizer(2, FromDIP(6), FromDIP(8));
+    auto* form_grid = new wxFlexGridSizer(2, Theme::px(this, 6), Theme::px(this, 8));
     form_grid->AddGrowableCol(1, 1);
 
     // Nombre
@@ -316,7 +316,7 @@ void InventoryIngredientsPanel::build_ui() {
     form_grid->Add(lbl_name, 0, wxALIGN_CENTER_VERTICAL);
 
     wxWindow* name_box = ui::make_text_field(right_scroll_, txt_name_, field_h_logical, -1, Theme::get_font_body());
-    name_box->SetMinSize(wxSize(FromDIP(90), name_box->GetMinSize().GetHeight()));
+    name_box->SetMinSize(wxSize(Theme::px(this, 90), name_box->GetMinSize().GetHeight()));
     form_grid->Add(name_box, 1, wxEXPAND | wxALIGN_CENTER_VERTICAL);
 
     // Cómo se mide
@@ -333,7 +333,7 @@ void InventoryIngredientsPanel::build_ui() {
     ch_dimension_ = new wxChoice(right_scroll_, wxID_ANY, wxDefaultPosition, wxDefaultSize, dim_choices);
     ch_dimension_->SetFont(Theme::get_font_body());
     ch_dimension_->SetSelection(0);
-    ch_dimension_->SetMinSize(wxSize(FromDIP(96), field_h_px));
+    ch_dimension_->SetMinSize(wxSize(Theme::px(this, 96), field_h_px));
     auto sync_touch_choice_height = [this, choice = ch_dimension_, field_h_px]() {
 #ifdef __WXMSW__
         if (destroying_ || IsBeingDeleted() || choice == nullptr || !Theme::is_touch()) {
@@ -343,7 +343,7 @@ void InventoryIngredientsPanel::build_ui() {
         if (hwnd == nullptr) {
             return;
         }
-        ::SendMessageW(hwnd, CB_SETITEMHEIGHT, static_cast<WPARAM>(0), static_cast<LPARAM>(choice->FromDIP(40)));
+        ::SendMessageW(hwnd, CB_SETITEMHEIGHT, static_cast<WPARAM>(0), static_cast<LPARAM>(Theme::px(choice, 40)));
         RECT rc{};
         if (!::GetWindowRect(hwnd, &rc)) {
             return;
@@ -353,7 +353,7 @@ void InventoryIngredientsPanel::build_ui() {
             return;
         }
         const LRESULT cur_item = ::SendMessageW(hwnd, CB_GETITEMHEIGHT, static_cast<WPARAM>(-1), 0);
-        const int border_h = (cur_item > 0 && cur_h > cur_item) ? (cur_h - static_cast<int>(cur_item)) : choice->FromDIP(6);
+        const int border_h = (cur_item > 0 && cur_h > cur_item) ? (cur_h - static_cast<int>(cur_item)) : Theme::px(choice, 6);
         const int desired_item = field_h_px - border_h;
         if (desired_item > 0) {
             ::SendMessageW(hwnd, CB_SETITEMHEIGHT, static_cast<WPARAM>(-1), static_cast<LPARAM>(desired_item));
@@ -379,13 +379,13 @@ void InventoryIngredientsPanel::build_ui() {
 
     pnl_dimension_ro_ = new wxPanel(right_scroll_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxBORDER_SIMPLE);
     pnl_dimension_ro_->SetBackgroundColour(Theme::ColorSurfaceSubtle);
-    pnl_dimension_ro_->SetMinSize(wxSize(FromDIP(96), field_h_px));
+    pnl_dimension_ro_->SetMinSize(wxSize(Theme::px(this, 96), field_h_px));
     auto* dim_ro_sizer = new wxBoxSizer(wxVERTICAL);
     dim_ro_sizer->AddStretchSpacer(1);
     lbl_dimension_ro_ = new wxStaticText(pnl_dimension_ro_, wxID_ANY, wxString::FromUTF8("Peso"));
     lbl_dimension_ro_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_dimension_ro_->SetForegroundColour(Theme::ColorTextSecondary);
-    dim_ro_sizer->Add(lbl_dimension_ro_, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(10));
+    dim_ro_sizer->Add(lbl_dimension_ro_, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 10));
     dim_ro_sizer->AddStretchSpacer(1);
     pnl_dimension_ro_->SetSizer(dim_ro_sizer);
     pnl_dimension_ro_->Hide();
@@ -401,35 +401,35 @@ void InventoryIngredientsPanel::build_ui() {
         right_scroll_, wxID_ANY, wxString::FromUTF8("Avisar con menos de:"));
     lbl_thresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_thresh_->SetForegroundColour(Theme::ColorText);
-    right_sizer->Add(lbl_thresh_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    right_sizer->Add(lbl_thresh_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     auto* thresh_row = new wxBoxSizer(wxHORIZONTAL);
     wxWindow* thresh_box = ui::make_text_field(right_scroll_, txt_threshold_, field_h_logical, 60, Theme::get_font_body());
-    thresh_row->Add(thresh_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    thresh_row->Add(thresh_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     lbl_threshold_unit_ = new wxStaticText(right_scroll_, wxID_ANY, wxString::FromUTF8("gramos"));
     lbl_threshold_unit_->SetFont(Theme::get_font_body());
     lbl_threshold_unit_->SetForegroundColour(Theme::ColorText);
     thresh_row->Add(lbl_threshold_unit_, 0, wxALIGN_CENTER_VERTICAL);
-    right_sizer->Add(thresh_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    right_sizer->Add(thresh_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     lbl_threshold_hint_ = new wxStaticText(right_scroll_, wxID_ANY, wxString::FromUTF8("0 significa sin aviso."));
     lbl_threshold_hint_->SetFont(Theme::get_font_small());
     lbl_threshold_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    right_sizer->Add(lbl_threshold_hint_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    right_sizer->Add(lbl_threshold_hint_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     // Existencia actual: en una fila cuando cabe; se apila solo si el ancho medido no alcanza
     stock_row_ = new wxBoxSizer(wxHORIZONTAL);
     lbl_stock_caption_ = new wxStaticText(right_scroll_, wxID_ANY, wxString::FromUTF8("Existencia actual:"));
     lbl_stock_caption_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_stock_caption_->SetForegroundColour(Theme::ColorText);
-    stock_row_->Add(lbl_stock_caption_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    stock_row_->Add(lbl_stock_caption_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     lbl_stock_value_ = new wxStaticText(right_scroll_, wxID_ANY, wxString::FromUTF8("-"));
     lbl_stock_value_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_stock_value_->SetForegroundColour(Theme::ColorText);
     stock_row_->Add(lbl_stock_value_, 0, wxALIGN_CENTER_VERTICAL);
-    right_sizer->Add(stock_row_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    right_sizer->Add(stock_row_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     lbl_stock_hint_ = new wxStaticText(
         right_scroll_,
@@ -437,13 +437,13 @@ void InventoryIngredientsPanel::build_ui() {
         wxString::FromUTF8(kStockHintUtf8));
     lbl_stock_hint_->SetFont(Theme::get_font_small());
     lbl_stock_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    right_sizer->Add(lbl_stock_hint_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    right_sizer->Add(lbl_stock_hint_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     right_scroll_->SetSizer(right_sizer);
 
     // Pie fijo de right_card_ (relleno 16 lógicas en los 4 lados de right_card_)
     auto* right_outer = new wxBoxSizer(wxVERTICAL);
-    right_outer->Add(right_scroll_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    right_outer->Add(right_scroll_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     auto* footer_sizer = new wxBoxSizer(wxVERTICAL);
     btn_save_ = new wxButton(right_card_, wxID_ANY, wxString::FromUTF8("Guardar"));
@@ -457,11 +457,11 @@ void InventoryIngredientsPanel::build_ui() {
     lbl_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_feedback_->SetForegroundColour(Theme::ColorText);
     lbl_feedback_->Hide();
-    footer_sizer->Add(lbl_feedback_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    footer_sizer->Add(lbl_feedback_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* footer_pad = new wxBoxSizer(wxVERTICAL);
-    footer_pad->Add(footer_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
-    right_outer->Add(footer_pad, 0, wxEXPAND | wxTOP, FromDIP(8));
+    footer_pad->Add(footer_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
+    right_outer->Add(footer_pad, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     right_card_->SetSizer(right_outer);
     body->Add(right_card_, 8, wxEXPAND);
@@ -598,7 +598,7 @@ void InventoryIngredientsPanel::update_empty_state() {
         lbl_empty_state_->SetLabel(wxString::FromUTF8(last_list_error_));
         lbl_empty_state_->SetForegroundColour(Theme::ColorError);
         lbl_empty_state_->Show();
-        const int wrap_w = std::max(FromDIP(180), left_card_->GetClientSize().GetWidth() - FromDIP(40));
+        const int wrap_w = std::max(Theme::px(this, 180), left_card_->GetClientSize().GetWidth() - Theme::px(this, 40));
         lbl_empty_state_->Wrap(wrap_w);
     } else if (ingredients_.empty()) {
         list_->Hide();
@@ -608,7 +608,7 @@ void InventoryIngredientsPanel::update_empty_state() {
         lbl_empty_state_->SetLabel(empty_msg);
         lbl_empty_state_->SetForegroundColour(Theme::ColorTextSecondary);
         lbl_empty_state_->Show();
-        const int wrap_w = std::max(FromDIP(180), left_card_->GetClientSize().GetWidth() - FromDIP(40));
+        const int wrap_w = std::max(Theme::px(this, 180), left_card_->GetClientSize().GetWidth() - Theme::px(this, 40));
         lbl_empty_state_->Wrap(wrap_w);
     } else {
         lbl_empty_state_->Hide();
@@ -618,7 +618,7 @@ void InventoryIngredientsPanel::update_empty_state() {
 }
 
 void InventoryIngredientsPanel::update_permissions() {
-    const int warn_wrap_w = std::max(FromDIP(160), right_card_->GetClientSize().GetWidth() - FromDIP(Theme::is_touch() ? 18 : 28));
+    const int warn_wrap_w = std::max(Theme::px(this, 160), right_card_->GetClientSize().GetWidth() - Theme::px(this, Theme::is_touch() ? 18 : 28));
     if (load_failed_) {
         btn_new_->Enable(false);
         ui::set_text_field_enabled(txt_name_, false);
@@ -773,7 +773,7 @@ void InventoryIngredientsPanel::update_list_column_widths() {
         for (int idx : order) {
             if (excess <= 0) break;
             const int cur_w = list_->GetColumnWidth(idx);
-            const int floor_w = ui::header_text_width(list_, specs[static_cast<std::size_t>(idx)].header) + FromDIP(8);
+            const int floor_w = ui::header_text_width(list_, specs[static_cast<std::size_t>(idx)].header) + Theme::px(this, 8);
             const int cut = std::min(excess, std::max(0, cur_w - floor_w));
             if (cut > 0) {
                 list_->SetColumnWidth(idx, cur_w - cut);
@@ -787,12 +787,12 @@ void InventoryIngredientsPanel::update_list_column_widths() {
 void InventoryIngredientsPanel::update_right_scroll() {
     if (destroying_ || !right_scroll_ || !right_card_) return;
     auto run_pass = [&](int sc_w) {
-        const int wrap_w = std::max(FromDIP(130), sc_w - FromDIP(8));
+        const int wrap_w = std::max(Theme::px(this, 130), sc_w - Theme::px(this, 8));
         if (lbl_warning_ && pnl_warning_ && pnl_warning_->IsShown()) {
             const wxString warn_txt = load_failed_
                 ? wxString::FromUTF8("Solo lectura: no se pudo consultar el inventario.")
                 : wxString::FromUTF8("Solo lectura: no tienes permiso para modificar ingredientes.");
-            wrap_static_text_deterministic(lbl_warning_, warn_txt, wrap_w - FromDIP(12));
+            wrap_static_text_deterministic(lbl_warning_, warn_txt, wrap_w - Theme::px(this, 12));
             pnl_warning_->Layout();
         }
         if (lbl_thresh_) {
@@ -804,17 +804,17 @@ void InventoryIngredientsPanel::update_right_scroll() {
             const int cap_w = sdc.GetTextExtent(lbl_stock_caption_->GetLabel()).GetWidth();
             sdc.SetFont(lbl_stock_value_->GetFont());
             const int val_w = sdc.GetTextExtent(lbl_stock_value_->GetLabel()).GetWidth();
-            const bool want_stacked = (cap_w + FromDIP(6) + val_w) > wrap_w;
+            const bool want_stacked = (cap_w + Theme::px(this, 6) + val_w) > wrap_w;
             if (want_stacked != stock_row_stacked_) {
                 stock_row_stacked_ = want_stacked;
                 stock_row_->SetOrientation(want_stacked ? wxVERTICAL : wxHORIZONTAL);
                 if (auto* ic = stock_row_->GetItem(lbl_stock_caption_)) {
                     ic->SetFlag(want_stacked ? wxEXPAND : (wxALIGN_CENTER_VERTICAL | wxRIGHT));
-                    ic->SetBorder(want_stacked ? 0 : FromDIP(6));
+                    ic->SetBorder(want_stacked ? 0 : Theme::px(this, 6));
                 }
                 if (auto* iv = stock_row_->GetItem(lbl_stock_value_)) {
                     iv->SetFlag(want_stacked ? (wxEXPAND | wxTOP) : wxALIGN_CENTER_VERTICAL);
-                    iv->SetBorder(want_stacked ? FromDIP(2) : 0);
+                    iv->SetBorder(want_stacked ? Theme::px(this, 2) : 0);
                 }
             }
         }
@@ -825,7 +825,7 @@ void InventoryIngredientsPanel::update_right_scroll() {
             const bool has_fb = !last_feedback_.empty();
             lbl_feedback_->Show(has_fb);
             if (has_fb) {
-                const int fb_w = std::max(FromDIP(130), right_card_->GetClientSize().GetWidth() - FromDIP(36));
+                const int fb_w = std::max(Theme::px(this, 130), right_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
                 lbl_feedback_->SetForegroundColour(last_feedback_is_error_ ? Theme::ColorError : Theme::ColorSuccess);
                 wrap_static_text_deterministic(lbl_feedback_, wxString::FromUTF8(last_feedback_), fb_w);
             }
@@ -997,7 +997,7 @@ void InventoryIngredientsPanel::update_header_row() {
     if (btn_print_list_ && btn_print_list_->IsShown()) right.push_back(btn_print_list_);
     right.push_back(btn_refresh_);
     layout_header_row(header_box_, header_row_a_, header_row_b_, {lbl_title_}, right,
-                      avail > 0 ? avail : FromDIP(2000), FromDIP(10), FromDIP(8));
+                      avail > 0 ? avail : Theme::px(this, 2000), Theme::px(this, 10), Theme::px(this, 8));
 }
 
 void InventoryIngredientsPanel::on_print_shopping_list(wxCommandEvent&) {

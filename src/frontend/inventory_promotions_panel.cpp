@@ -26,7 +26,7 @@ constexpr const char* kPromoPriorityHintUtf8 = "Si dos promociones aplican al mi
 
 void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int wrap_w) {
     if (!lbl) return;
-    const int safe_w = std::max(lbl->FromDIP(100), wrap_w);
+    const int safe_w = std::max(Theme::px(lbl, 100), wrap_w);
     wxClientDC dc(lbl);
     dc.SetFont(lbl->GetFont());
     wxString wrapped;
@@ -56,7 +56,7 @@ void wrap_static_text_deterministic(wxStaticText* lbl, const wxString& raw, int 
     line_count = std::max(1, line_count);
     const int line_h = dc.GetTextExtent(wxT("Ág")).GetHeight();
     const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + lbl->FromDIP(2);
+    const int min_h = std::max(ext.GetHeight(), line_count * line_h) + Theme::px(lbl, 2);
 
     lbl->SetMinSize(wxDefaultSize);
     lbl->SetLabel(wrapped);
@@ -80,7 +80,7 @@ void distribute_promo_list_columns(
         const int item_count = list->GetItemCount();
         if (item_count > 0) {
             wxRect r0;
-            int row_h = list->FromDIP(Theme::is_touch() ? 42 : 24);
+            int row_h = Theme::px(list, Theme::is_touch() ? 42 : 24);
             if (list->GetItemRect(0, r0, wxLIST_RECT_BOUNDS) && r0.GetHeight() > 0) {
                 row_h = r0.GetHeight();
             }
@@ -90,7 +90,7 @@ void distribute_promo_list_columns(
             }
         }
     }
-    budget = std::max(0, budget - list->FromDIP(2));
+    budget = std::max(0, budget - Theme::px(list, 2));
     if (budget <= 0) return;
 
     constexpr std::size_t n = 6;
@@ -98,11 +98,11 @@ void distribute_promo_list_columns(
     std::vector<int> want(n, 0);
     std::vector<int> w(n, 0);
 
-    const int hdr_pad_px = list->FromDIP(10);
+    const int hdr_pad_px = Theme::px(list, 10);
     for (std::size_t i = 0; i < n; ++i) {
         hdr_floor[i] = ui::header_text_width(list, specs[i].header) + hdr_pad_px;
-        const int pad_px = list->FromDIP(specs[i].content_pad);
-        const int extra_px = list->FromDIP(specs[i].extra_px);
+        const int pad_px = Theme::px(list, specs[i].content_pad);
+        const int extra_px = Theme::px(list, specs[i].extra_px);
         want[i] = std::max(hdr_floor[i], specs[i].content_px + pad_px + extra_px);
         w[i] = want[i];
     }
@@ -134,7 +134,7 @@ void distribute_promo_list_columns(
     } else if (rem <= min_flex_all) {
         w[0] = hdr_floor[0];
         w[1] = hdr_floor[1];
-        w[2] = std::max(list->FromDIP(40), rem - w[0] - w[1]);
+        w[2] = std::max(Theme::px(list, 40), rem - w[0] - w[1]);
     } else {
         // Prioridad: primero Nombre hasta want[0], reservando al menos hdr_floor[1] + hdr_floor[2]
         const int max_for_name = std::max(hdr_floor[0], rem - hdr_floor[1] - hdr_floor[2]);
@@ -177,14 +177,14 @@ void distribute_promo_list_columns(
         const std::size_t order[6] = {2, 1, 0, 5, 4, 3};
         for (std::size_t idx : order) {
             if (excess <= 0) break;
-            const int floor_i = std::max(list->FromDIP(40), hdr_floor[idx]);
+            const int floor_i = std::max(Theme::px(list, 40), hdr_floor[idx]);
             const int can_cut = std::max(0, w[idx] - floor_i);
             const int cut = std::min(can_cut, excess);
             w[idx] -= cut;
             excess -= cut;
         }
         if (excess > 0) {
-            w[2] = std::max(list->FromDIP(40), w[2] - excess);
+            w[2] = std::max(Theme::px(list, 40), w[2] - excess);
         }
     }
 
@@ -211,7 +211,7 @@ void distribute_two_flex_columns(
         const int item_count = list->GetItemCount();
         if (item_count > 0) {
             wxRect r0;
-            int row_h = list->FromDIP(Theme::is_touch() ? 42 : 24);
+            int row_h = Theme::px(list, Theme::is_touch() ? 42 : 24);
             if (list->GetItemRect(0, r0, wxLIST_RECT_BOUNDS) && r0.GetHeight() > 0) {
                 row_h = r0.GetHeight();
             }
@@ -221,7 +221,7 @@ void distribute_two_flex_columns(
             }
         }
     }
-    budget = std::max(0, budget - list->FromDIP(2));
+    budget = std::max(0, budget - Theme::px(list, 2));
     if (budget <= 0) return;
 
     const std::size_t n = specs.size();
@@ -229,11 +229,11 @@ void distribute_two_flex_columns(
     std::vector<int> want(n, 0);
     std::vector<int> w(n, 0);
 
-    const int hdr_pad_px = list->FromDIP(10);
+    const int hdr_pad_px = Theme::px(list, 10);
     for (std::size_t i = 0; i < n; ++i) {
         hdr_floor[i] = ui::header_text_width(list, specs[i].header) + hdr_pad_px;
-        const int pad_px = list->FromDIP(specs[i].content_pad);
-        const int extra_px = list->FromDIP(specs[i].extra_px);
+        const int pad_px = Theme::px(list, specs[i].content_pad);
+        const int extra_px = Theme::px(list, specs[i].extra_px);
         want[i] = std::max(hdr_floor[i], specs[i].content_px + pad_px + extra_px);
         w[i] = want[i];
     }
@@ -281,8 +281,8 @@ void distribute_two_flex_columns(
         w[flex_a] = want[flex_a] + extra_a;
         w[flex_b] = want[flex_b] + (extra - extra_a);
     } else if (rem <= min_flex) {
-        w[flex_a] = std::max(list->FromDIP(40), hdr_floor[flex_a]);
-        w[flex_b] = std::max(list->FromDIP(40), rem - w[flex_a]);
+        w[flex_a] = std::max(Theme::px(list, 40), hdr_floor[flex_a]);
+        w[flex_b] = std::max(Theme::px(list, 40), rem - w[flex_a]);
     } else {
         int wa = hdr_floor[flex_a];
         int wb = hdr_floor[flex_b];
@@ -349,7 +349,7 @@ void distribute_two_flex_columns(
             excess -= cut;
         }
         if (excess > 0) {
-            const int min_col = list->FromDIP(28);
+            const int min_col = Theme::px(list, 28);
             const int cut_b = std::min(excess, std::max(0, w[flex_b] - min_col));
             w[flex_b] -= cut_b;
             excess -= cut_b;
@@ -563,8 +563,8 @@ void set_selector_index(wxChoice* ch, ui::TouchComboBox* cb, int idx) {
 void ensure_btn_fits(wxButton* btn, int min_w_logical, int min_h_logical) {
     if (!btn) return;
     const int text_w = btn->GetTextExtent(btn->GetLabel()).GetWidth();
-    const int needed_w = std::max(btn->FromDIP(min_w_logical), text_w + btn->FromDIP(26));
-    const int min_h = btn->FromDIP(min_h_logical);
+    const int needed_w = std::max(Theme::px(btn, min_w_logical), text_w + Theme::px(btn, 26));
+    const int min_h = Theme::px(btn, min_h_logical);
     btn->SetMinSize(wxSize(needed_w, min_h));
     btn->SetSize(wxSize(needed_w, min_h));
 }
@@ -624,14 +624,14 @@ void InventoryPromotionsPanel::build_ui() {
     auto* np_title = new wxStaticText(pnl_no_permission_, wxID_ANY, wxT("Promociones y combos"));
     np_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     np_title->SetForegroundColour(Theme::ColorBrandDeep);
-    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    np_sizer->Add(np_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* np_msg = new wxStaticText(
         pnl_no_permission_, wxID_ANY, wxT("Sin permiso para administrar promociones")
     );
     np_msg->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     np_msg->SetForegroundColour(Theme::ColorError);
-    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    np_sizer->Add(np_msg, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* np_sub = new wxStaticText(
         pnl_no_permission_,
@@ -640,7 +640,7 @@ void InventoryPromotionsPanel::build_ui() {
     );
     np_sub->SetFont(Theme::get_font_body());
     np_sub->SetForegroundColour(Theme::ColorTextSecondary);
-    np_sizer->Add(np_sub, 0, wxALL, FromDIP(20));
+    np_sizer->Add(np_sub, 0, wxALL, Theme::px(this, 20));
     pnl_no_permission_->SetSizer(np_sizer);
     pnl_no_permission_->Hide();
     root_sizer_->Add(pnl_no_permission_, 1, wxEXPAND);
@@ -654,13 +654,13 @@ void InventoryPromotionsPanel::build_ui() {
     btn_tab_promos_ = new wxButton(pnl_main_, wxID_ANY, wxT("Promociones"));
     btn_tab_promos_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     btn_tab_promos_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_tab_promos, this);
-    tab_row->Add(btn_tab_promos_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+    tab_row->Add(btn_tab_promos_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
 
     btn_tab_combos_ = new wxButton(pnl_main_, wxID_ANY, wxT("Combos"));
     btn_tab_combos_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     btn_tab_combos_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_tab_combos, this);
     tab_row->Add(btn_tab_combos_, 0, wxALIGN_CENTER_VERTICAL);
-    main_sizer->Add(tab_row, 0, wxEXPAND | wxBOTTOM, FromDIP(8));
+    main_sizer->Add(tab_row, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 8));
 
     build_promotions_tab(pnl_main_);
     build_combos_tab(pnl_main_);
@@ -723,7 +723,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
 
     // --- Lista izquierda ---
     promo_list_card_ = new CardPanel(pnl_promos_);
-    promo_list_card_->SetMinSize(FromDIP(wxSize(touch ? 360 : 350, -1)));
+    promo_list_card_->SetMinSize(Theme::px(this, wxSize(touch ? 360 : 350, -1)));
     auto* list_card_outer = new wxBoxSizer(wxVERTICAL);
     auto* list_sizer = new wxBoxSizer(wxVERTICAL);
 
@@ -731,21 +731,21 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     auto* lbl_title = new wxStaticText(promo_list_card_, wxID_ANY, wxT("Promociones"));
     lbl_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_promo_new_ = new wxButton(promo_list_card_, wxID_ANY, wxT("Nueva promoción"));
     btn_promo_new_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_primary(btn_promo_new_, btn_h);
     ensure_btn_fits(btn_promo_new_, 130, btn_h);
     btn_promo_new_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_new, this);
-    top_row->Add(btn_promo_new_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    top_row->Add(btn_promo_new_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_promo_refresh_ = new wxButton(promo_list_card_, wxID_ANY, wxT("Actualizar"));
     btn_promo_refresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_promo_refresh_, btn_h);
     ensure_btn_fits(btn_promo_refresh_, 95, btn_h);
     btn_promo_refresh_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_refresh, this);
-    top_row->Add(btn_promo_refresh_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(6));
+    top_row->Add(btn_promo_refresh_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, Theme::px(this, 6));
     list_sizer->Add(top_row, 0, wxEXPAND);
 
     auto* filter_row = new wxBoxSizer(wxHORIZONTAL);
@@ -754,7 +754,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     );
     txt_promo_search_->SetHint(wxT("Buscar por nombre..."));
     txt_promo_search_->Bind(wxEVT_TEXT, &InventoryPromotionsPanel::on_promo_search, this);
-    filter_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    filter_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     btn_promo_only_active_ = new wxButton(promo_list_card_, wxID_ANY, wxT("Solo activas"));
     btn_promo_only_active_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
@@ -762,7 +762,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     ensure_btn_fits(btn_promo_only_active_, 115, btn_h);
     btn_promo_only_active_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_only_active, this);
     filter_row->Add(btn_promo_only_active_, 0, wxALIGN_CENTER_VERTICAL);
-    list_sizer->Add(filter_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    list_sizer->Add(filter_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     lbl_promo_empty_ = new wxStaticText(
         promo_list_card_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL
@@ -770,7 +770,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     lbl_promo_empty_->SetFont(Theme::get_font_body());
     lbl_promo_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_promo_empty_->Hide();
-    list_sizer->Add(lbl_promo_empty_, 1, wxEXPAND | wxALL, FromDIP(14));
+    list_sizer->Add(lbl_promo_empty_, 1, wxEXPAND | wxALL, Theme::px(this, 14));
 
     promo_list_ = new wxListView(
         promo_list_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -788,33 +788,33 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
         ui::apply_touch_row_height(promo_list_);
     }
     promo_list_->Bind(wxEVT_LIST_ITEM_SELECTED, &InventoryPromotionsPanel::on_promo_row_selected, this);
-    list_sizer->Add(promo_list_, 1, wxEXPAND | wxTOP, FromDIP(8));
+    list_sizer->Add(promo_list_, 1, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     lbl_promo_row_detail_ = new wxStaticText(promo_list_card_, wxID_ANY, wxEmptyString);
     lbl_promo_row_detail_->SetFont(Theme::get_font_small(wxFONTWEIGHT_MEDIUM));
     lbl_promo_row_detail_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_promo_row_detail_->Hide();
-    list_sizer->Add(lbl_promo_row_detail_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    list_sizer->Add(lbl_promo_row_detail_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    list_card_outer->Add(list_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    list_card_outer->Add(list_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     promo_list_card_->SetSizer(list_card_outer);
-    promo_split_->Add(promo_list_card_, 11, wxEXPAND | wxRIGHT, FromDIP(8));
+    promo_split_->Add(promo_list_card_, 11, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     // --- Formulario derecho ---
     promo_detail_card_ = new CardPanel(pnl_promos_);
-    promo_detail_card_->SetMinSize(FromDIP(wxSize(touch ? 332 : 335, -1)));
+    promo_detail_card_->SetMinSize(Theme::px(this, wxSize(touch ? 332 : 335, -1)));
     auto* detail_outer = new wxBoxSizer(wxVERTICAL);
 
     promo_detail_scroll_ = new wxScrolledWindow(promo_detail_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
     promo_detail_scroll_->SetBackgroundColour(Theme::ColorSurface);
     promo_detail_scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    promo_detail_scroll_->SetScrollRate(0, FromDIP(14));
+    promo_detail_scroll_->SetScrollRate(0, Theme::px(this, 14));
     promo_detail_sizer_ = new wxBoxSizer(wxVERTICAL);
 
     lbl_promo_detail_title_ = new wxStaticText(promo_detail_scroll_, wxID_ANY, wxT("Promoción nueva"));
     lbl_promo_detail_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_promo_detail_title_->SetForegroundColour(Theme::ColorBrandDeep);
-    promo_detail_sizer_->Add(lbl_promo_detail_title_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    promo_detail_sizer_->Add(lbl_promo_detail_title_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     promo_name_sizer_ = new wxBoxSizer(wxVERTICAL);
     lbl_promo_name_ = new wxStaticText(promo_detail_scroll_, wxID_ANY, wxT("Nombre:"));
@@ -823,7 +823,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     promo_name_sizer_->Add(lbl_promo_name_, 0, wxEXPAND);
     pname_box_ = ui::make_text_field(promo_detail_scroll_, txt_promo_name_, field_h, 120, Theme::get_font_body());
     txt_promo_name_->SetHint(wxT("Ej. 2x1 Café de la mañana"));
-    promo_name_sizer_->Add(pname_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    promo_name_sizer_->Add(pname_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
     promo_detail_sizer_->Add(promo_name_sizer_, 0, wxEXPAND);
 
     promo_kind_outer_ = new wxBoxSizer(wxVERTICAL);
@@ -837,19 +837,19 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     btn_kind_percent_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Porcentaje"));
     btn_kind_percent_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_kind_percent_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_kind_percent, this);
-    kind_wrap->Add(btn_kind_percent_, 0, wxRIGHT | wxBOTTOM, FromDIP(6));
+    kind_wrap->Add(btn_kind_percent_, 0, wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_kind_fixed_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Monto menos por pieza"));
     btn_kind_fixed_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_kind_fixed_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_kind_fixed, this);
-    kind_wrap->Add(btn_kind_fixed_, 0, wxRIGHT | wxBOTTOM, FromDIP(6));
+    kind_wrap->Add(btn_kind_fixed_, 0, wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_kind_nxm_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Lleva N, paga M"));
     btn_kind_nxm_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_kind_nxm_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_kind_nxm, this);
-    kind_wrap->Add(btn_kind_nxm_, 0, wxBOTTOM, FromDIP(6));
-    promo_kind_outer_->Add(kind_wrap, 0, wxEXPAND | wxTOP, FromDIP(4));
-    promo_detail_sizer_->Add(promo_kind_outer_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    kind_wrap->Add(btn_kind_nxm_, 0, wxBOTTOM, Theme::px(this, 6));
+    promo_kind_outer_->Add(kind_wrap, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
+    promo_detail_sizer_->Add(promo_kind_outer_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     // Campos dependientes del tipo
     pnl_kind_percent_ = new wxPanel(promo_detail_scroll_, wxID_ANY);
@@ -861,9 +861,9 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     kp_sizer_->Add(lbl_pct_, 0, wxEXPAND);
     pct_box_ = ui::make_text_field(pnl_kind_percent_, txt_promo_percent_, field_h, 110, Theme::get_font_body());
     txt_promo_percent_->SetHint(wxT("Ej. 12.5"));
-    kp_sizer_->Add(pct_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    kp_sizer_->Add(pct_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
     pnl_kind_percent_->SetSizer(kp_sizer_);
-    promo_detail_sizer_->Add(pnl_kind_percent_, 0, wxEXPAND | wxTOP, FromDIP(4));
+    promo_detail_sizer_->Add(pnl_kind_percent_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
 
     pnl_kind_fixed_ = new wxPanel(promo_detail_scroll_, wxID_ANY);
     pnl_kind_fixed_->SetBackgroundColour(Theme::ColorSurface);
@@ -874,9 +874,9 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     kf_sizer_->Add(lbl_fix_, 0, wxEXPAND);
     fix_box_ = ui::make_text_field(pnl_kind_fixed_, txt_promo_fixed_, field_h, 110, Theme::get_font_body());
     txt_promo_fixed_->SetHint(wxT("Ej. 5.00"));
-    kf_sizer_->Add(fix_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    kf_sizer_->Add(fix_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
     pnl_kind_fixed_->SetSizer(kf_sizer_);
-    promo_detail_sizer_->Add(pnl_kind_fixed_, 0, wxEXPAND | wxTOP, FromDIP(4));
+    promo_detail_sizer_->Add(pnl_kind_fixed_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
 
     pnl_kind_nxm_ = new wxPanel(promo_detail_scroll_, wxID_ANY);
     pnl_kind_nxm_->SetBackgroundColour(Theme::ColorSurface);
@@ -888,8 +888,8 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_buy_sizer_->Add(lbl_buy_, 0, wxEXPAND);
     buy_box_ = ui::make_text_field(pnl_kind_nxm_, txt_promo_buy_, field_h, 80, Theme::get_font_body());
     txt_promo_buy_->SetHint(wxT("2"));
-    col_buy_sizer_->Add(buy_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
-    kn_s->Add(col_buy_sizer_, 1, wxEXPAND | wxRIGHT, FromDIP(8));
+    col_buy_sizer_->Add(buy_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
+    kn_s->Add(col_buy_sizer_, 1, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     col_pay_sizer_ = new wxBoxSizer(wxVERTICAL);
     lbl_pay_ = new wxStaticText(pnl_kind_nxm_, wxID_ANY, wxT("Paga (M):"));
@@ -898,10 +898,10 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_pay_sizer_->Add(lbl_pay_, 0, wxEXPAND);
     pay_box_ = ui::make_text_field(pnl_kind_nxm_, txt_promo_pay_, field_h, 80, Theme::get_font_body());
     txt_promo_pay_->SetHint(wxT("1"));
-    col_pay_sizer_->Add(pay_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    col_pay_sizer_->Add(pay_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
     kn_s->Add(col_pay_sizer_, 1, wxEXPAND);
     pnl_kind_nxm_->SetSizer(kn_s);
-    promo_detail_sizer_->Add(pnl_kind_nxm_, 0, wxEXPAND | wxTOP, FromDIP(4));
+    promo_detail_sizer_->Add(pnl_kind_nxm_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
 
     // Alcance
     promo_scope_outer_ = new wxBoxSizer(wxVERTICAL);
@@ -914,14 +914,14 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     btn_scope_product_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Productos"));
     btn_scope_product_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_scope_product_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_scope_product, this);
-    scope_row_sizer_->Add(btn_scope_product_, 1, wxRIGHT, FromDIP(6));
+    scope_row_sizer_->Add(btn_scope_product_, 1, wxRIGHT, Theme::px(this, 6));
 
     btn_scope_category_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Una categoría"));
     btn_scope_category_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     btn_scope_category_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_scope_category, this);
     scope_row_sizer_->Add(btn_scope_category_, 1);
-    promo_scope_outer_->Add(scope_row_sizer_, 0, wxEXPAND | wxTOP, FromDIP(4));
-    promo_detail_sizer_->Add(promo_scope_outer_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    promo_scope_outer_->Add(scope_row_sizer_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
+    promo_detail_sizer_->Add(promo_scope_outer_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     pnl_scope_product_ = new wxPanel(promo_detail_scroll_, wxID_ANY);
     pnl_scope_product_->SetBackgroundColour(Theme::ColorSurface);
@@ -929,10 +929,10 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     lbl_sp_hint_ = new wxStaticText(pnl_scope_product_, wxID_ANY, wxString::FromUTF8(kPromoScopeHintUtf8));
     lbl_sp_hint_->SetFont(Theme::get_font_small());
     lbl_sp_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    sp_s->Add(lbl_sp_hint_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    sp_s->Add(lbl_sp_hint_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     promo_products_list_ = new wxListView(
-        pnl_scope_product_, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, touch ? 112 : 108)),
+        pnl_scope_product_, wxID_ANY, wxDefaultPosition, Theme::px(this, wxSize(-1, touch ? 112 : 108)),
         wxLC_REPORT | wxLC_SINGLE_SEL
     );
     promo_products_list_->SetFont(Theme::get_font_body());
@@ -940,7 +940,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     promo_products_list_->SetForegroundColour(Theme::ColorText);
     promo_products_list_->InsertColumn(0, wxT("Incluido"));
     promo_products_list_->InsertColumn(1, wxT("Producto"));
-    promo_products_list_->SetMinSize(FromDIP(wxSize(-1, touch ? 112 : 108)));
+    promo_products_list_->SetMinSize(Theme::px(this, wxSize(-1, touch ? 112 : 108)));
     if (touch) {
         ui::apply_touch_row_height(promo_products_list_);
     }
@@ -948,7 +948,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     promo_products_list_->Bind(wxEVT_LIST_ITEM_ACTIVATED, &InventoryPromotionsPanel::on_promo_product_activated, this);
     sp_s->Add(promo_products_list_, 0, wxEXPAND);
     pnl_scope_product_->SetSizer(sp_s);
-    promo_detail_sizer_->Add(pnl_scope_product_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    promo_detail_sizer_->Add(pnl_scope_product_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     pnl_scope_category_ = new wxPanel(promo_detail_scroll_, wxID_ANY);
     pnl_scope_category_->SetBackgroundColour(Theme::ColorSurface);
@@ -956,22 +956,22 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     auto* lbl_cat_sel = new wxStaticText(pnl_scope_category_, wxID_ANY, wxT("Categoría:"));
     lbl_cat_sel->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_cat_sel->SetForegroundColour(Theme::ColorText);
-    sc_s->Add(lbl_cat_sel, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    sc_s->Add(lbl_cat_sel, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
     if (touch) {
         cb_promo_cat_ = new ui::TouchComboBox(
-            pnl_scope_category_, wxID_ANY, wxSize(-1, FromDIP(field_h)), wxArrayString()
+            pnl_scope_category_, wxID_ANY, wxSize(-1, Theme::px(this, field_h)), wxArrayString()
         );
         cb_promo_cat_->SetFont(Theme::get_font_body());
-        cb_promo_cat_->SetMinSize(wxSize(-1, FromDIP(field_h)));
+        cb_promo_cat_->SetMinSize(wxSize(-1, Theme::px(this, field_h)));
         sc_s->Add(cb_promo_cat_, 0, wxEXPAND);
     } else {
         ch_promo_cat_ = new wxChoice(pnl_scope_category_, wxID_ANY);
         ch_promo_cat_->SetFont(Theme::get_font_body());
-        ch_promo_cat_->SetMinSize(wxSize(-1, FromDIP(field_h)));
+        ch_promo_cat_->SetMinSize(wxSize(-1, Theme::px(this, field_h)));
         sc_s->Add(ch_promo_cat_, 0, wxEXPAND);
     }
     pnl_scope_category_->SetSizer(sc_s);
-    promo_detail_sizer_->Add(pnl_scope_category_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    promo_detail_sizer_->Add(pnl_scope_category_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     // Prioridad + explicación
     promo_prio_sizer_ = new wxBoxSizer(wxVERTICAL);
@@ -981,7 +981,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     promo_prio_sizer_->Add(lbl_prio_, 0, wxEXPAND);
     prio_box_ = ui::make_text_field(promo_detail_scroll_, txt_promo_priority_, field_h, 84, Theme::get_font_body());
     txt_promo_priority_->ChangeValue(wxT("0"));
-    promo_prio_sizer_->Add(prio_box_, 0, wxEXPAND | wxTOP, FromDIP(2));
+    promo_prio_sizer_->Add(prio_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
 
     lbl_priority_hint_ = new wxStaticText(
         promo_detail_scroll_,
@@ -990,17 +990,17 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     );
     lbl_priority_hint_->SetFont(Theme::get_font_small());
     lbl_priority_hint_->SetForegroundColour(Theme::ColorTextSecondary);
-    promo_prio_sizer_->Add(lbl_priority_hint_, 0, wxEXPAND | wxTOP, FromDIP(2));
-    promo_detail_sizer_->Add(promo_prio_sizer_, 0, wxEXPAND | wxTOP, FromDIP(8));
+    promo_prio_sizer_->Add(lbl_priority_hint_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
+    promo_detail_sizer_->Add(promo_prio_sizer_, 0, wxEXPAND | wxTOP, Theme::px(this, 8));
 
     // Vigencia opcional
-    promo_detail_sizer_->Add(new wxStaticLine(promo_detail_scroll_), 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(8));
+    promo_detail_sizer_->Add(new wxStaticLine(promo_detail_scroll_), 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 8));
     auto* lbl_val = new wxStaticText(promo_detail_scroll_, wxID_ANY, wxT("Vigencia opcional (vacío = siempre)"));
     lbl_val->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_val->SetForegroundColour(Theme::ColorBrandDeep);
-    promo_detail_sizer_->Add(lbl_val, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    promo_detail_sizer_->Add(lbl_val, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
 
-    vig_grid_ = new wxFlexGridSizer(2, FromDIP(6), FromDIP(8));
+    vig_grid_ = new wxFlexGridSizer(2, Theme::px(this, 6), Theme::px(this, 8));
     vig_grid_->AddGrowableCol(0, 1);
     vig_grid_->AddGrowableCol(1, 1);
 
@@ -1010,7 +1010,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_df->Add(lbl_df_, 0, wxEXPAND);
     wxWindow* df_box = ui::make_text_field(promo_detail_scroll_, txt_promo_valid_from_, field_h, 90, Theme::get_font_body());
     txt_promo_valid_from_->SetHint(wxT("AAAA-MM-DD"));
-    col_df->Add(df_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_df->Add(df_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     vig_grid_->Add(col_df, 1, wxEXPAND);
 
     auto* col_dt = new wxBoxSizer(wxVERTICAL);
@@ -1019,7 +1019,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_dt->Add(lbl_dt_, 0, wxEXPAND);
     wxWindow* dt_box = ui::make_text_field(promo_detail_scroll_, txt_promo_valid_to_, field_h, 90, Theme::get_font_body());
     txt_promo_valid_to_->SetHint(wxT("AAAA-MM-DD"));
-    col_dt->Add(dt_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_dt->Add(dt_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     vig_grid_->Add(col_dt, 1, wxEXPAND);
 
     auto* col_tf = new wxBoxSizer(wxVERTICAL);
@@ -1028,7 +1028,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_tf->Add(lbl_tf_, 0, wxEXPAND);
     wxWindow* tf_box = ui::make_text_field(promo_detail_scroll_, txt_promo_time_from_, field_h, 76, Theme::get_font_body());
     txt_promo_time_from_->SetHint(wxT("HH:MM"));
-    col_tf->Add(tf_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_tf->Add(tf_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     vig_grid_->Add(col_tf, 1, wxEXPAND);
 
     auto* col_tt = new wxBoxSizer(wxVERTICAL);
@@ -1037,7 +1037,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     col_tt->Add(lbl_tt_, 0, wxEXPAND);
     wxWindow* tt_box = ui::make_text_field(promo_detail_scroll_, txt_promo_time_to_, field_h, 76, Theme::get_font_body());
     txt_promo_time_to_->SetHint(wxT("HH:MM"));
-    col_tt->Add(tt_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_tt->Add(tt_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     vig_grid_->Add(col_tt, 1, wxEXPAND);
 
     promo_detail_sizer_->Add(vig_grid_, 0, wxEXPAND);
@@ -1059,13 +1059,13 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
         int tw = 0, th = 0;
         chk_weekdays_[d]->GetTextExtent(kDayLabels[d], &tw, &th);
         chk_weekdays_[d]->SetMinSize(wxSize(
-            std::max(FromDIP(touch ? 56 : 46), tw + FromDIP(34)),
-            FromDIP(btn_h)
+            std::max(Theme::px(this, touch ? 56 : 46), tw + Theme::px(this, 34)),
+            Theme::px(this, btn_h)
         ));
-        days_wrap->Add(chk_weekdays_[d], 0, wxRIGHT | wxBOTTOM, FromDIP(4));
+        days_wrap->Add(chk_weekdays_[d], 0, wxRIGHT | wxBOTTOM, Theme::px(this, 4));
     }
-    promo_days_outer_->Add(days_wrap, 0, wxEXPAND | wxTOP, FromDIP(2));
-    promo_detail_sizer_->Add(promo_days_outer_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    promo_days_outer_->Add(days_wrap, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
+    promo_detail_sizer_->Add(promo_days_outer_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* promo_act_row = new wxBoxSizer(wxHORIZONTAL);
     btn_promo_save_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Guardar promoción"));
@@ -1073,7 +1073,7 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     Theme::style_button_primary(btn_promo_save_, btn_h);
     ensure_btn_fits(btn_promo_save_, 140, btn_h);
     btn_promo_save_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_save, this);
-    promo_act_row->Add(btn_promo_save_, 1, wxRIGHT, FromDIP(6));
+    promo_act_row->Add(btn_promo_save_, 1, wxRIGHT, Theme::px(this, 6));
 
     btn_promo_toggle_active_ = new wxButton(promo_detail_scroll_, wxID_ANY, wxT("Desactivar"));
     btn_promo_toggle_active_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -1081,15 +1081,15 @@ void InventoryPromotionsPanel::build_promotions_tab(wxWindow* parent) {
     ensure_btn_fits(btn_promo_toggle_active_, 115, btn_h);
     btn_promo_toggle_active_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_promo_toggle_active, this);
     promo_act_row->Add(btn_promo_toggle_active_, 1);
-    promo_detail_sizer_->Add(promo_act_row, 0, wxEXPAND | wxTOP, FromDIP(10));
+    promo_detail_sizer_->Add(promo_act_row, 0, wxEXPAND | wxTOP, Theme::px(this, 10));
 
     lbl_promo_feedback_ = new wxStaticText(promo_detail_scroll_, wxID_ANY, wxEmptyString);
     lbl_promo_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_promo_feedback_->Hide();
-    promo_detail_sizer_->Add(lbl_promo_feedback_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    promo_detail_sizer_->Add(lbl_promo_feedback_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     promo_detail_scroll_->SetSizer(promo_detail_sizer_);
-    detail_outer->Add(promo_detail_scroll_, 1, wxEXPAND | wxALL, FromDIP(16));
+    detail_outer->Add(promo_detail_scroll_, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     promo_detail_card_->SetSizer(detail_outer);
     promo_split_->Add(promo_detail_card_, 10, wxEXPAND);
 
@@ -1107,7 +1107,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
 
     // --- Lista izquierda Combos ---
     combo_list_card_ = new CardPanel(pnl_combos_);
-    combo_list_card_->SetMinSize(FromDIP(wxSize(touch ? 360 : 350, -1)));
+    combo_list_card_->SetMinSize(Theme::px(this, wxSize(touch ? 360 : 350, -1)));
     auto* list_card_outer = new wxBoxSizer(wxVERTICAL);
     auto* list_sizer = new wxBoxSizer(wxVERTICAL);
 
@@ -1115,21 +1115,21 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     auto* lbl_title = new wxStaticText(combo_list_card_, wxID_ANY, wxT("Combos"));
     lbl_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    top_row->Add(lbl_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_combo_new_ = new wxButton(combo_list_card_, wxID_ANY, wxT("Nuevo combo"));
     btn_combo_new_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_primary(btn_combo_new_, btn_h);
     ensure_btn_fits(btn_combo_new_, 120, btn_h);
     btn_combo_new_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_new, this);
-    top_row->Add(btn_combo_new_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, FromDIP(6));
+    top_row->Add(btn_combo_new_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxBOTTOM, Theme::px(this, 6));
 
     btn_combo_refresh_ = new wxButton(combo_list_card_, wxID_ANY, wxT("Actualizar"));
     btn_combo_refresh_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     Theme::style_button_secondary(btn_combo_refresh_, btn_h);
     ensure_btn_fits(btn_combo_refresh_, 95, btn_h);
     btn_combo_refresh_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_refresh, this);
-    top_row->Add(btn_combo_refresh_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, FromDIP(6));
+    top_row->Add(btn_combo_refresh_, 0, wxALIGN_CENTER_VERTICAL | wxBOTTOM, Theme::px(this, 6));
     list_sizer->Add(top_row, 0, wxEXPAND);
 
     auto* filter_row = new wxBoxSizer(wxHORIZONTAL);
@@ -1138,7 +1138,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     );
     txt_combo_search_->SetHint(wxT("Buscar combo por nombre o SKU..."));
     txt_combo_search_->Bind(wxEVT_TEXT, &InventoryPromotionsPanel::on_combo_search, this);
-    filter_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+    filter_row->Add(search_box, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
 
     btn_combo_inactive_ = new wxButton(combo_list_card_, wxID_ANY, wxT("Ver dados de baja"));
     btn_combo_inactive_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
@@ -1146,13 +1146,13 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     {
         const int w_on = btn_combo_inactive_->GetTextExtent(wxT("Viendo dados de baja")).GetWidth();
         const int w_off = btn_combo_inactive_->GetTextExtent(wxT("Ver dados de baja")).GetWidth();
-        const int w_fit = std::max(btn_combo_inactive_->FromDIP(140), std::max(w_on, w_off) + btn_combo_inactive_->FromDIP(26));
-        btn_combo_inactive_->SetMinSize(wxSize(w_fit, btn_combo_inactive_->FromDIP(btn_h)));
-        btn_combo_inactive_->SetSize(wxSize(w_fit, btn_combo_inactive_->FromDIP(btn_h)));
+        const int w_fit = std::max(Theme::px(btn_combo_inactive_, 140), std::max(w_on, w_off) + Theme::px(btn_combo_inactive_, 26));
+        btn_combo_inactive_->SetMinSize(wxSize(w_fit, Theme::px(btn_combo_inactive_, btn_h)));
+        btn_combo_inactive_->SetSize(wxSize(w_fit, Theme::px(btn_combo_inactive_, btn_h)));
     }
     btn_combo_inactive_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_toggle_inactive, this);
     filter_row->Add(btn_combo_inactive_, 0, wxALIGN_CENTER_VERTICAL);
-    list_sizer->Add(filter_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    list_sizer->Add(filter_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     lbl_combo_empty_ = new wxStaticText(
         combo_list_card_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxALIGN_CENTER_HORIZONTAL
@@ -1160,7 +1160,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     lbl_combo_empty_->SetFont(Theme::get_font_body());
     lbl_combo_empty_->SetForegroundColour(Theme::ColorTextSecondary);
     lbl_combo_empty_->Hide();
-    list_sizer->Add(lbl_combo_empty_, 1, wxEXPAND | wxALL, FromDIP(14));
+    list_sizer->Add(lbl_combo_empty_, 1, wxEXPAND | wxALL, Theme::px(this, 14));
 
     combo_list_ = new wxListView(
         combo_list_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -1177,27 +1177,27 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
         ui::apply_touch_row_height(combo_list_);
     }
     combo_list_->Bind(wxEVT_LIST_ITEM_SELECTED, &InventoryPromotionsPanel::on_combo_row_selected, this);
-    list_sizer->Add(combo_list_, 1, wxEXPAND | wxTOP, FromDIP(8));
+    list_sizer->Add(combo_list_, 1, wxEXPAND | wxTOP, Theme::px(this, 8));
 
-    list_card_outer->Add(list_sizer, 1, wxEXPAND | wxALL, FromDIP(16));
+    list_card_outer->Add(list_sizer, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     combo_list_card_->SetSizer(list_card_outer);
-    combo_split_->Add(combo_list_card_, 11, wxEXPAND | wxRIGHT, FromDIP(8));
+    combo_split_->Add(combo_list_card_, 11, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     // --- Formulario derecho Combos ---
     combo_detail_card_ = new CardPanel(pnl_combos_);
-    combo_detail_card_->SetMinSize(FromDIP(wxSize(touch ? 332 : 335, -1)));
+    combo_detail_card_->SetMinSize(Theme::px(this, wxSize(touch ? 332 : 335, -1)));
     auto* detail_outer = new wxBoxSizer(wxVERTICAL);
 
     combo_detail_scroll_ = new wxScrolledWindow(combo_detail_card_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
     combo_detail_scroll_->SetBackgroundColour(Theme::ColorSurface);
     combo_detail_scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    combo_detail_scroll_->SetScrollRate(0, FromDIP(14));
+    combo_detail_scroll_->SetScrollRate(0, Theme::px(this, 14));
     combo_detail_sizer_ = new wxBoxSizer(wxVERTICAL);
 
     lbl_combo_detail_title_ = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxT("Combo nuevo"));
     lbl_combo_detail_title_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_combo_detail_title_->SetForegroundColour(Theme::ColorBrandDeep);
-    combo_detail_sizer_->Add(lbl_combo_detail_title_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    combo_detail_sizer_->Add(lbl_combo_detail_title_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     auto* row_np = new wxBoxSizer(wxHORIZONTAL);
     auto* col_cn = new wxBoxSizer(wxVERTICAL);
@@ -1205,15 +1205,15 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     lbl_cn->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     col_cn->Add(lbl_cn, 0, wxEXPAND);
     wxWindow* cn_box = ui::make_text_field(combo_detail_scroll_, txt_combo_name_, field_h, 110, Theme::get_font_body());
-    col_cn->Add(cn_box, 0, wxEXPAND | wxTOP, FromDIP(6));
-    row_np->Add(col_cn, 3, wxEXPAND | wxRIGHT, FromDIP(8));
+    col_cn->Add(cn_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
+    row_np->Add(col_cn, 3, wxEXPAND | wxRIGHT, Theme::px(this, 8));
 
     auto* col_cp = new wxBoxSizer(wxVERTICAL);
     auto* lbl_cp = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxT("Precio ($):"));
     lbl_cp->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     col_cp->Add(lbl_cp, 0, wxEXPAND);
     wxWindow* cp_box = ui::make_text_field(combo_detail_scroll_, txt_combo_price_, field_h, 80, Theme::get_font_body());
-    col_cp->Add(cp_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    col_cp->Add(cp_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     row_np->Add(col_cp, 2, wxEXPAND);
     combo_detail_sizer_->Add(row_np, 0, wxEXPAND);
 
@@ -1225,7 +1225,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     combo_col_sku_->Add(lbl_combo_sku_, 0, wxEXPAND);
     wxWindow* sku_box = ui::make_text_field(combo_detail_scroll_, txt_combo_sku_, field_h, 100, Theme::get_font_body());
     txt_combo_sku_->SetHint(wxT("Ej. CMB-01"));
-    combo_col_sku_->Add(sku_box, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_col_sku_->Add(sku_box, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     combo_col_cat_ = new wxBoxSizer(wxVERTICAL);
     auto* lbl_ccat = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxT("Categoría:"));
@@ -1233,38 +1233,38 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     combo_col_cat_->Add(lbl_ccat, 0, wxEXPAND);
     if (touch) {
         cb_combo_cat_ = new ui::TouchComboBox(
-            combo_detail_scroll_, wxID_ANY, wxSize(-1, FromDIP(field_h)), wxArrayString()
+            combo_detail_scroll_, wxID_ANY, wxSize(-1, Theme::px(this, field_h)), wxArrayString()
         );
         cb_combo_cat_->SetFont(Theme::get_font_body());
-        cb_combo_cat_->SetMinSize(wxSize(FromDIP(120), FromDIP(field_h)));
+        cb_combo_cat_->SetMinSize(wxSize(Theme::px(this, 120), Theme::px(this, field_h)));
         cb_combo_cat_->Bind(wxEVT_COMBOBOX, &InventoryPromotionsPanel::on_combo_cat_chosen, this);
-        combo_col_cat_->Add(cb_combo_cat_, 0, wxEXPAND | wxTOP, FromDIP(6));
+        combo_col_cat_->Add(cb_combo_cat_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     } else {
         ch_combo_cat_ = new wxChoice(combo_detail_scroll_, wxID_ANY);
         ch_combo_cat_->SetFont(Theme::get_font_body());
-        ch_combo_cat_->SetMinSize(wxSize(FromDIP(120), FromDIP(field_h)));
+        ch_combo_cat_->SetMinSize(wxSize(Theme::px(this, 120), Theme::px(this, field_h)));
         ch_combo_cat_->Bind(wxEVT_CHOICE, &InventoryPromotionsPanel::on_combo_cat_chosen, this);
-        combo_col_cat_->Add(ch_combo_cat_, 0, wxEXPAND | wxTOP, FromDIP(6));
+        combo_col_cat_->Add(ch_combo_cat_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
     }
 
-    combo_sku_cat_sizer_->Add(combo_col_sku_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    combo_sku_cat_sizer_->Add(combo_col_sku_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
     combo_sku_cat_sizer_->Add(combo_col_cat_, 0, wxEXPAND);
-    combo_detail_sizer_->Add(combo_sku_cat_sizer_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(combo_sku_cat_sizer_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     combo_cat_box_ = ui::make_text_field(combo_detail_scroll_, txt_combo_category_, field_h, 100, Theme::get_font_body());
     txt_combo_category_->SetHint(wxT("Escribe el nombre de la nueva categoría..."));
     combo_cat_box_->Hide();
-    combo_detail_sizer_->Add(combo_cat_box_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(combo_cat_box_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     // Partes del combo
-    combo_detail_sizer_->Add(new wxStaticLine(combo_detail_scroll_), 0, wxEXPAND | wxTOP | wxBOTTOM, FromDIP(8));
+    combo_detail_sizer_->Add(new wxStaticLine(combo_detail_scroll_), 0, wxEXPAND | wxTOP | wxBOTTOM, Theme::px(this, 8));
     auto* lbl_parts = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxT("Partes del combo"));
     lbl_parts->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_parts->SetForegroundColour(Theme::ColorBrandDeep);
-    combo_detail_sizer_->Add(lbl_parts, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    combo_detail_sizer_->Add(lbl_parts, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     combo_parts_list_ = new wxListView(
-        combo_detail_scroll_, wxID_ANY, wxDefaultPosition, FromDIP(wxSize(-1, touch ? 125 : 105)),
+        combo_detail_scroll_, wxID_ANY, wxDefaultPosition, Theme::px(this, wxSize(-1, touch ? 125 : 105)),
         wxLC_REPORT | wxLC_SINGLE_SEL
     );
     combo_parts_list_->SetFont(Theme::get_font_body());
@@ -1272,12 +1272,12 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     combo_parts_list_->SetForegroundColour(Theme::ColorText);
     combo_parts_list_->InsertColumn(0, wxT("Producto"));
     combo_parts_list_->InsertColumn(1, wxT("Cantidad"));
-    combo_parts_list_->SetMinSize(FromDIP(wxSize(-1, touch ? 125 : 105)));
+    combo_parts_list_->SetMinSize(Theme::px(this, wxSize(-1, touch ? 125 : 105)));
     if (touch) {
         ui::apply_touch_row_height(combo_parts_list_);
     }
     combo_parts_list_->Bind(wxEVT_LIST_ITEM_SELECTED, &InventoryPromotionsPanel::on_combo_part_row_selected, this);
-    combo_detail_sizer_->Add(combo_parts_list_, 0, wxEXPAND | wxBOTTOM, FromDIP(6));
+    combo_detail_sizer_->Add(combo_parts_list_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 6));
 
     auto* lbl_add_part = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxT("Producto y cantidad (1 a 99):"));
     lbl_add_part->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
@@ -1286,21 +1286,21 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     auto* part_in_row = new wxBoxSizer(wxHORIZONTAL);
     if (touch) {
         cb_combo_part_prod_ = new ui::TouchComboBox(
-            combo_detail_scroll_, wxID_ANY, wxSize(-1, FromDIP(field_h)), wxArrayString()
+            combo_detail_scroll_, wxID_ANY, wxSize(-1, Theme::px(this, field_h)), wxArrayString()
         );
         cb_combo_part_prod_->SetFont(Theme::get_font_body());
-        cb_combo_part_prod_->SetMinSize(wxSize(FromDIP(120), FromDIP(field_h)));
-        part_in_row->Add(cb_combo_part_prod_, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        cb_combo_part_prod_->SetMinSize(wxSize(Theme::px(this, 120), Theme::px(this, field_h)));
+        part_in_row->Add(cb_combo_part_prod_, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
     } else {
         ch_combo_part_prod_ = new wxChoice(combo_detail_scroll_, wxID_ANY);
         ch_combo_part_prod_->SetFont(Theme::get_font_body());
-        ch_combo_part_prod_->SetMinSize(wxSize(FromDIP(120), FromDIP(field_h)));
-        part_in_row->Add(ch_combo_part_prod_, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(6));
+        ch_combo_part_prod_->SetMinSize(wxSize(Theme::px(this, 120), Theme::px(this, field_h)));
+        part_in_row->Add(ch_combo_part_prod_, 2, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 6));
     }
     wxWindow* pq_box = ui::make_text_field(combo_detail_scroll_, txt_combo_part_qty_, field_h, 64, Theme::get_font_body());
     txt_combo_part_qty_->ChangeValue(wxT("1"));
     part_in_row->Add(pq_box, 1, wxALIGN_CENTER_VERTICAL);
-    combo_detail_sizer_->Add(part_in_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(part_in_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* part_btn_row = new wxBoxSizer(wxHORIZONTAL);
     btn_combo_part_add_ = new wxButton(combo_detail_scroll_, wxID_ANY, wxT("Agregar parte"));
@@ -1308,7 +1308,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     Theme::style_button_secondary(btn_combo_part_add_, btn_h);
     ensure_btn_fits(btn_combo_part_add_, 120, btn_h);
     btn_combo_part_add_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_part_add, this);
-    part_btn_row->Add(btn_combo_part_add_, 1, wxRIGHT, FromDIP(6));
+    part_btn_row->Add(btn_combo_part_add_, 1, wxRIGHT, Theme::px(this, 6));
 
     btn_combo_part_remove_ = new wxButton(combo_detail_scroll_, wxID_ANY, wxT("Quitar parte"));
     btn_combo_part_remove_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
@@ -1316,7 +1316,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     ensure_btn_fits(btn_combo_part_remove_, 110, btn_h);
     btn_combo_part_remove_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_part_remove, this);
     part_btn_row->Add(btn_combo_part_remove_, 1);
-    combo_detail_sizer_->Add(part_btn_row, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(part_btn_row, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     auto* combo_act_row = new wxBoxSizer(wxHORIZONTAL);
     btn_combo_save_ = new wxButton(combo_detail_scroll_, wxID_ANY, wxT("Guardar combo"));
@@ -1324,7 +1324,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     Theme::style_button_primary(btn_combo_save_, btn_h);
     ensure_btn_fits(btn_combo_save_, 135, btn_h);
     btn_combo_save_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_save, this);
-    combo_act_row->Add(btn_combo_save_, 1, wxRIGHT, FromDIP(6));
+    combo_act_row->Add(btn_combo_save_, 1, wxRIGHT, Theme::px(this, 6));
 
     btn_combo_toggle_active_ = new wxButton(combo_detail_scroll_, wxID_ANY, wxT("Dar de baja"));
     btn_combo_toggle_active_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -1332,7 +1332,7 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     ensure_btn_fits(btn_combo_toggle_active_, 120, btn_h);
     btn_combo_toggle_active_->Bind(wxEVT_BUTTON, &InventoryPromotionsPanel::on_combo_toggle_active, this);
     combo_act_row->Add(btn_combo_toggle_active_, 1);
-    combo_detail_sizer_->Add(combo_act_row, 0, wxEXPAND | wxTOP, FromDIP(10));
+    combo_detail_sizer_->Add(combo_act_row, 0, wxEXPAND | wxTOP, Theme::px(this, 10));
     // B22: el impuesto de un combo lo da el combo (solo con inventory.manage_products, y ya guardado). En fila propia:
     // junto a «Guardar» y «Dar de baja» no cabe a 960 de ancho.
     if (tax_service_ && account_service_ && account_service_->has_permission("inventory.manage_products")) {
@@ -1347,13 +1347,13 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
             ProductTaxDialog dlg(this, tax_service_, editing_combo_id_, name);
             if (dlg.ShowModal() == wxID_OK) set_combo_feedback("Impuesto y claves guardados.", false);
         });
-        combo_detail_sizer_->Add(btn_combo_tax_, 0, wxTOP, FromDIP(6));
+        combo_detail_sizer_->Add(btn_combo_tax_, 0, wxTOP, Theme::px(this, 6));
     }
 
     lbl_combo_feedback_ = new wxStaticText(combo_detail_scroll_, wxID_ANY, wxEmptyString);
     lbl_combo_feedback_->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
     lbl_combo_feedback_->Hide();
-    combo_detail_sizer_->Add(lbl_combo_feedback_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(lbl_combo_feedback_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     pnl_combo_costing_ = new wxPanel(combo_detail_scroll_, wxID_ANY);
     pnl_combo_costing_->SetBackgroundColour(Theme::ColorSurfaceSubtle);
@@ -1363,15 +1363,15 @@ void InventoryPromotionsPanel::build_combos_tab(wxWindow* parent) {
     cc_s->Add(lbl_combo_cost_, 0, wxEXPAND);
     lbl_combo_margin_ = new wxStaticText(pnl_combo_costing_, wxID_ANY, wxEmptyString);
     lbl_combo_margin_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-    cc_s->Add(lbl_combo_margin_, 0, wxEXPAND | wxTOP, FromDIP(4));
+    cc_s->Add(lbl_combo_margin_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
     auto* cc_outer = new wxBoxSizer(wxVERTICAL);
-    cc_outer->Add(cc_s, 1, wxEXPAND | wxALL, FromDIP(8));
+    cc_outer->Add(cc_s, 1, wxEXPAND | wxALL, Theme::px(this, 8));
     pnl_combo_costing_->SetSizer(cc_outer);
     pnl_combo_costing_->Hide();
-    combo_detail_sizer_->Add(pnl_combo_costing_, 0, wxEXPAND | wxTOP, FromDIP(6));
+    combo_detail_sizer_->Add(pnl_combo_costing_, 0, wxEXPAND | wxTOP, Theme::px(this, 6));
 
     combo_detail_scroll_->SetSizer(combo_detail_sizer_);
-    detail_outer->Add(combo_detail_scroll_, 1, wxEXPAND | wxALL, FromDIP(16));
+    detail_outer->Add(combo_detail_scroll_, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     combo_detail_card_->SetSizer(detail_outer);
     combo_split_->Add(combo_detail_card_, 10, wxEXPAND);
 
@@ -1586,7 +1586,7 @@ void InventoryPromotionsPanel::apply_promo_list_filter(const std::string& keep_i
         if (last_promo_row_detail_.empty()) {
             lbl_promo_row_detail_->Hide();
         } else {
-            const int w_wrap = std::max(FromDIP(180), promo_list_card_->GetClientSize().GetWidth() - FromDIP(36));
+            const int w_wrap = std::max(Theme::px(this, 180), promo_list_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
             wrap_static_text_deterministic(lbl_promo_row_detail_, wxString::FromUTF8(last_promo_row_detail_), w_wrap);
             lbl_promo_row_detail_->Show();
         }
@@ -1607,7 +1607,7 @@ void InventoryPromotionsPanel::apply_promo_list_filter(const std::string& keep_i
         promo_list_->Show();
     }
     if (lbl_promo_empty_->IsShown()) {
-        lbl_promo_empty_->Wrap(std::max(FromDIP(160), promo_list_card_->GetClientSize().GetWidth() - FromDIP(28)));
+        lbl_promo_empty_->Wrap(std::max(Theme::px(this, 160), promo_list_card_->GetClientSize().GetWidth() - Theme::px(this, 28)));
     }
 
     promo_list_card_->Layout();
@@ -1731,7 +1731,7 @@ void InventoryPromotionsPanel::apply_responsive_layout() {
     const int panel_w = GetClientSize().GetWidth();
     if (panel_w <= 0) return;
 
-    const bool want_wide = panel_w >= FromDIP(kWideSplitThresholdLogical);
+    const bool want_wide = panel_w >= Theme::px(this, kWideSplitThresholdLogical);
     if (want_wide != wide_split_active_) {
         wide_split_active_ = want_wide;
         if (promo_split_ && promo_list_card_ && promo_detail_card_) {
@@ -1803,7 +1803,7 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
     auto run_pass = [&](int inner_w) {
         // Regla B: Nombre inline (umbral calculado con controles reales; referencia ~392 lógicos)
         if (promo_name_sizer_ && lbl_promo_name_ && pname_box_) {
-            const int name_min_w = lbl_promo_name_->GetBestSize().GetWidth() + FromDIP(8) + FromDIP(320);
+            const int name_min_w = lbl_promo_name_->GetBestSize().GetWidth() + Theme::px(this, 8) + Theme::px(this, 320);
             const bool want_inline = inner_w >= name_min_w;
             if (want_inline != promo_name_inline_) {
                 promo_name_inline_ = want_inline;
@@ -1811,12 +1811,12 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                 if (auto* it_l = promo_name_sizer_->GetItem(lbl_promo_name_)) {
                     it_l->SetProportion(0);
                     it_l->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                    it_l->SetBorder(want_inline ? FromDIP(8) : 0);
+                    it_l->SetBorder(want_inline ? Theme::px(this, 8) : 0);
                 }
                 if (auto* it_b = promo_name_sizer_->GetItem(pname_box_)) {
                     it_b->SetProportion(want_inline ? 1 : 0);
                     it_b->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                    it_b->SetBorder(want_inline ? 0 : FromDIP(2));
+                    it_b->SetBorder(want_inline ? 0 : Theme::px(this, 2));
                 }
             }
         }
@@ -1826,10 +1826,10 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
             wxClientDC kdc(lbl_kind_);
             kdc.SetFont(lbl_kind_->GetFont());
             const int short_kind_w = kdc.GetTextExtent(wxT("Tipo:")).GetWidth();
-            const int btns_w = btn_kind_percent_->GetBestSize().GetWidth() + FromDIP(6) +
-                               btn_kind_fixed_->GetBestSize().GetWidth() + FromDIP(6) +
+            const int btns_w = btn_kind_percent_->GetBestSize().GetWidth() + Theme::px(this, 6) +
+                               btn_kind_fixed_->GetBestSize().GetWidth() + Theme::px(this, 6) +
                                btn_kind_nxm_->GetBestSize().GetWidth();
-            const int kind_min_w = short_kind_w + FromDIP(8) + btns_w + FromDIP(4);
+            const int kind_min_w = short_kind_w + Theme::px(this, 8) + btns_w + Theme::px(this, 4);
             const bool want_inline = inner_w >= kind_min_w;
             if (want_inline != promo_kind_inline_) {
                 promo_kind_inline_ = want_inline;
@@ -1838,12 +1838,12 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                 if (auto* il = promo_kind_outer_->GetItem(lbl_kind_)) {
                     il->SetProportion(0);
                     il->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                    il->SetBorder(want_inline ? FromDIP(8) : 0);
+                    il->SetBorder(want_inline ? Theme::px(this, 8) : 0);
                 }
                 if (auto* iw = promo_kind_outer_->GetItem(kind_wrap_)) {
                     iw->SetProportion(want_inline ? 1 : 0);
                     iw->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                    iw->SetBorder(want_inline ? 0 : FromDIP(4));
+                    iw->SetBorder(want_inline ? 0 : Theme::px(this, 4));
                 }
             }
         }
@@ -1851,10 +1851,10 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
         // Regla C: Campos de valor inline (umbral calculado; referencia ~410 lógicos)
         if (kp_sizer_ && kf_sizer_ && col_buy_sizer_ && col_pay_sizer_ &&
             lbl_pct_ && lbl_fix_ && lbl_buy_ && lbl_pay_) {
-            const int pct_min = lbl_pct_->GetBestSize().GetWidth() + FromDIP(8) + FromDIP(140);
-            const int fix_min = lbl_fix_->GetBestSize().GetWidth() + FromDIP(8) + FromDIP(140);
-            const int nxm_min = lbl_buy_->GetBestSize().GetWidth() + FromDIP(6) + FromDIP(90) +
-                                FromDIP(12) + lbl_pay_->GetBestSize().GetWidth() + FromDIP(6) + FromDIP(90);
+            const int pct_min = lbl_pct_->GetBestSize().GetWidth() + Theme::px(this, 8) + Theme::px(this, 140);
+            const int fix_min = lbl_fix_->GetBestSize().GetWidth() + Theme::px(this, 8) + Theme::px(this, 140);
+            const int nxm_min = lbl_buy_->GetBestSize().GetWidth() + Theme::px(this, 6) + Theme::px(this, 90) +
+                                Theme::px(this, 12) + lbl_pay_->GetBestSize().GetWidth() + Theme::px(this, 6) + Theme::px(this, 90);
             const int val_min_w = std::max({pct_min, fix_min, nxm_min});
             const bool want_inline = inner_w >= val_min_w;
             if (want_inline != promo_val_inline_) {
@@ -1864,12 +1864,12 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                     if (auto* il = sz->GetItem(lbl)) {
                         il->SetProportion(0);
                         il->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                        il->SetBorder(want_inline ? FromDIP(gap_dp) : 0);
+                        il->SetBorder(want_inline ? Theme::px(this, gap_dp) : 0);
                     }
                     if (auto* ib = sz->GetItem(box)) {
                         ib->SetProportion(want_inline ? 1 : 0);
                         ib->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                        ib->SetBorder(want_inline ? 0 : FromDIP(2));
+                        ib->SetBorder(want_inline ? 0 : Theme::px(this, 2));
                     }
                 };
                 set_pair(kp_sizer_, lbl_pct_, pct_box_, 8);
@@ -1884,9 +1884,9 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
 
         // Regla D: "A qué aplica:" inline (umbral calculado; referencia ~460 lógicos Táctil, ~390 Estándar)
         if (promo_scope_outer_ && lbl_scope_ && scope_row_sizer_ && btn_scope_product_ && btn_scope_category_) {
-            const int scope_min_w = lbl_scope_->GetBestSize().GetWidth() + FromDIP(8) +
-                                    btn_scope_product_->GetBestSize().GetWidth() + FromDIP(6) +
-                                    btn_scope_category_->GetBestSize().GetWidth() + FromDIP(8);
+            const int scope_min_w = lbl_scope_->GetBestSize().GetWidth() + Theme::px(this, 8) +
+                                    btn_scope_product_->GetBestSize().GetWidth() + Theme::px(this, 6) +
+                                    btn_scope_category_->GetBestSize().GetWidth() + Theme::px(this, 8);
             const bool want_inline = inner_w >= scope_min_w;
             if (want_inline != promo_scope_inline_) {
                 promo_scope_inline_ = want_inline;
@@ -1894,24 +1894,24 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                 if (auto* il = promo_scope_outer_->GetItem(lbl_scope_)) {
                     il->SetProportion(0);
                     il->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                    il->SetBorder(want_inline ? FromDIP(8) : 0);
+                    il->SetBorder(want_inline ? Theme::px(this, 8) : 0);
                 }
                 if (auto* ir = promo_scope_outer_->GetItem(scope_row_sizer_)) {
                     ir->SetProportion(want_inline ? 1 : 0);
                     ir->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                    ir->SetBorder(want_inline ? 0 : FromDIP(4));
+                    ir->SetBorder(want_inline ? 0 : Theme::px(this, 4));
                 }
             }
         }
 
         // Regla E: Prioridad + campo + ayuda inline (umbral calculado; referencia ~430 lógicos)
-        int prio_hint_wrap_w = std::max(FromDIP(140), inner_w - FromDIP(12));
+        int prio_hint_wrap_w = std::max(Theme::px(this, 140), inner_w - Theme::px(this, 12));
         if (promo_prio_sizer_ && lbl_prio_ && prio_box_ && lbl_priority_hint_) {
             wxClientDC pdc(lbl_prio_);
             pdc.SetFont(lbl_prio_->GetFont());
             const int short_lbl_w = pdc.GetTextExtent(wxT("Prioridad:")).GetWidth();
-            const int box_min_w = std::max(FromDIP(84), prio_box_->GetMinSize().GetWidth());
-            const int prio_min_w = short_lbl_w + FromDIP(8) + box_min_w + FromDIP(10) + FromDIP(220);
+            const int box_min_w = std::max(Theme::px(this, 84), prio_box_->GetMinSize().GetWidth());
+            const int prio_min_w = short_lbl_w + Theme::px(this, 8) + box_min_w + Theme::px(this, 10) + Theme::px(this, 220);
             const bool want_inline = inner_w >= prio_min_w;
             if (want_inline != promo_prio_inline_) {
                 promo_prio_inline_ = want_inline;
@@ -1920,35 +1920,35 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                 if (auto* il = promo_prio_sizer_->GetItem(lbl_prio_)) {
                     il->SetProportion(0);
                     il->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                    il->SetBorder(want_inline ? FromDIP(8) : 0);
+                    il->SetBorder(want_inline ? Theme::px(this, 8) : 0);
                 }
                 if (auto* ib = promo_prio_sizer_->GetItem(prio_box_)) {
                     ib->SetProportion(0);
                     ib->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : (wxEXPAND | wxTOP));
-                    ib->SetBorder(want_inline ? FromDIP(10) : FromDIP(2));
+                    ib->SetBorder(want_inline ? Theme::px(this, 10) : Theme::px(this, 2));
                 }
                 if (auto* ih = promo_prio_sizer_->GetItem(lbl_priority_hint_)) {
                     ih->SetProportion(want_inline ? 1 : 0);
                     ih->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                    ih->SetBorder(want_inline ? 0 : FromDIP(2));
+                    ih->SetBorder(want_inline ? 0 : Theme::px(this, 2));
                 }
             }
             if (promo_prio_inline_) {
                 const int lbl_actual_w = std::max(short_lbl_w, lbl_prio_->GetBestSize().GetWidth());
                 prio_hint_wrap_w = std::max(
-                    FromDIP(120),
-                    inner_w - lbl_actual_w - FromDIP(8) - box_min_w - FromDIP(10) - FromDIP(12)
+                    Theme::px(this, 120),
+                    inner_w - lbl_actual_w - Theme::px(this, 8) - box_min_w - Theme::px(this, 10) - Theme::px(this, 12)
                 );
             }
         }
 
         // Regla F: Vigencia 4 columnas vs 2x2 (umbral calculado; referencia ~440 lógicos)
         if (vig_grid_ && lbl_df_ && lbl_dt_ && lbl_tf_ && lbl_tt_) {
-            const int w_df = std::max(lbl_df_->GetBestSize().GetWidth() + FromDIP(4), FromDIP(112));
-            const int w_dt = std::max(lbl_dt_->GetBestSize().GetWidth() + FromDIP(4), FromDIP(112));
-            const int w_tf = std::max(lbl_tf_->GetBestSize().GetWidth() + FromDIP(4), FromDIP(86));
-            const int w_tt = std::max(lbl_tt_->GetBestSize().GetWidth() + FromDIP(4), FromDIP(86));
-            const int vig_4col_min_w = w_df + w_dt + w_tf + w_tt + 3 * FromDIP(8) + FromDIP(8);
+            const int w_df = std::max(lbl_df_->GetBestSize().GetWidth() + Theme::px(this, 4), Theme::px(this, 112));
+            const int w_dt = std::max(lbl_dt_->GetBestSize().GetWidth() + Theme::px(this, 4), Theme::px(this, 112));
+            const int w_tf = std::max(lbl_tf_->GetBestSize().GetWidth() + Theme::px(this, 4), Theme::px(this, 86));
+            const int w_tt = std::max(lbl_tt_->GetBestSize().GetWidth() + Theme::px(this, 4), Theme::px(this, 86));
+            const int vig_4col_min_w = w_df + w_dt + w_tf + w_tt + 3 * Theme::px(this, 8) + Theme::px(this, 8);
             const bool want_4col = inner_w >= vig_4col_min_w;
             if (want_4col != promo_vig_4col_) {
                 promo_vig_4col_ = want_4col;
@@ -1978,10 +1978,10 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                         chk_weekdays_[d]->GetMinSize().GetWidth(),
                         chk_weekdays_[d]->GetBestSize().GetWidth()
                     );
-                    if (d < 6) chks_w += FromDIP(4);
+                    if (d < 6) chks_w += Theme::px(this, 4);
                 }
             }
-            const int days_min_w = short_days_w + FromDIP(8) + chks_w + FromDIP(4);
+            const int days_min_w = short_days_w + Theme::px(this, 8) + chks_w + Theme::px(this, 4);
             const bool want_inline = inner_w >= days_min_w;
             if (want_inline != promo_days_inline_) {
                 promo_days_inline_ = want_inline;
@@ -1990,17 +1990,17 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
                 if (auto* il = promo_days_outer_->GetItem(lbl_days_)) {
                     il->SetProportion(0);
                     il->SetFlag(want_inline ? (wxALIGN_CENTER_VERTICAL | wxRIGHT) : wxEXPAND);
-                    il->SetBorder(want_inline ? FromDIP(8) : 0);
+                    il->SetBorder(want_inline ? Theme::px(this, 8) : 0);
                 }
                 if (auto* iw = promo_days_outer_->GetItem(days_wrap_)) {
                     iw->SetProportion(want_inline ? 1 : 0);
                     iw->SetFlag(want_inline ? wxALIGN_CENTER_VERTICAL : (wxEXPAND | wxTOP));
-                    iw->SetBorder(want_inline ? 0 : FromDIP(2));
+                    iw->SetBorder(want_inline ? 0 : Theme::px(this, 2));
                 }
             }
         }
 
-        const int wrap_w = std::max(FromDIP(140), inner_w - FromDIP(12));
+        const int wrap_w = std::max(Theme::px(this, 140), inner_w - Theme::px(this, 12));
         if (lbl_sp_hint_ && pnl_scope_product_ && pnl_scope_product_->IsShown()) {
             wrap_static_text_deterministic(lbl_sp_hint_, wxString::FromUTF8(kPromoScopeHintUtf8), wrap_w);
             pnl_scope_product_->Layout();
@@ -2017,14 +2017,14 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
         }
 
         if (promo_products_list_ && pnl_scope_product_ && pnl_scope_product_->IsShown()) {
-            const int base_h = FromDIP(touch ? (last_promo_feedback_.empty() ? 116 : 90) : 108);
+            const int base_h = Theme::px(this, touch ? (last_promo_feedback_.empty() ? 116 : 90) : 108);
             promo_products_list_->SetMinSize(wxSize(-1, base_h));
             pnl_scope_product_->Layout();
             promo_detail_sizer_->Layout();
             const int avail_h = promo_detail_scroll_->GetClientSize().GetHeight();
             const int min_h = promo_detail_sizer_->GetMinSize().GetHeight();
-            if (avail_h > min_h + FromDIP(8)) {
-                const int extra = avail_h - min_h - FromDIP(4);
+            if (avail_h > min_h + Theme::px(this, 8)) {
+                const int extra = avail_h - min_h - Theme::px(this, 4);
                 promo_products_list_->SetMinSize(wxSize(-1, base_h + extra));
                 pnl_scope_product_->Layout();
             }
@@ -2036,9 +2036,9 @@ void InventoryPromotionsPanel::update_promo_detail_scroll() {
         if (promo_detail_card_) promo_detail_card_->Layout();
     };
 
-    const int w1 = std::max(FromDIP(180), promo_detail_scroll_->GetClientSize().GetWidth());
+    const int w1 = std::max(Theme::px(this, 180), promo_detail_scroll_->GetClientSize().GetWidth());
     run_pass(w1);
-    const int w2 = std::max(FromDIP(180), promo_detail_scroll_->GetClientSize().GetWidth());
+    const int w2 = std::max(Theme::px(this, 180), promo_detail_scroll_->GetClientSize().GetWidth());
     if (w2 != w1) {
         run_pass(w2);
     }
@@ -2236,7 +2236,7 @@ void InventoryPromotionsPanel::apply_combo_list_filter(const std::string& keep_i
         combo_list_->Show();
     }
     if (lbl_combo_empty_->IsShown()) {
-        lbl_combo_empty_->Wrap(std::max(FromDIP(160), combo_list_card_->GetClientSize().GetWidth() - FromDIP(28)));
+        lbl_combo_empty_->Wrap(std::max(Theme::px(this, 160), combo_list_card_->GetClientSize().GetWidth() - Theme::px(this, 28)));
     }
 
     combo_list_card_->Layout();
@@ -2386,8 +2386,8 @@ void InventoryPromotionsPanel::update_combo_detail_scroll() {
 
     auto run_pass = [&](int inner_w) {
         if (combo_sku_cat_sizer_ && combo_col_sku_ && combo_col_cat_ && lbl_combo_sku_) {
-            const int sku_min = std::max(lbl_combo_sku_->GetBestSize().GetWidth() + FromDIP(16), FromDIP(120));
-            const int sku_cat_min_w = sku_min + FromDIP(8) + FromDIP(170);
+            const int sku_min = std::max(lbl_combo_sku_->GetBestSize().GetWidth() + Theme::px(this, 16), Theme::px(this, 120));
+            const int sku_cat_min_w = sku_min + Theme::px(this, 8) + Theme::px(this, 170);
             const bool want_horiz = inner_w >= sku_cat_min_w;
             if (want_horiz != combo_sku_cat_horizontal_) {
                 combo_sku_cat_horizontal_ = want_horiz;
@@ -2395,7 +2395,7 @@ void InventoryPromotionsPanel::update_combo_detail_scroll() {
                 if (auto* it_s = combo_sku_cat_sizer_->GetItem(combo_col_sku_)) {
                     it_s->SetProportion(want_horiz ? 35 : 0);
                     it_s->SetFlag(want_horiz ? (wxEXPAND | wxRIGHT) : (wxEXPAND | wxBOTTOM));
-                    it_s->SetBorder(FromDIP(want_horiz ? 8 : 6));
+                    it_s->SetBorder(Theme::px(this, want_horiz ? 8 : 6));
                 }
                 if (auto* it_c = combo_sku_cat_sizer_->GetItem(combo_col_cat_)) {
                     it_c->SetProportion(want_horiz ? 65 : 0);
@@ -2405,7 +2405,7 @@ void InventoryPromotionsPanel::update_combo_detail_scroll() {
             }
         }
 
-        const int wrap_w = std::max(FromDIP(140), inner_w - FromDIP(12));
+        const int wrap_w = std::max(Theme::px(this, 140), inner_w - Theme::px(this, 12));
         if (lbl_combo_feedback_) {
             const bool has_fb = !last_combo_feedback_.empty();
             lbl_combo_feedback_->Show(has_fb);
@@ -2414,7 +2414,7 @@ void InventoryPromotionsPanel::update_combo_detail_scroll() {
             }
         }
         if (pnl_combo_costing_ && pnl_combo_costing_->IsShown()) {
-            const int cw = std::max(FromDIP(140), inner_w - FromDIP(22));
+            const int cw = std::max(Theme::px(this, 140), inner_w - Theme::px(this, 22));
             if (lbl_combo_cost_ && !last_combo_cost_text_.empty()) {
                 wrap_static_text_deterministic(lbl_combo_cost_, wxString::FromUTF8(last_combo_cost_text_), cw);
             }
@@ -2429,9 +2429,9 @@ void InventoryPromotionsPanel::update_combo_detail_scroll() {
         if (combo_detail_card_) combo_detail_card_->Layout();
     };
 
-    const int w1 = std::max(FromDIP(180), combo_detail_scroll_->GetClientSize().GetWidth());
+    const int w1 = std::max(Theme::px(this, 180), combo_detail_scroll_->GetClientSize().GetWidth());
     run_pass(w1);
-    const int w2 = std::max(FromDIP(180), combo_detail_scroll_->GetClientSize().GetWidth());
+    const int w2 = std::max(Theme::px(this, 180), combo_detail_scroll_->GetClientSize().GetWidth());
     if (w2 != w1) {
         run_pass(w2);
     }
@@ -2570,7 +2570,7 @@ void InventoryPromotionsPanel::on_promo_row_selected(wxListEvent& event) {
     last_promo_row_detail_ = p.name + " — " + p.summary_text + " · " + format_promo_applies(p) +
                              " · " + p.validity_text + " · " + format_promo_status(p);
     if (lbl_promo_row_detail_) {
-        const int w_wrap = std::max(FromDIP(180), promo_list_card_->GetClientSize().GetWidth() - FromDIP(36));
+        const int w_wrap = std::max(Theme::px(this, 180), promo_list_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
         wrap_static_text_deterministic(lbl_promo_row_detail_, wxString::FromUTF8(last_promo_row_detail_), w_wrap);
         lbl_promo_row_detail_->Show();
         promo_list_card_->Layout();
@@ -2973,7 +2973,7 @@ void InventoryPromotionsPanel::on_size(wxSizeEvent& event) {
             update_promo_products_columns();
             update_promo_detail_scroll();
             if (lbl_promo_row_detail_ && lbl_promo_row_detail_->IsShown()) {
-                const int w_wrap = std::max(FromDIP(180), promo_list_card_->GetClientSize().GetWidth() - FromDIP(36));
+                const int w_wrap = std::max(Theme::px(this, 180), promo_list_card_->GetClientSize().GetWidth() - Theme::px(this, 36));
                 wrap_static_text_deterministic(lbl_promo_row_detail_, wxString::FromUTF8(last_promo_row_detail_), w_wrap);
                 promo_list_card_->Layout();
             }

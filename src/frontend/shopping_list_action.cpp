@@ -13,8 +13,8 @@ wxButton* create_shopping_list_button(wxWindow* parent, int btn_h_logical) {
     const int text_w = btn->GetTextExtent(btn->GetLabel()).GetWidth();
     btn->InvalidateBestSize();
     const wxSize best = btn->GetBestSize();
-    const int w = std::max(text_w + parent->FromDIP(Theme::is_touch() ? 36 : 28), best.GetWidth());
-    btn->SetMinSize(wxSize(w, std::max(parent->FromDIP(btn_h_logical), best.GetHeight())));
+    const int w = std::max(text_w + Theme::px(parent, Theme::is_touch() ? 36 : 28), best.GetWidth());
+    btn->SetMinSize(wxSize(w, std::max(Theme::px(parent, btn_h_logical), best.GetHeight())));
     btn->SetToolTip(wxString::FromUTF8("Imprime en la impresora de tickets lo que está en poco o agotado"));
     return btn;
 }

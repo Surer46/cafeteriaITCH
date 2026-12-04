@@ -80,21 +80,21 @@ wxString UpdateNotesDialog::format_size_mb(std::int64_t bytes) {
 void UpdateNotesDialog::setup_ui() {
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 50 : 38;
-    const int dlg_w = FromDIP(touch ? 680 : 580);
-    const int dlg_h = FromDIP(touch ? 540 : 470);
+    const int dlg_w = Theme::px(this, touch ? 680 : 580);
+    const int dlg_h = Theme::px(this, touch ? 540 : 470);
 
     auto* root = new wxBoxSizer(wxVERTICAL);
 
     lbl_heading_ = new wxStaticText(this, wxID_ANY, wxT("Novedades de la actualización"));
     lbl_heading_->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_heading_->SetForegroundColour(Theme::ColorBrandDeep);
-    root->Add(lbl_heading_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(18));
+    root->Add(lbl_heading_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 18));
 
     lbl_size_ = new wxStaticText(this, wxID_ANY, wxT("Tamaño de la descarga: —"));
     lbl_size_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_size_->SetForegroundColour(Theme::ColorTextSecondary);
-    root->Add(lbl_size_, 0, wxLEFT | wxRIGHT, FromDIP(18));
-    root->AddSpacer(FromDIP(2));
+    root->Add(lbl_size_, 0, wxLEFT | wxRIGHT, Theme::px(this, 18));
+    root->AddSpacer(Theme::px(this, 2));
 
     auto* card_notes = new CardPanel(this);
     card_notes->set_card_background(Theme::ColorSurface);
@@ -103,17 +103,17 @@ void UpdateNotesDialog::setup_ui() {
     auto* lbl_notes_cap = new wxStaticText(card_notes, wxID_ANY, wxT("Lo que cambia en esta versión:"));
     lbl_notes_cap->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_notes_cap->SetForegroundColour(Theme::ColorText);
-    notes_card_sizer->Add(lbl_notes_cap, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    notes_card_sizer->Add(lbl_notes_cap, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     notes_scroll_ = new wxScrolledWindow(card_notes, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
     notes_scroll_->SetBackgroundColour(Theme::ColorSurface);
-    notes_scroll_->SetScrollRate(0, FromDIP(14));
+    notes_scroll_->SetScrollRate(0, Theme::px(this, 14));
     notes_sizer_ = new wxBoxSizer(wxVERTICAL);
     notes_scroll_->SetSizer(notes_sizer_);
-    notes_card_sizer->Add(notes_scroll_, 1, wxEXPAND | wxALL, FromDIP(12));
+    notes_card_sizer->Add(notes_scroll_, 1, wxEXPAND | wxALL, Theme::px(this, 12));
 
     card_notes->SetSizer(notes_card_sizer);
-    root->Add(card_notes, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    root->Add(card_notes, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     lbl_install_note_ = new wxStaticText(
         this,
@@ -125,9 +125,9 @@ void UpdateNotesDialog::setup_ui() {
     set_wrapped_static_text(
         lbl_install_note_,
         wxT("Se instalará cuando cierres el programa; Windows pedirá permiso para hacer cambios. Tus datos se conservan."),
-        dlg_w - FromDIP(48)
+        dlg_w - Theme::px(this, 48)
     );
-    root->Add(lbl_install_note_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    root->Add(lbl_install_note_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     // Área de progreso o listo
     card_progress_ = new CardPanel(this);
@@ -137,14 +137,14 @@ void UpdateNotesDialog::setup_ui() {
     lbl_progress_ = new wxStaticText(card_progress_, wxID_ANY, wxEmptyString);
     lbl_progress_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_progress_->SetForegroundColour(Theme::ColorBrandDeep);
-    prog_sizer->Add(lbl_progress_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    prog_sizer->Add(lbl_progress_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
-    gauge_progress_ = new wxGauge(card_progress_, wxID_ANY, 100, wxDefaultPosition, wxSize(-1, FromDIP(18)));
-    prog_sizer->Add(gauge_progress_, 0, wxEXPAND | wxALL, FromDIP(12));
+    gauge_progress_ = new wxGauge(card_progress_, wxID_ANY, 100, wxDefaultPosition, wxSize(-1, Theme::px(this, 18)));
+    prog_sizer->Add(gauge_progress_, 0, wxEXPAND | wxALL, Theme::px(this, 12));
 
     card_progress_->SetSizer(prog_sizer);
     card_progress_->Hide();
-    root->Add(card_progress_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    root->Add(card_progress_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     // Área de error de descarga / verificación
     pnl_error_ = new wxPanel(this, wxID_ANY);
@@ -153,10 +153,10 @@ void UpdateNotesDialog::setup_ui() {
     lbl_error_ = new wxStaticText(pnl_error_, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    err_sizer->Add(lbl_error_, 0, wxEXPAND | wxALL, FromDIP(12));
+    err_sizer->Add(lbl_error_, 0, wxEXPAND | wxALL, Theme::px(this, 12));
     pnl_error_->SetSizer(err_sizer);
     pnl_error_->Hide();
-    root->Add(pnl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+    root->Add(pnl_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
     auto* btn_row = new wxBoxSizer(wxHORIZONTAL);
     btn_row->AddStretchSpacer(1);
@@ -165,7 +165,7 @@ void UpdateNotesDialog::setup_ui() {
     Theme::style_button_secondary(btn_secondary_, btn_h);
     Theme::ensure_button_min_size(btn_secondary_, 130, btn_h);
     btn_secondary_->Bind(wxEVT_BUTTON, &UpdateNotesDialog::on_secondary_action, this);
-    btn_row->Add(btn_secondary_, 0, wxRIGHT, FromDIP(10));
+    btn_row->Add(btn_secondary_, 0, wxRIGHT, Theme::px(this, 10));
 
     btn_primary_ = new wxButton(this, wxID_ANY, wxT("Descargar e instalar al cerrar"));
     Theme::style_button_primary(btn_primary_, btn_h);
@@ -173,24 +173,24 @@ void UpdateNotesDialog::setup_ui() {
     btn_primary_->Bind(wxEVT_BUTTON, &UpdateNotesDialog::on_primary_action, this);
     btn_row->Add(btn_primary_, 0);
 
-    root->Add(btn_row, 0, wxEXPAND | wxALL, FromDIP(16));
+    root->Add(btn_row, 0, wxEXPAND | wxALL, Theme::px(this, 16));
 
     SetSizer(root);
-    SetMinSize(wxSize(FromDIP(touch ? 620 : 520), FromDIP(touch ? 460 : 400)));
+    SetMinSize(wxSize(Theme::px(this, touch ? 620 : 520), Theme::px(this, touch ? 460 : 400)));
     SetClientSize(wxSize(dlg_w, dlg_h));
 }
 
 void UpdateNotesDialog::rebuild_notes(const contracts::UpdateStatusDto& st) {
     notes_sizer_->Clear(true);
     const int client_w = notes_scroll_->GetClientSize().GetWidth();
-    const int wrap_w = std::max(FromDIP(280), (client_w > 0 ? client_w : FromDIP(480)) - FromDIP(24));
+    const int wrap_w = std::max(Theme::px(this, 280), (client_w > 0 ? client_w : Theme::px(this, 480)) - Theme::px(this, 24));
 
     if (st.notes.empty()) {
         auto* lbl = new wxStaticText(notes_scroll_, wxID_ANY, wxT("• Mejoras generales del programa."));
         lbl->SetFont(Theme::get_font_body());
         lbl->SetForegroundColour(Theme::ColorText);
         lbl->Wrap(wrap_w);
-        notes_sizer_->Add(lbl, 0, wxBOTTOM, FromDIP(6));
+        notes_sizer_->Add(lbl, 0, wxBOTTOM, Theme::px(this, 6));
     } else {
         for (const auto& line : st.notes) {
             const wxString item_wx = wxT("• ") + wxString::FromUTF8(line.c_str());
@@ -198,7 +198,7 @@ void UpdateNotesDialog::rebuild_notes(const contracts::UpdateStatusDto& st) {
             lbl->SetFont(Theme::get_font_body());
             lbl->SetForegroundColour(Theme::ColorText);
             lbl->Wrap(wrap_w);
-            notes_sizer_->Add(lbl, 0, wxBOTTOM, FromDIP(6));
+            notes_sizer_->Add(lbl, 0, wxBOTTOM, Theme::px(this, 6));
         }
     }
 
@@ -237,7 +237,7 @@ void UpdateNotesDialog::apply_status(const contracts::UpdateStatusDto& st) {
     }
     const bool touch = Theme::is_touch();
     const int btn_h = touch ? 50 : 38;
-    const int wrap_w = std::max(FromDIP(280), GetClientSize().GetWidth() - FromDIP(48));
+    const int wrap_w = std::max(Theme::px(this, 280), GetClientSize().GetWidth() - Theme::px(this, 48));
 
     const wxString ver_wx = wxString::FromUTF8(st.available_version.c_str());
     if (!ver_wx.empty()) {
@@ -321,7 +321,7 @@ void UpdateNotesDialog::apply_status(const contracts::UpdateStatusDto& st) {
             const wxString err_msg = (st.download_error_kind == "INVALID")
                 ? wxT("La descarga no es válida y se descartó. No se instaló nada.")
                 : wxString::FromUTF8(st.error_message.c_str());
-            set_wrapped_static_text(lbl_error_, err_msg, wrap_w - FromDIP(24));
+            set_wrapped_static_text(lbl_error_, err_msg, wrap_w - Theme::px(this, 24));
             pnl_error_->Show();
 
             btn_secondary_->SetLabel(wxT("Ahora no"));
@@ -383,7 +383,7 @@ void UpdateNotesDialog::on_primary_action(wxCommandEvent&) {
         set_wrapped_static_text(
             lbl_error_,
             wxString::FromUTF8(res.error_message().c_str()),
-            std::max(FromDIP(260), GetClientSize().GetWidth() - FromDIP(72))
+            std::max(Theme::px(this, 260), GetClientSize().GetWidth() - Theme::px(this, 72))
         );
         pnl_error_->Show();
         Layout();

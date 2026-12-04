@@ -27,7 +27,7 @@ void BackofficeSettingsPanel::setup_ui() {
 
     scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxHSCROLL);
     scroll_->SetBackgroundColour(Theme::ColorBackground);
-    scroll_->SetScrollRate(1, FromDIP(16));
+    scroll_->SetScrollRate(1, Theme::px(this, 16));
 
     scroll_sizer_ = new wxBoxSizer(wxVERTICAL);
 
@@ -40,7 +40,7 @@ void BackofficeSettingsPanel::setup_ui() {
     auto* lbl_title = new wxStaticText(screen_card, wxID_ANY, wxT("Pantalla de este equipo"));
     lbl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    card_sizer->Add(lbl_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    card_sizer->Add(lbl_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_subtitle_ = new wxStaticText(
         screen_card,
@@ -49,11 +49,11 @@ void BackofficeSettingsPanel::setup_ui() {
     );
     lbl_subtitle_->SetFont(Theme::get_font_body());
     lbl_subtitle_->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_subtitle_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, FromDIP(16));
+    card_sizer->Add(lbl_subtitle_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, Theme::px(this, 16));
 
     options_sizer_ = new wxBoxSizer(wxHORIZONTAL);
     auto* options_sizer = options_sizer_;
-    const int btn_h = FromDIP(Theme::is_touch() ? 56 : 48);
+    const int btn_h = Theme::px(this, Theme::is_touch() ? 56 : 48);
 
     auto build_option_tile = [this, screen_card, btn_h](
                                  CardPanel*& out_card,
@@ -71,16 +71,16 @@ void BackofficeSettingsPanel::setup_ui() {
         out_btn->Bind(wxEVT_BUTTON, [this, target_profile](wxCommandEvent&) {
             on_select_profile(target_profile);
         });
-        tile_sizer->Add(out_btn, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        tile_sizer->Add(out_btn, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
         out_status = new wxStaticText(out_card, wxID_ANY, wxEmptyString);
         out_status->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-        tile_sizer->Add(out_status, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        tile_sizer->Add(out_status, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
         out_desc = new wxStaticText(out_card, wxID_ANY, desc_text);
         out_desc->SetFont(Theme::get_font_body());
         out_desc->SetForegroundColour(Theme::ColorTextSecondary);
-        tile_sizer->Add(out_desc, 0, wxALL | wxEXPAND, FromDIP(14));
+        tile_sizer->Add(out_desc, 0, wxALL | wxEXPAND, Theme::px(this, 14));
 
         out_card->SetSizer(tile_sizer);
         return out_card;
@@ -95,7 +95,7 @@ void BackofficeSettingsPanel::setup_ui() {
         wxT("Para usar con ratón y teclado."),
         UiProfile::Standard
     );
-    options_sizer->Add(card_standard_, 1, wxEXPAND | wxRIGHT, FromDIP(12));
+    options_sizer->Add(card_standard_, 1, wxEXPAND | wxRIGHT, Theme::px(this, 12));
 
     build_option_tile(
         card_touch_,
@@ -108,7 +108,7 @@ void BackofficeSettingsPanel::setup_ui() {
     );
     options_sizer->Add(card_touch_, 1, wxEXPAND);
 
-    card_sizer->Add(options_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    card_sizer->Add(options_sizer, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     // Opción "Pantalla completa" debajo de Estándar / Táctil
     card_fullscreen_ = new CardPanel(screen_card);
@@ -120,12 +120,12 @@ void BackofficeSettingsPanel::setup_ui() {
     btn_fullscreen_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
         on_toggle_fullscreen();
     });
-    fs_top_row->Add(btn_fullscreen_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+    fs_top_row->Add(btn_fullscreen_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
     lbl_fullscreen_status_ = new wxStaticText(card_fullscreen_, wxID_ANY, wxEmptyString);
     lbl_fullscreen_status_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     fs_top_row->Add(lbl_fullscreen_status_, 1, wxALIGN_CENTER_VERTICAL);
-    fs_tile_sizer->Add(fs_top_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    fs_tile_sizer->Add(fs_top_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     lbl_fullscreen_desc_ = new wxStaticText(
         card_fullscreen_,
@@ -134,10 +134,10 @@ void BackofficeSettingsPanel::setup_ui() {
     );
     lbl_fullscreen_desc_->SetFont(Theme::get_font_body());
     lbl_fullscreen_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-    fs_tile_sizer->Add(lbl_fullscreen_desc_, 0, wxALL | wxEXPAND, FromDIP(14));
+    fs_tile_sizer->Add(lbl_fullscreen_desc_, 0, wxALL | wxEXPAND, Theme::px(this, 14));
 
     card_fullscreen_->SetSizer(fs_tile_sizer);
-    card_sizer->Add(card_fullscreen_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    card_sizer->Add(card_fullscreen_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     card_sizer->AddStretchSpacer(1);
 
@@ -148,7 +148,7 @@ void BackofficeSettingsPanel::setup_ui() {
     );
     lbl_note_->SetFont(Theme::get_font_body());
     lbl_note_->SetForegroundColour(Theme::ColorTextSecondary);
-    card_sizer->Add(lbl_note_, 0, wxALL | wxEXPAND, FromDIP(16));
+    card_sizer->Add(lbl_note_, 0, wxALL | wxEXPAND, Theme::px(this, 16));
 
     screen_card->SetSizer(card_sizer);
 
@@ -164,7 +164,7 @@ void BackofficeSettingsPanel::setup_ui() {
 
     content_row_ = new wxBoxSizer(wxVERTICAL);
     // Mismo margen lateral que BackofficePrintConfigPanel (16) para alinear las dos tarjetas.
-    content_row_->Add(left_col_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    content_row_->Add(left_col_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
     content_row_->Add(print_panel_, 0, wxEXPAND);
     scroll_sizer_->Add(content_row_, 1, wxEXPAND);
 
@@ -253,10 +253,10 @@ void BackofficeSettingsPanel::update_scroll_layout() {
     }
     const wxSize client_sz = scroll_->GetClientSize();
     const int client_w = client_sz.GetWidth();
-    const bool want_wide = (client_w >= FromDIP(1100));
-    const bool want_print_stacked = want_wide || (client_w > 0 && client_w < FromDIP(860));
+    const bool want_wide = (client_w >= Theme::px(this, 1100));
+    const bool want_print_stacked = want_wide || (client_w > 0 && client_w < Theme::px(this, 860));
     // Variante compacta (T17): con la tarjeta del cargo, en pantalla ancha las opciones van lado a lado.
-    const bool want_opts_vertical = (want_wide && !surcharge_card_) || (client_w > 0 && client_w < FromDIP(740));
+    const bool want_opts_vertical = (want_wide && !surcharge_card_) || (client_w > 0 && client_w < Theme::px(this, 740));
 
     if (options_sizer_ && card_standard_ && card_touch_) {
         const int cur_orient = options_sizer_->GetOrientation();
@@ -266,10 +266,10 @@ void BackofficeSettingsPanel::update_scroll_layout() {
             options_sizer_->Detach(card_touch_);
             options_sizer_->SetOrientation(target_orient);
             if (want_opts_vertical) {
-                options_sizer_->Add(card_standard_, 0, wxEXPAND | wxBOTTOM, FromDIP(12));
+                options_sizer_->Add(card_standard_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 12));
                 options_sizer_->Add(card_touch_, 0, wxEXPAND);
             } else {
-                options_sizer_->Add(card_standard_, 1, wxEXPAND | wxRIGHT, FromDIP(12));
+                options_sizer_->Add(card_standard_, 1, wxEXPAND | wxRIGHT, Theme::px(this, 12));
                 options_sizer_->Add(card_touch_, 1, wxEXPAND);
             }
         }
@@ -282,39 +282,39 @@ void BackofficeSettingsPanel::update_scroll_layout() {
         content_row_->Detach(print_panel_);
         content_row_->SetOrientation(wide_layout_ ? wxHORIZONTAL : wxVERTICAL);
         if (wide_layout_) {
-            screen_card_->SetMinSize(wxSize(FromDIP(260), -1));
-            if (surcharge_card_) surcharge_card_->SetMinSize(wxSize(FromDIP(260), -1));
-            print_panel_->SetMinSize(wxSize(FromDIP(260), -1));
-            content_row_->Add(left_col_, 4, wxEXPAND | wxLEFT | wxTOP | wxBOTTOM, FromDIP(10));
+            screen_card_->SetMinSize(wxSize(Theme::px(this, 260), -1));
+            if (surcharge_card_) surcharge_card_->SetMinSize(wxSize(Theme::px(this, 260), -1));
+            print_panel_->SetMinSize(wxSize(Theme::px(this, 260), -1));
+            content_row_->Add(left_col_, 4, wxEXPAND | wxLEFT | wxTOP | wxBOTTOM, Theme::px(this, 10));
             content_row_->Add(print_panel_, 6, wxEXPAND);
         } else {
             screen_card_->SetMinSize(wxDefaultSize);
             if (surcharge_card_) surcharge_card_->SetMinSize(wxDefaultSize);
             print_panel_->SetMinSize(wxDefaultSize);
-            content_row_->Add(left_col_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(10));
+            content_row_->Add(left_col_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 10));
             content_row_->Add(print_panel_, 0, wxEXPAND);
         }
     }
 
-    if (client_w > FromDIP(240)) {
+    if (client_w > Theme::px(this, 240)) {
         // Calcular el ancho real objetivo directamente desde client_w (4:6 en modo ancho)
         // para no depender de GetClientSize() obsoleto al alternar entre ventana y pantalla completa.
         const int print_avail_w = want_wide
-            ? ((client_w - FromDIP(10)) * 6) / 10
+            ? ((client_w - Theme::px(this, 10)) * 6) / 10
             : client_w;
-        const int print_wrap_w = std::max(FromDIP(200), print_avail_w - FromDIP(60));
+        const int print_wrap_w = std::max(Theme::px(this, 200), print_avail_w - Theme::px(this, 60));
         if (print_panel_) {
             print_panel_->set_stacked_layout(want_print_stacked, print_wrap_w);
         }
 
         const int screen_w = wide_layout_
-            ? ((client_w - FromDIP(10)) * 4) / 10
-            : (client_w - FromDIP(20));
-        const int card_wrap = std::max(FromDIP(160), screen_w - FromDIP(44));
-        const int fs_wrap = std::max(FromDIP(140), screen_w - FromDIP(76));
+            ? ((client_w - Theme::px(this, 10)) * 4) / 10
+            : (client_w - Theme::px(this, 20));
+        const int card_wrap = std::max(Theme::px(this, 160), screen_w - Theme::px(this, 44));
+        const int fs_wrap = std::max(Theme::px(this, 140), screen_w - Theme::px(this, 76));
         const int tile_wrap = want_opts_vertical
-            ? std::max(FromDIP(140), screen_w - FromDIP(76))
-            : std::max(FromDIP(120), (screen_w - FromDIP(100)) / 2);
+            ? std::max(Theme::px(this, 140), screen_w - Theme::px(this, 76))
+            : std::max(Theme::px(this, 120), (screen_w - Theme::px(this, 100)) / 2);
 
         auto wrap_label = [this](wxStaticText* lbl, const wxString& text, int max_w) {
             if (!lbl) return;
@@ -345,7 +345,7 @@ void BackofficeSettingsPanel::update_scroll_layout() {
             lbl->SetLabel(wrapped);
             lbl->InvalidateBestSize();
             const wxSize ext = dc.GetMultiLineTextExtent(wrapped);
-            lbl->SetMinSize(wxSize(-1, ext.GetHeight() + FromDIP(2)));
+            lbl->SetMinSize(wxSize(-1, ext.GetHeight() + Theme::px(this, 2)));
         };
         wrap_label(
             lbl_subtitle_,
@@ -381,7 +381,7 @@ void BackofficeSettingsPanel::update_scroll_layout() {
             screen_card_->Layout();
         }
         // T17: textos de la tarjeta del cargo, ajustados al ancho real de la columna
-        surcharge_wrap_w_ = std::max(FromDIP(160), screen_w - FromDIP(44));
+        surcharge_wrap_w_ = std::max(Theme::px(this, 160), screen_w - Theme::px(this, 44));
         wrap_surcharge_texts();
     }
 
@@ -499,12 +499,12 @@ void BackofficeSettingsPanel::build_surcharge_card() {
     auto* title = new wxStaticText(surcharge_card_, wxID_ANY, wxT("Cobro con tarjeta (Mercado Pago)"));
     title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    sizer->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    sizer->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_surcharge_sub_ = new wxStaticText(surcharge_card_, wxID_ANY, wxEmptyString);
     lbl_surcharge_sub_->SetFont(Theme::get_font_body());
     lbl_surcharge_sub_->SetForegroundColour(Theme::ColorTextSecondary);
-    sizer->Add(lbl_surcharge_sub_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, FromDIP(16));
+    sizer->Add(lbl_surcharge_sub_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, Theme::px(this, 16));
 
     // Campos y botón: se acomodan en una fila y bajan de renglón si no caben (sin barra horizontal)
     auto* wrap = new wxWrapSizer(wxHORIZONTAL);
@@ -513,9 +513,9 @@ void BackofficeSettingsPanel::build_surcharge_card() {
         auto* lbl = new wxStaticText(surcharge_card_, wxID_ANY, caption);
         lbl->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
         lbl->SetForegroundColour(Theme::ColorTextSecondary);
-        box->Add(lbl, 0, wxBOTTOM, FromDIP(4));
+        box->Add(lbl, 0, wxBOTTOM, Theme::px(this, 4));
         box->Add(ui::make_text_field(surcharge_card_, field, field_h, width, Theme::get_font_body()), 0);
-        wrap->Add(box, 0, wxRIGHT | wxBOTTOM, FromDIP(12));
+        wrap->Add(box, 0, wxRIGHT | wxBOTTOM, Theme::px(this, 12));
     };
     // B22: los campos se angostan para que «Datos fiscales e impuestos» quepa en la misma fila (junto a «Guardar»).
     make_group(wxT("Porcentaje (%)"), txt_surcharge_pct_, 112);
@@ -524,9 +524,9 @@ void BackofficeSettingsPanel::build_surcharge_card() {
     Theme::style_button_primary(btn_surcharge_save_, btn_h);
     Theme::ensure_button_min_size(btn_surcharge_save_, 100, btn_h);
     auto* save_box = new wxBoxSizer(wxVERTICAL);
-    save_box->AddSpacer(FromDIP(22) + 4);   // alinea el botón con los campos (debajo de sus etiquetas)
+    save_box->AddSpacer(Theme::px(this, 22) + 4);   // alinea el botón con los campos (debajo de sus etiquetas)
     save_box->Add(btn_surcharge_save_, 0);
-    wrap->Add(save_box, 0, wxBOTTOM, FromDIP(12));
+    wrap->Add(save_box, 0, wxBOTTOM, Theme::px(this, 12));
     if (services_.tax_service) {   // B22: datos fiscales e impuestos, en dos renglones para no crecer a lo alto
         const wxString label = wxT("Datos fiscales\ne impuestos...");
         auto* btn_fiscal = new wxButton(surcharge_card_, wxID_ANY, label);
@@ -534,30 +534,30 @@ void BackofficeSettingsPanel::build_surcharge_card() {
         btn_fiscal->SetFont(Theme::get_font_small(wxFONTWEIGHT_BOLD));
         int tw = 0, th = 0;
         btn_fiscal->GetTextExtent(wxT("Datos fiscales"), &tw, &th);
-        btn_fiscal->SetMinSize(wxSize(std::max(tw + FromDIP(28), FromDIP(130)), std::max(2 * th + FromDIP(8), FromDIP(btn_h))));
+        btn_fiscal->SetMinSize(wxSize(std::max(tw + Theme::px(this, 28), Theme::px(this, 130)), std::max(2 * th + Theme::px(this, 8), Theme::px(this, btn_h))));
         btn_fiscal->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) {
             FiscalSettingsDialog dlg(this, services_.tax_service);
             dlg.ShowModal();
         });
         auto* fiscal_box = new wxBoxSizer(wxVERTICAL);
-        fiscal_box->AddSpacer(FromDIP(22) + 4);   // misma altura que «Guardar»
+        fiscal_box->AddSpacer(Theme::px(this, 22) + 4);   // misma altura que «Guardar»
         fiscal_box->Add(btn_fiscal, 0);
-        wrap->Add(fiscal_box, 0, wxLEFT, FromDIP(8));
+        wrap->Add(fiscal_box, 0, wxLEFT, Theme::px(this, 8));
     }
-    sizer->Add(wrap, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    sizer->Add(wrap, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     lbl_surcharge_example_ = new wxStaticText(surcharge_card_, wxID_ANY, wxEmptyString);
     lbl_surcharge_example_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_surcharge_example_->SetForegroundColour(Theme::ColorText);
-    sizer->Add(lbl_surcharge_example_, 0, wxLEFT | wxRIGHT | wxEXPAND, FromDIP(16));
+    sizer->Add(lbl_surcharge_example_, 0, wxLEFT | wxRIGHT | wxEXPAND, Theme::px(this, 16));
 
     lbl_surcharge_msg_ = new wxStaticText(surcharge_card_, wxID_ANY, wxEmptyString);
     lbl_surcharge_msg_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-    sizer->Add(lbl_surcharge_msg_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, FromDIP(6));
+    sizer->Add(lbl_surcharge_msg_, 0, wxLEFT | wxRIGHT | wxTOP | wxEXPAND, Theme::px(this, 6));
     sizer->AddStretchSpacer(1);
-    sizer->AddSpacer(FromDIP(16));
+    sizer->AddSpacer(Theme::px(this, 16));
     surcharge_card_->SetSizer(sizer);
-    left_col_->Add(surcharge_card_, 1, wxEXPAND | wxTOP, FromDIP(10));
+    left_col_->Add(surcharge_card_, 1, wxEXPAND | wxTOP, Theme::px(this, 10));
 
     btn_surcharge_save_->Bind(wxEVT_BUTTON, &BackofficeSettingsPanel::on_save_surcharge, this);
     txt_surcharge_pct_->Bind(wxEVT_TEXT, [this](wxCommandEvent&) { update_surcharge_example(); });
@@ -632,7 +632,7 @@ void BackofficeSettingsPanel::wrap_surcharge_texts() {
         lbl->InvalidateBestSize();
         wxClientDC dc(lbl);
         dc.SetFont(lbl->GetFont());
-        const int h = wrapped.IsEmpty() ? 0 : dc.GetMultiLineTextExtent(wrapped).GetHeight() + FromDIP(2);
+        const int h = wrapped.IsEmpty() ? 0 : dc.GetMultiLineTextExtent(wrapped).GetHeight() + Theme::px(this, 2);
         lbl->SetMinSize(wxSize(-1, h));
         lbl->Show(!wrapped.IsEmpty());
     };

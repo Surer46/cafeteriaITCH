@@ -53,10 +53,10 @@ public:
         SetEscapeId(wxID_NONE);  // Esc no hace nada
 
         // Medidas en unidades lógicas, convertidas una sola vez.
-        const int width = FromDIP(480);
-        const int margin = FromDIP(24);
-        const int gap = FromDIP(14);
-        const int gauge_height = FromDIP(22);
+        const int width = Theme::px(this, 480);
+        const int margin = Theme::px(this, 24);
+        const int gap = Theme::px(this, 14);
+        const int gauge_height = Theme::px(this, 22);
         text_width_ = width - 2 * margin;
 
         SetBackgroundColour(Theme::ColorSurface);

@@ -106,7 +106,7 @@ void InvoiceDataDialog::build(const wxString& heading) {
     auto* title = new wxStaticText(this, wxID_ANY, heading);
     title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    root->Add(title, 0, wxALL, FromDIP(12));
+    root->Add(title, 0, wxALL, Theme::px(this, 12));
 
     if (!folio_.empty()) {   // B24: el cliente de la venta; el nombre largo se recorta sin empujar el botón
         auto* client_row = new wxBoxSizer(wxHORIZONTAL);
@@ -114,11 +114,11 @@ void InvoiceDataDialog::build(const wxString& heading) {
                                        wxST_ELLIPSIZE_END | wxST_NO_AUTORESIZE);
         lbl_client_->SetFont(Theme::get_font_body());
         lbl_client_->SetForegroundColour(Theme::ColorText);
-        lbl_client_->SetMinSize(wxSize(FromDIP(40), -1));
+        lbl_client_->SetMinSize(wxSize(Theme::px(this, 40), -1));
         btn_client_ = ui::dialog_action(this, wxT("Datos del cliente..."), btn_h, false);
-        client_row->Add(lbl_client_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(8));
+        client_row->Add(lbl_client_, 1, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 8));
         client_row->Add(btn_client_, 0, wxALIGN_CENTER_VERTICAL);
-        root->Add(client_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+        root->Add(client_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 12));
         btn_client_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_receiver(); });
     }
 
@@ -126,18 +126,18 @@ void InvoiceDataDialog::build(const wxString& heading) {
     txt_preview_ = new wxTextCtrl(this, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize,
                                   wxTE_MULTILINE | wxTE_READONLY | wxTE_WORDWRAP);
     txt_preview_->SetFont(wxFont(wxFontInfo(10).Family(wxFONTFAMILY_TELETYPE)));
-    root->Add(txt_preview_, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(12));
+    root->Add(txt_preview_, 1, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 12));
 
     lbl_message_ = new wxStaticText(this, wxID_ANY, wxEmptyString);
     lbl_message_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-    lbl_message_->SetMinSize(wxSize(FromDIP(kWidth - 24), 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + FromDIP(4)));
-    root->Add(lbl_message_, 0, wxEXPAND | wxALL, FromDIP(12));
+    lbl_message_->SetMinSize(wxSize(Theme::px(this, kWidth - 24), 2 * lbl_message_->GetTextExtent(wxT("Ag")).GetHeight() + Theme::px(this, 4)));
+    root->Add(lbl_message_, 0, wxEXPAND | wxALL, Theme::px(this, 12));
 
     auto* buttons = new wxBoxSizer(wxHORIZONTAL);
     btn_csv_ = ui::dialog_action(this, wxT("Guardar CSV..."), btn_h, false);
     btn_json_ = ui::dialog_action(this, wxT("Guardar JSON..."), btn_h, false);
-    buttons->Add(btn_csv_, 0, wxRIGHT, FromDIP(8));
-    buttons->Add(btn_json_, 0, wxRIGHT, FromDIP(8));
+    buttons->Add(btn_csv_, 0, wxRIGHT, Theme::px(this, 8));
+    buttons->Add(btn_json_, 0, wxRIGHT, Theme::px(this, 8));
     if (!folio_.empty()) {
         btn_print_ = ui::dialog_action(this, wxT("Imprimir"), btn_h, true);
         buttons->Add(btn_print_, 0);
@@ -145,9 +145,9 @@ void InvoiceDataDialog::build(const wxString& heading) {
     }
     buttons->AddStretchSpacer(1);
     buttons->Add(ui::dialog_action(this, wxT("Cerrar"), btn_h, false, wxID_CANCEL), 0);
-    root->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(12));
+    root->Add(buttons, 0, wxEXPAND | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 12));
     SetSizer(root);
-    SetClientSize(FromDIP(wxSize(kWidth, 520)));
+    SetClientSize(Theme::px(this, wxSize(kWidth, 520)));
     CentreOnParent();
 
     btn_csv_->Bind(wxEVT_BUTTON, [this](wxCommandEvent&) { on_save(contracts::InvoiceFormat::Csv); });
@@ -157,7 +157,7 @@ void InvoiceDataDialog::build(const wxString& heading) {
 void InvoiceDataDialog::show_message(const wxString& text, bool is_error) {
     lbl_message_->SetForegroundColour(is_error ? Theme::ColorError : Theme::ColorSuccess);
     lbl_message_->SetLabel(text);
-    if (!text.empty()) lbl_message_->Wrap(FromDIP(kWidth - 32));
+    if (!text.empty()) lbl_message_->Wrap(Theme::px(this, kWidth - 32));
     lbl_message_->Refresh();
     Layout();
 }

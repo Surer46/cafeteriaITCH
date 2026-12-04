@@ -230,7 +230,7 @@ void BackofficeBackupsPanel::setup_access_denied_ui() {
     auto* title = new wxStaticText(card, wxID_ANY, wxT("Sin permiso para respaldos"));
     title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    cs->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(20));
+    cs->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 20));
 
     auto* body = new wxStaticText(
         card,
@@ -240,17 +240,17 @@ void BackofficeBackupsPanel::setup_access_denied_ui() {
     );
     body->SetFont(Theme::get_font_body());
     body->SetForegroundColour(Theme::ColorText);
-    body->Wrap(FromDIP(640));
-    cs->Add(body, 0, wxALL, FromDIP(20));
+    body->Wrap(Theme::px(this, 640));
+    cs->Add(body, 0, wxALL, Theme::px(this, 20));
 
     card->SetSizer(cs);
-    root->Add(card, 0, wxEXPAND | wxALL, FromDIP(12));
+    root->Add(card, 0, wxEXPAND | wxALL, Theme::px(this, 12));
     root->AddStretchSpacer(1);
     SetSizer(root);
 }
 
 void BackofficeBackupsPanel::setup_ui() {
-    const int gap_card = FromDIP(Theme::is_touch() ? 8 : 10);
+    const int gap_card = Theme::px(this, Theme::is_touch() ? 8 : 10);
     const int btn_h = btn_height_for_profile();
     const int prim_h = primary_btn_height_for_profile();
     const int field_h = field_height_for_profile();
@@ -259,22 +259,22 @@ void BackofficeBackupsPanel::setup_ui() {
 
     scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL);
     scroll_->SetBackgroundColour(Theme::ColorBackground);
-    scroll_->SetScrollRate(0, FromDIP(16));
+    scroll_->SetScrollRate(0, Theme::px(this, 16));
 
     scroll_sizer_ = new wxBoxSizer(wxVERTICAL);
 
     // Banner de mensajes inline
     pnl_feedback_ = new wxPanel(scroll_, wxID_ANY);
     pnl_feedback_->SetBackgroundColour(Theme::ColorSuccessSoft);
-    pnl_feedback_->SetMinSize(wxSize(FromDIP(120), -1));
+    pnl_feedback_->SetMinSize(wxSize(Theme::px(this, 120), -1));
     auto* fb_sizer = new wxBoxSizer(wxHORIZONTAL);
     lbl_feedback_ = new wxStaticText(
         pnl_feedback_, wxID_ANY, wxEmptyString, wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_MIDDLE
     );
-    lbl_feedback_->SetMinSize(wxSize(FromDIP(100), -1));
+    lbl_feedback_->SetMinSize(wxSize(Theme::px(this, 100), -1));
     lbl_feedback_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_feedback_->SetForegroundColour(Theme::ColorSuccess);
-    fb_sizer->Add(lbl_feedback_, 1, wxALL | wxALIGN_CENTER_VERTICAL, FromDIP(12));
+    fb_sizer->Add(lbl_feedback_, 1, wxALL | wxALIGN_CENTER_VERTICAL, Theme::px(this, 12));
     pnl_feedback_->SetSizer(fb_sizer);
     pnl_feedback_->Hide();
     scroll_sizer_->Add(pnl_feedback_, 0, wxEXPAND | wxBOTTOM, gap_card);
@@ -288,7 +288,7 @@ void BackofficeBackupsPanel::setup_ui() {
         auto* lbl_res_title = new wxStaticText(card_restore_, wxID_ANY, wxT("Restaurar desde un respaldo"));
         lbl_res_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
         lbl_res_title->SetForegroundColour(Theme::ColorBrandDeep);
-        restore_sizer->Add(lbl_res_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        restore_sizer->Add(lbl_res_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
         lbl_restore_desc_ = new wxStaticText(
             card_restore_,
@@ -297,8 +297,8 @@ void BackofficeBackupsPanel::setup_ui() {
         );
         lbl_restore_desc_->SetFont(Theme::get_font_body());
         lbl_restore_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-        lbl_restore_desc_->Wrap(FromDIP(wrap_hint));
-        restore_sizer->Add(lbl_restore_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        lbl_restore_desc_->Wrap(Theme::px(this, wrap_hint));
+        restore_sizer->Add(lbl_restore_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
         restore_sizer->AddStretchSpacer(1);
 
         if (can_restore_) {
@@ -307,7 +307,7 @@ void BackofficeBackupsPanel::setup_ui() {
             Theme::setup_button_icon(btn_restore_, "history", wxSize(20, 20), Theme::ColorTextSecondary);
             Theme::ensure_button_min_size(btn_restore_, 250, prim_h);
             btn_restore_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_restore_backup, this);
-            restore_sizer->Add(btn_restore_, 0, wxALL, FromDIP(14));
+            restore_sizer->Add(btn_restore_, 0, wxALL, Theme::px(this, 14));
         } else {
             lbl_restore_restricted_ = new wxStaticText(
                 card_restore_,
@@ -316,8 +316,8 @@ void BackofficeBackupsPanel::setup_ui() {
             );
             lbl_restore_restricted_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
             lbl_restore_restricted_->SetForegroundColour(Theme::ColorText);
-            lbl_restore_restricted_->Wrap(FromDIP(wrap_hint));
-            restore_sizer->Add(lbl_restore_restricted_, 0, wxEXPAND | wxALL, FromDIP(14));
+            lbl_restore_restricted_->Wrap(Theme::px(this, wrap_hint));
+            restore_sizer->Add(lbl_restore_restricted_, 0, wxEXPAND | wxALL, Theme::px(this, 14));
         }
 
         card_restore_->SetSizer(restore_sizer);
@@ -335,9 +335,9 @@ void BackofficeBackupsPanel::setup_ui() {
         auto* lbl_st_title = new wxStaticText(card_status_, wxID_ANY, wxT("Estado del respaldo"));
         lbl_st_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
         lbl_st_title->SetForegroundColour(Theme::ColorBrandDeep);
-        status_sizer->Add(lbl_st_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 10 : 14));
+        status_sizer->Add(lbl_st_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
-        auto* st_grid = new wxFlexGridSizer(0, 2, FromDIP(Theme::is_touch() ? 4 : 6), FromDIP(14));
+        auto* st_grid = new wxFlexGridSizer(0, 2, Theme::px(this, Theme::is_touch() ? 4 : 6), Theme::px(this, 14));
         st_grid->AddGrowableCol(1, 1);
 
         auto* lbl_k_date = new wxStaticText(card_status_, wxID_ANY, wxT("Último respaldo:"));
@@ -375,10 +375,10 @@ void BackofficeBackupsPanel::setup_ui() {
         lbl_auto_last_detail_->SetFont(Theme::get_font_body());
         lbl_auto_last_detail_->SetForegroundColour(Theme::ColorTextSecondary);
         lbl_auto_last_detail_->Hide();
-        auto_last_col->Add(lbl_auto_last_detail_, 0, wxEXPAND | wxTOP, FromDIP(2));
+        auto_last_col->Add(lbl_auto_last_detail_, 0, wxEXPAND | wxTOP, Theme::px(this, 2));
         st_grid->Add(auto_last_col, 1, wxEXPAND);
 
-        status_sizer->Add(st_grid, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 8 : 12));
+        status_sizer->Add(st_grid, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 8 : 12));
 
         pnl_last_error_ = new wxPanel(card_status_, wxID_ANY);
         pnl_last_error_->SetBackgroundColour(Theme::ColorErrorSoft);
@@ -386,15 +386,15 @@ void BackofficeBackupsPanel::setup_ui() {
         auto* lbl_err_prefix = new wxStaticText(pnl_last_error_, wxID_ANY, wxT("Motivo del fallo:"));
         lbl_err_prefix->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
         lbl_err_prefix->SetForegroundColour(Theme::ColorError);
-        err_box->Add(lbl_err_prefix, 0, wxLEFT | wxTOP | wxBOTTOM, FromDIP(10));
+        err_box->Add(lbl_err_prefix, 0, wxLEFT | wxTOP | wxBOTTOM, Theme::px(this, 10));
 
         lbl_last_error_ = new wxStaticText(pnl_last_error_, wxID_ANY, wxEmptyString);
         lbl_last_error_->SetFont(Theme::get_font_body());
         lbl_last_error_->SetForegroundColour(Theme::ColorError);
-        err_box->Add(lbl_last_error_, 1, wxALL, FromDIP(10));
+        err_box->Add(lbl_last_error_, 1, wxALL, Theme::px(this, 10));
         pnl_last_error_->SetSizer(err_box);
         pnl_last_error_->Hide();
-        status_sizer->Add(pnl_last_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        status_sizer->Add(pnl_last_error_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
         pnl_auto_warning_ = new wxPanel(card_status_, wxID_ANY);
         pnl_auto_warning_->SetBackgroundColour(warning_bg_color());
@@ -402,24 +402,24 @@ void BackofficeBackupsPanel::setup_ui() {
         lbl_auto_warning_prefix_ = new wxStaticText(pnl_auto_warning_, wxID_ANY, wxT("Aviso:"));
         lbl_auto_warning_prefix_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
         lbl_auto_warning_prefix_->SetForegroundColour(Theme::ColorAccentText);
-        warn_box->Add(lbl_auto_warning_prefix_, 0, wxLEFT | wxTOP | wxBOTTOM, FromDIP(10));
+        warn_box->Add(lbl_auto_warning_prefix_, 0, wxLEFT | wxTOP | wxBOTTOM, Theme::px(this, 10));
 
         lbl_auto_warning_ = new wxStaticText(pnl_auto_warning_, wxID_ANY, wxEmptyString);
         lbl_auto_warning_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
         lbl_auto_warning_->SetForegroundColour(Theme::ColorAccentText);
-        warn_box->Add(lbl_auto_warning_, 1, wxALL, FromDIP(10));
+        warn_box->Add(lbl_auto_warning_, 1, wxALL, Theme::px(this, 10));
         pnl_auto_warning_->SetSizer(warn_box);
         pnl_auto_warning_->Hide();
-        status_sizer->Add(pnl_auto_warning_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(12));
+        status_sizer->Add(pnl_auto_warning_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 12));
 
-        status_sizer->Add(new wxStaticLine(card_status_), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+        status_sizer->Add(new wxStaticLine(card_status_), 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
         auto* auto_row = new wxBoxSizer(wxHORIZONTAL);
         toggle_auto_backup_ = new ToggleSwitch(
             card_status_, wxID_ANY, false, wxT("Respaldo automático al cerrar turno")
         );
         toggle_auto_backup_->Bind(wxEVT_CHECKBOX, &BackofficeBackupsPanel::on_toggle_auto_backup, this);
-        auto_row->Add(toggle_auto_backup_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(14));
+        auto_row->Add(toggle_auto_backup_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 14));
 
         auto* auto_text_col = new wxBoxSizer(wxVERTICAL);
         auto* auto_head_row = new wxBoxSizer(wxHORIZONTAL);
@@ -428,7 +428,7 @@ void BackofficeBackupsPanel::setup_ui() {
         );
         lbl_auto_title->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
         lbl_auto_title->SetForegroundColour(Theme::ColorText);
-        auto_head_row->Add(lbl_auto_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        auto_head_row->Add(lbl_auto_title, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
         lbl_auto_state_ = new wxStaticText(card_status_, wxID_ANY, wxT("Desactivado"));
         lbl_auto_state_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
@@ -443,11 +443,11 @@ void BackofficeBackupsPanel::setup_ui() {
         );
         lbl_auto_desc_->SetFont(Theme::get_font_body());
         lbl_auto_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-        lbl_auto_desc_->Wrap(FromDIP(560));
-        auto_text_col->Add(lbl_auto_desc_, 0, wxEXPAND | wxTOP, FromDIP(4));
+        lbl_auto_desc_->Wrap(Theme::px(this, 560));
+        auto_text_col->Add(lbl_auto_desc_, 0, wxEXPAND | wxTOP, Theme::px(this, 4));
 
         auto_row->Add(auto_text_col, 1, wxALIGN_CENTER_VERTICAL);
-        status_sizer->Add(auto_row, 0, wxEXPAND | wxALL, FromDIP(Theme::is_touch() ? 10 : 14));
+        status_sizer->Add(auto_row, 0, wxEXPAND | wxALL, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
         card_status_->SetSizer(status_sizer);
 
@@ -461,7 +461,7 @@ void BackofficeBackupsPanel::setup_ui() {
         auto* lbl_sec_title = new wxStaticText(card_secondary_, wxID_ANY, wxT("Segunda carpeta o USB"));
         lbl_sec_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
         lbl_sec_title->SetForegroundColour(Theme::ColorBrandDeep);
-        sec_sizer->Add(lbl_sec_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 10 : 14));
+        sec_sizer->Add(lbl_sec_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
         lbl_secondary_desc_ = new wxStaticText(
             card_secondary_,
@@ -470,20 +470,20 @@ void BackofficeBackupsPanel::setup_ui() {
         );
         lbl_secondary_desc_->SetFont(Theme::get_font_body());
         lbl_secondary_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-        lbl_secondary_desc_->Wrap(FromDIP(640));
-        sec_sizer->Add(lbl_secondary_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+        lbl_secondary_desc_->Wrap(Theme::px(this, 640));
+        sec_sizer->Add(lbl_secondary_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 8));
 
         auto* sec_path_row = new wxBoxSizer(wxHORIZONTAL);
         auto* lbl_k_sec = new wxStaticText(card_secondary_, wxID_ANY, wxT("Carpeta elegida:"));
         lbl_k_sec->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
         lbl_k_sec->SetForegroundColour(Theme::ColorTextSecondary);
-        sec_path_row->Add(lbl_k_sec, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, FromDIP(10));
+        sec_path_row->Add(lbl_k_sec, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT, Theme::px(this, 10));
 
         lbl_secondary_dir_ = new wxStaticText(card_secondary_, wxID_ANY, wxT("Sin configurar"));
         lbl_secondary_dir_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
         lbl_secondary_dir_->SetForegroundColour(Theme::ColorTextSecondary);
         sec_path_row->Add(lbl_secondary_dir_, 1, wxALIGN_CENTER_VERTICAL);
-        sec_sizer->Add(sec_path_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+        sec_sizer->Add(sec_path_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 8));
 
         auto* sec_btn_row = new wxBoxSizer(wxHORIZONTAL);
         btn_choose_secondary_ = new wxButton(card_secondary_, wxID_ANY, wxT("Elegir carpeta"));
@@ -491,7 +491,7 @@ void BackofficeBackupsPanel::setup_ui() {
         Theme::setup_button_icon(btn_choose_secondary_, "inventory_2", wxSize(18, 18), Theme::ColorTextSecondary);
         Theme::ensure_button_min_size(btn_choose_secondary_, 180, btn_h);
         btn_choose_secondary_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_choose_secondary_dir, this);
-        sec_btn_row->Add(btn_choose_secondary_, 0, wxRIGHT, FromDIP(12));
+        sec_btn_row->Add(btn_choose_secondary_, 0, wxRIGHT, Theme::px(this, 12));
 
         btn_clear_secondary_ = new wxButton(card_secondary_, wxID_ANY, wxT("Quitar"));
         Theme::style_button_secondary(btn_clear_secondary_, btn_h);
@@ -501,7 +501,7 @@ void BackofficeBackupsPanel::setup_ui() {
         btn_clear_secondary_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_clear_secondary_dir, this);
         sec_btn_row->Add(btn_clear_secondary_, 0);
         sec_sizer->AddStretchSpacer(1);
-        sec_sizer->Add(sec_btn_row, 0, wxEXPAND | wxALL, FromDIP(Theme::is_touch() ? 10 : 14));
+        sec_sizer->Add(sec_btn_row, 0, wxEXPAND | wxALL, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
         card_secondary_->SetSizer(sec_sizer);
         top_row_ = new wxBoxSizer(wxVERTICAL);
@@ -521,7 +521,7 @@ void BackofficeBackupsPanel::setup_ui() {
         auto* lbl_man_title = new wxStaticText(card_manual_, wxID_ANY, wxT("Hacer respaldo ahora"));
         lbl_man_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
         lbl_man_title->SetForegroundColour(Theme::ColorBrandDeep);
-        manual_sizer->Add(lbl_man_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 10 : 14));
+        manual_sizer->Add(lbl_man_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
         lbl_manual_desc_ = new wxStaticText(
             card_manual_,
@@ -530,8 +530,8 @@ void BackofficeBackupsPanel::setup_ui() {
         );
         lbl_manual_desc_->SetFont(Theme::get_font_body());
         lbl_manual_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-        lbl_manual_desc_->Wrap(FromDIP(340));
-        manual_sizer->Add(lbl_manual_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 6 : 10));
+        lbl_manual_desc_->Wrap(Theme::px(this, 340));
+        manual_sizer->Add(lbl_manual_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 6 : 10));
         manual_sizer->AddStretchSpacer(1);
 
         btn_backup_now_ = new wxButton(card_manual_, wxID_ANY, wxT("Hacer un respaldo ahora"));
@@ -539,7 +539,7 @@ void BackofficeBackupsPanel::setup_ui() {
         Theme::setup_button_icon(btn_backup_now_, "inventory_2", wxSize(20, 20), Theme::ColorSurface);
         Theme::ensure_button_min_size(btn_backup_now_, 240, prim_h);
         btn_backup_now_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_backup_now, this);
-        manual_sizer->Add(btn_backup_now_, 0, wxALL, FromDIP(Theme::is_touch() ? 10 : 14));
+        manual_sizer->Add(btn_backup_now_, 0, wxALL, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
         card_manual_->SetSizer(manual_sizer);
         actions_row->Add(card_manual_, 1, wxEXPAND | wxRIGHT, gap_card);
@@ -559,7 +559,7 @@ void BackofficeBackupsPanel::setup_ui() {
     auto* lbl_list_title = new wxStaticText(card_list_, wxID_ANY, wxT("Lista de respaldos"));
     lbl_list_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_list_title->SetForegroundColour(Theme::ColorBrandDeep);
-    list_card_sizer->Add(lbl_list_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 10 : 14));
+    list_card_sizer->Add(lbl_list_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
     lbl_list_desc_ = new wxStaticText(
         card_list_,
@@ -568,13 +568,13 @@ void BackofficeBackupsPanel::setup_ui() {
     );
     lbl_list_desc_->SetFont(Theme::get_font_body());
     lbl_list_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-    lbl_list_desc_->Wrap(FromDIP(640));
-    list_card_sizer->Add(lbl_list_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
+    lbl_list_desc_->Wrap(Theme::px(this, 640));
+    list_card_sizer->Add(lbl_list_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 6));
 
     lbl_list_summary_ = new wxStaticText(card_list_, wxID_ANY, wxT("Mostrando 0 respaldo(s)."));
     lbl_list_summary_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_list_summary_->SetForegroundColour(Theme::ColorText);
-    list_card_sizer->Add(lbl_list_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
+    list_card_sizer->Add(lbl_list_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 6));
 
     list_backups_ = new wxListCtrl(
         card_list_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -583,19 +583,19 @@ void BackofficeBackupsPanel::setup_ui() {
     if (Theme::is_touch()) {
         ui::apply_touch_row_height(list_backups_);
     }
-    list_backups_->InsertColumn(0, wxT("Tipo"), wxLIST_FORMAT_LEFT, FromDIP(145));
-    list_backups_->InsertColumn(1, wxT("Dónde"), wxLIST_FORMAT_LEFT, FromDIP(240));
-    list_backups_->InsertColumn(2, wxT("Fecha"), wxLIST_FORMAT_LEFT, FromDIP(155));
-    list_backups_->InsertColumn(3, wxT("Tamaño (MB)"), wxLIST_FORMAT_RIGHT, FromDIP(110));
-    list_backups_->InsertColumn(4, wxT("Estado"), wxLIST_FORMAT_LEFT, FromDIP(185));
-    list_backups_->SetMinSize(wxSize(-1, FromDIP(Theme::is_touch() ? 240 : 190)));
+    list_backups_->InsertColumn(0, wxT("Tipo"), wxLIST_FORMAT_LEFT, Theme::px(this, 145));
+    list_backups_->InsertColumn(1, wxT("Dónde"), wxLIST_FORMAT_LEFT, Theme::px(this, 240));
+    list_backups_->InsertColumn(2, wxT("Fecha"), wxLIST_FORMAT_LEFT, Theme::px(this, 155));
+    list_backups_->InsertColumn(3, wxT("Tamaño (MB)"), wxLIST_FORMAT_RIGHT, Theme::px(this, 110));
+    list_backups_->InsertColumn(4, wxT("Estado"), wxLIST_FORMAT_LEFT, Theme::px(this, 185));
+    list_backups_->SetMinSize(wxSize(-1, Theme::px(this, Theme::is_touch() ? 240 : 190)));
     list_backups_->Bind(wxEVT_SIZE, [this](wxSizeEvent& ev) {
         ev.Skip();
         auto_size_backup_list_columns();
     });
     list_backups_->Bind(wxEVT_LIST_ITEM_SELECTED, &BackofficeBackupsPanel::on_backup_list_selected, this);
     list_backups_->Bind(wxEVT_LIST_ITEM_DESELECTED, &BackofficeBackupsPanel::on_backup_list_selected, this);
-    list_card_sizer->Add(list_backups_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(14));
+    list_card_sizer->Add(list_backups_, 1, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 14));
 
     auto* list_btn_row = new wxBoxSizer(wxHORIZONTAL);
     btn_load_more_ = new wxButton(card_list_, wxID_ANY, wxT("Ver más"));
@@ -604,7 +604,7 @@ void BackofficeBackupsPanel::setup_ui() {
     Theme::ensure_button_min_size(btn_load_more_, 140, btn_h);
     btn_load_more_->Enable(false);
     btn_load_more_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_load_more_backups, this);
-    list_btn_row->Add(btn_load_more_, 0, wxRIGHT, FromDIP(12));
+    list_btn_row->Add(btn_load_more_, 0, wxRIGHT, Theme::px(this, 12));
 
     if (can_restore_) {
         btn_restore_selected_ = new wxButton(card_list_, wxID_ANY, wxT("Restaurar el seleccionado"));
@@ -624,7 +624,7 @@ void BackofficeBackupsPanel::setup_ui() {
         lbl_list_restore_restricted_->SetForegroundColour(Theme::ColorTextSecondary);
         list_btn_row->Add(lbl_list_restore_restricted_, 1, wxALIGN_CENTER_VERTICAL);
     }
-    list_card_sizer->Add(list_btn_row, 0, wxEXPAND | wxALL, FromDIP(Theme::is_touch() ? 10 : 14));
+    list_card_sizer->Add(list_btn_row, 0, wxEXPAND | wxALL, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
     card_list_->SetSizer(list_card_sizer);
 
@@ -639,7 +639,7 @@ void BackofficeBackupsPanel::setup_ui() {
     auto* lbl_cl_title = new wxStaticText(card_cleanup_, wxID_ANY, wxT("Limpieza de respaldos antiguos"));
     lbl_cl_title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     lbl_cl_title->SetForegroundColour(Theme::ColorBrandDeep);
-    cleanup_sizer->Add(lbl_cl_title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(Theme::is_touch() ? 10 : 14));
+    cleanup_sizer->Add(lbl_cl_title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, Theme::is_touch() ? 10 : 14));
 
     lbl_cleanup_desc_ = new wxStaticText(
         card_cleanup_,
@@ -648,8 +648,8 @@ void BackofficeBackupsPanel::setup_ui() {
     );
     lbl_cleanup_desc_->SetFont(Theme::get_font_small());
     lbl_cleanup_desc_->SetForegroundColour(Theme::ColorTextSecondary);
-    lbl_cleanup_desc_->Wrap(FromDIP(420));
-    cleanup_sizer->Add(lbl_cleanup_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(6));
+    lbl_cleanup_desc_->Wrap(Theme::px(this, 420));
+    cleanup_sizer->Add(lbl_cleanup_desc_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 6));
 
     auto* policy_row = new wxWrapSizer(wxHORIZONTAL, wxWRAPSIZER_DEFAULT_FLAGS);
 
@@ -657,34 +657,34 @@ void BackofficeBackupsPanel::setup_ui() {
     auto* lbl_n = new wxStaticText(card_cleanup_, wxID_ANY, wxT("Conservar al menos (respaldos):"));
     lbl_n->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_n->SetForegroundColour(Theme::ColorText);
-    col_n->Add(lbl_n, 0, wxBOTTOM, FromDIP(4));
+    col_n->Add(lbl_n, 0, wxBOTTOM, Theme::px(this, 4));
     box_keep_last_ = ui::make_text_field(
         card_cleanup_, txt_keep_last_, field_h, 90, Theme::get_font_body(wxFONTWEIGHT_BOLD)
     );
     txt_keep_last_->Bind(wxEVT_TEXT, &BackofficeBackupsPanel::on_policy_field_edited, this);
     col_n->Add(box_keep_last_, 0);
-    policy_row->Add(col_n, 0, wxALIGN_BOTTOM | wxRIGHT | wxBOTTOM, FromDIP(8));
+    policy_row->Add(col_n, 0, wxALIGN_BOTTOM | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
 
     auto* col_d = new wxBoxSizer(wxVERTICAL);
     auto* lbl_d = new wxStaticText(card_cleanup_, wxID_ANY, wxT("Y los de los últimos (días):"));
     lbl_d->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_d->SetForegroundColour(Theme::ColorText);
-    col_d->Add(lbl_d, 0, wxBOTTOM, FromDIP(4));
+    col_d->Add(lbl_d, 0, wxBOTTOM, Theme::px(this, 4));
     box_keep_days_ = ui::make_text_field(
         card_cleanup_, txt_keep_days_, field_h, 90, Theme::get_font_body(wxFONTWEIGHT_BOLD)
     );
     txt_keep_days_->Bind(wxEVT_TEXT, &BackofficeBackupsPanel::on_policy_field_edited, this);
     col_d->Add(box_keep_days_, 0);
-    policy_row->Add(col_d, 0, wxALIGN_BOTTOM | wxRIGHT | wxBOTTOM, FromDIP(8));
+    policy_row->Add(col_d, 0, wxALIGN_BOTTOM | wxRIGHT | wxBOTTOM, Theme::px(this, 8));
 
     btn_save_policy_ = new wxButton(card_cleanup_, wxID_ANY, wxT("Guardar"));
     Theme::style_button_primary(btn_save_policy_, btn_h);
     Theme::setup_button_icon(btn_save_policy_, "check_circle", wxSize(18, 18), Theme::ColorSurface);
     Theme::ensure_button_min_size(btn_save_policy_, 115, btn_h);
     btn_save_policy_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_save_policy, this);
-    policy_row->Add(btn_save_policy_, 0, wxALIGN_BOTTOM | wxBOTTOM, FromDIP(8));
+    policy_row->Add(btn_save_policy_, 0, wxALIGN_BOTTOM | wxBOTTOM, Theme::px(this, 8));
 
-    cleanup_sizer->Add(policy_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(10));
+    cleanup_sizer->Add(policy_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 10));
 
     auto* cleanup_btn_row = new wxWrapSizer(wxHORIZONTAL, wxWRAPSIZER_DEFAULT_FLAGS);
     btn_preview_cleanup_ = new wxButton(card_cleanup_, wxID_ANY, wxT("Revisar qué se borraría"));
@@ -692,7 +692,7 @@ void BackofficeBackupsPanel::setup_ui() {
     Theme::setup_button_icon(btn_preview_cleanup_, "search", wxSize(18, 18), Theme::ColorTextSecondary);
     Theme::ensure_button_min_size(btn_preview_cleanup_, 195, btn_h);
     btn_preview_cleanup_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_preview_cleanup, this);
-    cleanup_btn_row->Add(btn_preview_cleanup_, 0, wxRIGHT | wxBOTTOM, FromDIP(8));
+    cleanup_btn_row->Add(btn_preview_cleanup_, 0, wxRIGHT | wxBOTTOM, Theme::px(this, 8));
 
     btn_execute_cleanup_ = new wxButton(card_cleanup_, wxID_ANY, wxT("Borrar respaldos antiguos"));
     Theme::style_button_destructive(btn_execute_cleanup_, btn_h);
@@ -700,9 +700,9 @@ void BackofficeBackupsPanel::setup_ui() {
     Theme::ensure_button_min_size(btn_execute_cleanup_, 195, btn_h);
     btn_execute_cleanup_->Enable(false);
     btn_execute_cleanup_->Bind(wxEVT_BUTTON, &BackofficeBackupsPanel::on_execute_cleanup, this);
-    cleanup_btn_row->Add(btn_execute_cleanup_, 0, wxBOTTOM, FromDIP(8));
+    cleanup_btn_row->Add(btn_execute_cleanup_, 0, wxBOTTOM, Theme::px(this, 8));
 
-    cleanup_sizer->Add(cleanup_btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(2));
+    cleanup_sizer->Add(cleanup_btn_row, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 2));
 
     lbl_cleanup_summary_ = new wxStaticText(
         card_cleanup_,
@@ -711,8 +711,8 @@ void BackofficeBackupsPanel::setup_ui() {
     );
     lbl_cleanup_summary_->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_cleanup_summary_->SetForegroundColour(Theme::ColorText);
-    lbl_cleanup_summary_->Wrap(FromDIP(420));
-    cleanup_sizer->Add(lbl_cleanup_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, FromDIP(8));
+    lbl_cleanup_summary_->Wrap(Theme::px(this, 420));
+    cleanup_sizer->Add(lbl_cleanup_summary_, 0, wxEXPAND | wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 8));
 
     list_cleanup_ = new wxListCtrl(
         card_cleanup_, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxLC_REPORT | wxLC_SINGLE_SEL
@@ -721,16 +721,16 @@ void BackofficeBackupsPanel::setup_ui() {
     if (Theme::is_touch()) {
         ui::apply_touch_row_height(list_cleanup_);
     }
-    list_cleanup_->InsertColumn(0, wxT("Archivo"), wxLIST_FORMAT_LEFT, FromDIP(185));
-    list_cleanup_->InsertColumn(1, wxT("Carpeta"), wxLIST_FORMAT_LEFT, FromDIP(210));
-    list_cleanup_->InsertColumn(2, wxT("Fecha"), wxLIST_FORMAT_LEFT, FromDIP(155));
-    list_cleanup_->InsertColumn(3, wxT("Tamaño (MB)"), wxLIST_FORMAT_RIGHT, FromDIP(110));
-    list_cleanup_->SetMinSize(wxSize(FromDIP(220), FromDIP(Theme::is_touch() ? 180 : 140)));
+    list_cleanup_->InsertColumn(0, wxT("Archivo"), wxLIST_FORMAT_LEFT, Theme::px(this, 185));
+    list_cleanup_->InsertColumn(1, wxT("Carpeta"), wxLIST_FORMAT_LEFT, Theme::px(this, 210));
+    list_cleanup_->InsertColumn(2, wxT("Fecha"), wxLIST_FORMAT_LEFT, Theme::px(this, 155));
+    list_cleanup_->InsertColumn(3, wxT("Tamaño (MB)"), wxLIST_FORMAT_RIGHT, Theme::px(this, 110));
+    list_cleanup_->SetMinSize(wxSize(Theme::px(this, 220), Theme::px(this, Theme::is_touch() ? 180 : 140)));
     list_cleanup_->Bind(wxEVT_SIZE, [this](wxSizeEvent& ev) {
         ev.Skip();
         auto_size_cleanup_columns();
     });
-    cleanup_sizer->Add(list_cleanup_, 1, wxEXPAND | wxALL, FromDIP(10));
+    cleanup_sizer->Add(list_cleanup_, 1, wxEXPAND | wxALL, Theme::px(this, 10));
 
         card_cleanup_->SetSizer(cleanup_sizer);
     }
@@ -742,7 +742,7 @@ void BackofficeBackupsPanel::setup_ui() {
     } else {
         bottom_row_->Add(card_list_, 0, wxEXPAND);
     }
-    scroll_sizer_->Add(bottom_row_, 0, wxEXPAND | wxBOTTOM, FromDIP(4));
+    scroll_sizer_->Add(bottom_row_, 0, wxEXPAND | wxBOTTOM, Theme::px(this, 4));
 
     scroll_->SetSizer(scroll_sizer_);
     scroll_->Bind(wxEVT_SIZE, [this](wxSizeEvent& ev) {
@@ -807,8 +807,8 @@ void BackofficeBackupsPanel::update_scroll_layout() {
     }
     const wxSize client = scroll_->GetClientSize();
     const int avail_w = client.GetWidth();
-    const int gap_card = FromDIP(Theme::is_touch() ? 8 : 10);
-    const bool want_wide = (avail_w >= FromDIP(1100));
+    const int gap_card = Theme::px(this, Theme::is_touch() ? 8 : 10);
+    const bool want_wide = (avail_w >= Theme::px(this, 1100));
 
     if (!layout_initialized_ || want_wide != wide_layout_) {
         layout_initialized_ = true;
@@ -833,14 +833,14 @@ void BackofficeBackupsPanel::update_scroll_layout() {
             bottom_row_->SetOrientation(wide_layout_ ? wxHORIZONTAL : wxVERTICAL);
             if (list_backups_) {
                 list_backups_->SetMinSize(wxSize(
-                    FromDIP(220),
-                    FromDIP(wide_layout_ ? 70 : (Theme::is_touch() ? 240 : 190))
+                    Theme::px(this, 220),
+                    Theme::px(this, wide_layout_ ? 70 : (Theme::is_touch() ? 240 : 190))
                 ));
             }
             if (list_cleanup_) {
                 list_cleanup_->SetMinSize(wxSize(
-                    FromDIP(220),
-                    FromDIP(wide_layout_ ? 60 : (Theme::is_touch() ? 180 : 140))
+                    Theme::px(this, 220),
+                    Theme::px(this, wide_layout_ ? 60 : (Theme::is_touch() ? 180 : 140))
                 ));
             }
             if (wide_layout_) {
@@ -863,36 +863,36 @@ void BackofficeBackupsPanel::update_scroll_layout() {
             }
         }
         if (card_list_) {
-            card_list_->SetMinSize(wide_layout_ ? wxSize(FromDIP(260), -1) : wxDefaultSize);
+            card_list_->SetMinSize(wide_layout_ ? wxSize(Theme::px(this, 260), -1) : wxDefaultSize);
         }
         if (card_cleanup_) {
-            card_cleanup_->SetMinSize(wide_layout_ ? wxSize(FromDIP(260), -1) : wxDefaultSize);
+            card_cleanup_->SetMinSize(wide_layout_ ? wxSize(Theme::px(this, 260), -1) : wxDefaultSize);
         }
     }
 
-    if (avail_w > FromDIP(240)) {
-        const int wrap_w = std::max(FromDIP(200), avail_w - FromDIP(56));
-        const int half_wrap = std::max(FromDIP(180), (avail_w - gap_card) / 2 - FromDIP(44));
+    if (avail_w > Theme::px(this, 240)) {
+        const int wrap_w = std::max(Theme::px(this, 200), avail_w - Theme::px(this, 56));
+        const int half_wrap = std::max(Theme::px(this, 180), (avail_w - gap_card) / 2 - Theme::px(this, 44));
         const int top_wrap = wide_layout_ ? half_wrap : wrap_w;
         const int list_wrap = (wide_layout_ && card_cleanup_)
-            ? std::max(FromDIP(200), (avail_w * 11) / 21 - FromDIP(52))
+            ? std::max(Theme::px(this, 200), (avail_w * 11) / 21 - Theme::px(this, 52))
             : wrap_w;
         const int cleanup_wrap = wide_layout_
-            ? std::max(FromDIP(200), (avail_w * 10) / 21 - FromDIP(52))
+            ? std::max(Theme::px(this, 200), (avail_w * 10) / 21 - Theme::px(this, 52))
             : wrap_w;
         const int restore_wrap = can_manage_ ? half_wrap : wrap_w;
         if (lbl_feedback_ && pnl_feedback_ && pnl_feedback_->IsShown()) {
-            lbl_feedback_->SetMaxSize(wxSize(std::max(FromDIP(180), avail_w - FromDIP(40)), -1));
+            lbl_feedback_->SetMaxSize(wxSize(std::max(Theme::px(this, 180), avail_w - Theme::px(this, 40)), -1));
             pnl_feedback_->InvalidateBestSize();
             pnl_feedback_->Layout();
         }
         if (lbl_last_error_ && pnl_last_error_ && pnl_last_error_->IsShown()) {
-            set_wrapped_text(lbl_last_error_, last_error_text_, std::max(FromDIP(160), top_wrap - FromDIP(140)));
+            set_wrapped_text(lbl_last_error_, last_error_text_, std::max(Theme::px(this, 160), top_wrap - Theme::px(this, 140)));
             pnl_last_error_->InvalidateBestSize();
             pnl_last_error_->Layout();
         }
         if (lbl_auto_warning_ && pnl_auto_warning_ && pnl_auto_warning_->IsShown()) {
-            set_wrapped_text(lbl_auto_warning_, auto_warning_text_, std::max(FromDIP(160), top_wrap - FromDIP(140)));
+            set_wrapped_text(lbl_auto_warning_, auto_warning_text_, std::max(Theme::px(this, 160), top_wrap - Theme::px(this, 140)));
             pnl_auto_warning_->InvalidateBestSize();
             pnl_auto_warning_->Layout();
         }
@@ -900,7 +900,7 @@ void BackofficeBackupsPanel::update_scroll_layout() {
             set_wrapped_text(
                 lbl_auto_desc_,
                 wxT("Guarda una copia automática al cerrar el turno de caja."),
-                std::max(FromDIP(160), top_wrap - FromDIP(90))
+                std::max(Theme::px(this, 160), top_wrap - Theme::px(this, 90))
             );
         }
         if (lbl_secondary_desc_) {

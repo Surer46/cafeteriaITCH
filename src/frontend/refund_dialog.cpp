@@ -55,20 +55,20 @@ void RefundDialog::build_blocked_ui(const std::string& message) {
     auto* title = new wxStaticText(this, wxID_ANY, wxString::Format(wxT("Venta %s"), utf8(folio_)));
     title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    sizer->Add(title, 0, wxALL, FromDIP(16));
+    sizer->Add(title, 0, wxALL, Theme::px(this, 16));
 
     auto* text = new wxStaticText(this, wxID_ANY, utf8(message));
     text->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     text->SetForegroundColour(Theme::ColorError);
-    text->Wrap(FromDIP(400));
-    sizer->Add(text, 0, wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
+    text->Wrap(Theme::px(this, 400));
+    sizer->Add(text, 0, wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
 
     const int h = Theme::is_touch() ? 48 : 40;
     auto* btn = new wxButton(this, wxID_CANCEL, wxT("Cerrar"));
     Theme::style_button_secondary(btn, h);
     Theme::ensure_button_min_size(btn, 120, h);
-    sizer->Add(btn, 0, wxALIGN_RIGHT | wxLEFT | wxRIGHT | wxBOTTOM, FromDIP(16));
-    sizer->SetMinSize(FromDIP(wxSize(440, -1)));
+    sizer->Add(btn, 0, wxALIGN_RIGHT | wxLEFT | wxRIGHT | wxBOTTOM, Theme::px(this, 16));
+    sizer->SetMinSize(Theme::px(this, wxSize(440, -1)));
     SetSizerAndFit(sizer);
     Center();
 }
@@ -85,7 +85,7 @@ void RefundDialog::build_ui() {
     auto* title = new wxStaticText(this, wxID_ANY, wxString::Format(wxT("Reembolsar venta %s"), utf8(detail_.folio)));
     title->SetFont(Theme::get_font_title(wxFONTWEIGHT_BOLD));
     title->SetForegroundColour(Theme::ColorBrandDeep);
-    main->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    main->Add(title, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
 
     const char* method_name = detail_.payment_method == contracts::PaymentMethod::Efectivo ? "Efectivo"
                               : detail_.payment_method == contracts::PaymentMethod::Tarjeta ? "Tarjeta" : "Transferencia";
@@ -93,16 +93,16 @@ void RefundDialog::build_ui() {
         wxString::Format(wxT("%s · %s · Cobrado %s"), utf8(detail_.created_at), wxString::FromUTF8(method_name), money_text(detail_.charged_total)));
     info->SetFont(Theme::get_font_body());
     info->SetForegroundColour(Theme::ColorTextSecondary);
-    main->AddSpacer(FromDIP(4));
-    main->Add(info, 0, wxLEFT | wxRIGHT, FromDIP(16));
+    main->AddSpacer(Theme::px(this, 4));
+    main->Add(info, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     // Tabla de líneas: solo se desplaza en vertical; las columnas se reparten en el ancho disponible
     wrap_width_ = touch ? 520 : 640;
     scroll_ = new wxScrolledWindow(this, wxID_ANY, wxDefaultPosition, wxDefaultSize, wxVSCROLL | wxBORDER_NONE);
     scroll_->SetBackgroundColour(Theme::ColorSurface);
-    scroll_->SetScrollRate(0, FromDIP(8));
+    scroll_->SetScrollRate(0, Theme::px(this, 8));
     scroll_->ShowScrollbars(wxSHOW_SB_NEVER, wxSHOW_SB_DEFAULT);
-    auto* grid = new wxFlexGridSizer(4, FromDIP(8), FromDIP(10));
+    auto* grid = new wxFlexGridSizer(4, Theme::px(this, 8), Theme::px(this, 10));
     grid->AddGrowableCol(0, 1);
     auto head = [&](const wxString& text, int align) {
         auto* h = new wxStaticText(scroll_, wxID_ANY, text);
@@ -127,7 +127,7 @@ void RefundDialog::build_ui() {
 
         auto* name = new wxStaticText(scroll_, wxID_ANY, utf8(l.product_name), wxDefaultPosition, wxDefaultSize, wxST_ELLIPSIZE_END);
         name->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
-        name->SetMinSize(wxSize(FromDIP(110), -1));
+        name->SetMinSize(wxSize(Theme::px(this, 110), -1));
         // La casilla «Ya se preparó» va bajo el nombre del producto (misma fila): la tabla no crece en alto ni en ancho
         auto* name_box = new wxBoxSizer(wxVERTICAL);
         name_box->Add(name, 0, wxEXPAND);
@@ -142,16 +142,16 @@ void RefundDialog::build_ui() {
         auto* qty_row = new wxBoxSizer(wxHORIZONTAL);
         row.minus = new wxButton(scroll_, wxID_ANY, wxT("−"));
         Theme::style_button_secondary(row.minus, ctrl_h);
-        row.minus->SetMinSize(FromDIP(wxSize(step_w, ctrl_h)));
-        row.qty = new wxTextCtrl(scroll_, wxID_ANY, wxT("0"), wxDefaultPosition, FromDIP(wxSize(56, ctrl_h)), wxTE_CENTER,
+        row.minus->SetMinSize(Theme::px(this, wxSize(step_w, ctrl_h)));
+        row.qty = new wxTextCtrl(scroll_, wxID_ANY, wxT("0"), wxDefaultPosition, Theme::px(this, wxSize(56, ctrl_h)), wxTE_CENTER,
                                  wxTextValidator(wxFILTER_DIGITS));
         row.qty->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
-        row.qty->SetMinSize(FromDIP(wxSize(56, ctrl_h)));
+        row.qty->SetMinSize(Theme::px(this, wxSize(56, ctrl_h)));
         row.plus = new wxButton(scroll_, wxID_ANY, wxT("+"));
         Theme::style_button_secondary(row.plus, ctrl_h);
-        row.plus->SetMinSize(FromDIP(wxSize(step_w, ctrl_h)));
+        row.plus->SetMinSize(Theme::px(this, wxSize(step_w, ctrl_h)));
         qty_row->Add(row.minus, 0, wxALIGN_CENTER_VERTICAL);
-        qty_row->Add(row.qty, 0, wxLEFT | wxRIGHT | wxALIGN_CENTER_VERTICAL, FromDIP(4));
+        qty_row->Add(row.qty, 0, wxLEFT | wxRIGHT | wxALIGN_CENTER_VERTICAL, Theme::px(this, 4));
         qty_row->Add(row.plus, 0, wxALIGN_CENTER_VERTICAL);
         grid->Add(qty_row, 0, wxALIGN_CENTER_VERTICAL);
 
@@ -160,41 +160,41 @@ void RefundDialog::build_ui() {
             row.prepared = new wxCheckBox(scroll_, wxID_ANY, wxT("Ya se preparó"));
             row.prepared->SetFont(Theme::get_font_body());
             row.prepared->SetValue(true);   // por omisión: si se desmarca por error, el inventario subiría con ingredientes que ya no existen
-            row.prepared->SetMinSize(wxSize(-1, FromDIP(ctrl_h)));
-            name_box->Add(row.prepared, 0, wxTOP, FromDIP(2));
+            row.prepared->SetMinSize(wxSize(-1, Theme::px(this, ctrl_h)));
+            name_box->Add(row.prepared, 0, wxTOP, Theme::px(this, 2));
         }
         rows_.push_back(row);
     }
     auto* scroll_sizer = new wxBoxSizer(wxVERTICAL);
-    scroll_sizer->Add(grid, 1, wxEXPAND | wxALL, FromDIP(16));
+    scroll_sizer->Add(grid, 1, wxEXPAND | wxALL, Theme::px(this, 16));
     scroll_->SetSizer(scroll_sizer);
     // Filas visibles sin desplazar: pocas, para que el diálogo quepa en 960x600 (más líneas se desplazan en vertical)
     int content_h = 0;
     for (const auto& r : rows_) content_h += std::max(ctrl_h, r.has_prepared_parts ? 24 + ctrl_h : 0) + 8;
     const int budget_h = touch ? 120 : 190;   // alto lógico visible de las filas; el resto se desplaza
     const int visible_h = std::max(ctrl_h + 8, std::min(content_h, budget_h));
-    scroll_->SetMinSize(FromDIP(wxSize(wrap_width_, 24 + 16 + visible_h + 16)));
-    main->AddSpacer(FromDIP(8));
-    main->Add(scroll_, 1, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    scroll_->SetMinSize(Theme::px(this, wxSize(wrap_width_, 24 + 16 + visible_h + 16)));
+    main->AddSpacer(Theme::px(this, 8));
+    main->Add(scroll_, 1, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     if (any_prepared_parts) {
         auto* help = new wxStaticText(this, wxID_ANY,
             wxT("Marcada: queda como merma. Desmarcada: los ingredientes regresan al inventario."));
         help->SetFont(Theme::get_font_small());
         help->SetForegroundColour(Theme::ColorTextSecondary);
-        help->Wrap(FromDIP(wrap_width_));
-        main->AddSpacer(FromDIP(8));
-        main->Add(help, 0, wxLEFT | wxRIGHT, FromDIP(16));
+        help->Wrap(Theme::px(this, wrap_width_));
+        main->AddSpacer(Theme::px(this, 8));
+        main->Add(help, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
     }
 
     auto* lbl_reason = new wxStaticText(this, wxID_ANY, wxT("Motivo del reembolso (de 3 a 200 caracteres)"));
     lbl_reason->SetFont(Theme::get_font_body(wxFONTWEIGHT_MEDIUM));
     lbl_reason->SetForegroundColour(Theme::ColorTextSecondary);
-    main->AddSpacer(FromDIP(8));
-    main->Add(lbl_reason, 0, wxLEFT | wxRIGHT, FromDIP(16));
+    main->AddSpacer(Theme::px(this, 8));
+    main->Add(lbl_reason, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
     auto* reason_field = ui::make_text_field(this, txt_reason_, touch ? 48 : 36, -1, Theme::get_font_body());
-    main->AddSpacer(FromDIP(4));
-    main->Add(reason_field, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    main->AddSpacer(Theme::px(this, 4));
+    main->Add(reason_field, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     // Resumen: el importe lo calcula el servicio
     auto* summary = new CardPanel(this);
@@ -203,26 +203,26 @@ void RefundDialog::build_ui() {
     lbl_amount_ = new wxStaticText(summary, wxID_ANY, wxT("Importe a devolver: $0.00"));
     lbl_amount_->SetFont(Theme::get_font_subtitle(wxFONTWEIGHT_BOLD));
     lbl_amount_->SetForegroundColour(Theme::ColorSuccess);
-    sum_sizer->Add(lbl_amount_, 0, wxLEFT | wxRIGHT | wxTOP, FromDIP(16));
+    sum_sizer->Add(lbl_amount_, 0, wxLEFT | wxRIGHT | wxTOP, Theme::px(this, 16));
     lbl_method_ = new wxStaticText(summary, wxID_ANY, wxEmptyString);
     lbl_method_->SetFont(Theme::get_font_body());
     lbl_method_->SetForegroundColour(Theme::ColorText);
-    sum_sizer->AddSpacer(FromDIP(6));
-    sum_sizer->Add(lbl_method_, 0, wxLEFT | wxRIGHT, FromDIP(16));
+    sum_sizer->AddSpacer(Theme::px(this, 6));
+    sum_sizer->Add(lbl_method_, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
     lbl_surcharge_note_ = new wxStaticText(summary, wxID_ANY, wxEmptyString);
     lbl_surcharge_note_->SetFont(Theme::get_font_body());
     lbl_surcharge_note_->SetForegroundColour(Theme::ColorTextSecondary);
-    sum_sizer->AddSpacer(FromDIP(6));
-    sum_sizer->Add(lbl_surcharge_note_, 0, wxLEFT | wxRIGHT, FromDIP(16));
+    sum_sizer->AddSpacer(Theme::px(this, 6));
+    sum_sizer->Add(lbl_surcharge_note_, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
     lbl_error_ = new wxStaticText(summary, wxID_ANY, wxEmptyString);
     lbl_error_->SetFont(Theme::get_font_body(wxFONTWEIGHT_BOLD));
     lbl_error_->SetForegroundColour(Theme::ColorError);
-    sum_sizer->AddSpacer(FromDIP(6));
-    sum_sizer->Add(lbl_error_, 0, wxLEFT | wxRIGHT, FromDIP(16));
-    sum_sizer->AddSpacer(FromDIP(16));
+    sum_sizer->AddSpacer(Theme::px(this, 6));
+    sum_sizer->Add(lbl_error_, 0, wxLEFT | wxRIGHT, Theme::px(this, 16));
+    sum_sizer->AddSpacer(Theme::px(this, 16));
     summary->SetSizer(sum_sizer);
-    main->AddSpacer(FromDIP(8));
-    main->Add(summary, 0, wxEXPAND | wxLEFT | wxRIGHT, FromDIP(16));
+    main->AddSpacer(Theme::px(this, 8));
+    main->Add(summary, 0, wxEXPAND | wxLEFT | wxRIGHT, Theme::px(this, 16));
 
     auto* btn_row = new wxBoxSizer(wxHORIZONTAL);
     auto* btn_cancel = new wxButton(this, wxID_CANCEL, wxT("Cancelar"));
@@ -231,14 +231,14 @@ void RefundDialog::build_ui() {
     btn_confirm_ = new wxButton(this, wxID_ANY, wxT("Reembolsar"));
     Theme::style_button_primary(btn_confirm_, btn_h);
     Theme::ensure_button_min_size(btn_confirm_, 170, btn_h);
-    btn_row->Add(btn_cancel, 0, wxRIGHT, FromDIP(12));
+    btn_row->Add(btn_cancel, 0, wxRIGHT, Theme::px(this, 12));
     btn_row->Add(btn_confirm_, 1);
-    main->Add(btn_row, 0, wxEXPAND | wxALL, FromDIP(16));
+    main->Add(btn_row, 0, wxEXPAND | wxALL, Theme::px(this, 16));
 
     if (touch) {
         outer->Add(main, 1, wxEXPAND);
         keypad_ = new ui::NumericKeypad(this, false, true);
-        outer->Add(keypad_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, FromDIP(16));
+        outer->Add(keypad_, 0, wxALIGN_CENTER_VERTICAL | wxRIGHT | wxTOP | wxBOTTOM, Theme::px(this, 16));
     } else {
         outer->Add(main, 1, wxEXPAND);
     }
@@ -248,7 +248,7 @@ void RefundDialog::build_ui() {
     const int disp = wxDisplay::GetFromWindow(this);
     wxRect area = wxDisplay(disp == wxNOT_FOUND ? 0 : disp).GetClientArea();
     wxSize sz = GetSize();
-    const int max_w = area.width - FromDIP(24), max_h = area.height - FromDIP(24);
+    const int max_w = area.width - Theme::px(this, 24), max_h = area.height - Theme::px(this, 24);
     if (sz.x > max_w || sz.y > max_h) {
         SetSize(wxSize(std::min(sz.x, max_w), std::min(sz.y, max_h)));
         Layout();
@@ -307,7 +307,7 @@ contracts::RefundRequestDto RefundDialog::build_request() const {
 
 void RefundDialog::show_error(const wxString& text) {
     lbl_error_->SetLabel(text);
-    lbl_error_->Wrap(FromDIP(wrap_width_ - 40));
+    lbl_error_->Wrap(Theme::px(this, wrap_width_ - 40));
     Layout();
 }
 
