@@ -26,7 +26,7 @@ function ConvertFrom-HexLower([string]$Hex) {
 function New-ParDeClavesActualizacion {
     $p = New-Object System.Security.Cryptography.CngKeyCreationParameters
     $p.ExportPolicy = [System.Security.Cryptography.CngExportPolicies]::AllowPlaintextExport
-    $key = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::ECDsaP256, $null, $p)
+    $key = [System.Security.Cryptography.CngKey]::Create([System.Security.Cryptography.CngAlgorithm]::ECDsaP256, [NullString]::Value, $p)
     try {
         $priv = $key.Export([System.Security.Cryptography.CngKeyBlobFormat]::EccPrivateBlob)
         $pub = $key.Export([System.Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)

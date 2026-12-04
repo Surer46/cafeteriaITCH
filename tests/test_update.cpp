@@ -391,9 +391,9 @@ static void test_signature_and_keys() {
     TEST_CHECK(parse_public_key_hex(hex_of(std::vector<std::uint8_t>(k1.pub.begin(), k1.pub.end())), parsed) && parsed == k1.pub, "Clave hexadecimal");
     TEST_CHECK(!parse_public_key_hex("", parsed) && !parse_public_key_hex(std::string(127, 'a'), parsed) &&
                    !parse_public_key_hex(std::string(128, 'z'), parsed), "Claves mal escritas");
-    // Las ranuras incrustadas están vacías por omisión: nada configurado = ninguna clave de confianza.
-    TEST_CHECK(configured_update_keys().empty() || !env_get("CAFETERIA_UPDATE_TEST_SOURCE").empty(),
-               "Sin configurar: ninguna clave incrustada");
+    // Ranuras incrustadas: como mucho dos claves válidas (las vacías no cuentan); la de prueba solo con la variable.
+    TEST_CHECK(configured_update_keys().size() <= (env_get("CAFETERIA_UPDATE_TEST_SOURCE").empty() ? 2u : 3u),
+               "Como mucho dos claves incrustadas");
 }
 
 static void test_installer_extension_rules() {
@@ -1295,9 +1295,15 @@ static void test_hooks_or_their_absence() {
     }
     // Sin la variable no hay clave de prueba incrustada en uso.
     _putenv_s("CAFETERIA_UPDATE_TEST_SOURCE", "");
-    TEST_CHECK(configured_update_keys().empty(), "Sin la variable, la ranura de prueba no cuenta");
+    const auto embedded_keys = configured_update_keys();
+    TEST_CHECK(embedded_keys.size() <= 2, "Sin la variable, la ranura de prueba no cuenta");
     _putenv_s("CAFETERIA_UPDATE_TEST_SOURCE", source.u8string().c_str());
-    TEST_CHECK(configured_update_keys().size() == 1, "Con la variable, entra la clave pública de prueba");
+    {
+        const auto with_test = configured_update_keys();
+        TEST_CHECK(with_test.size() == embedded_keys.size() + 1 &&
+                       std::equal(embedded_keys.begin(), embedded_keys.end(), with_test.begin()),
+                   "Con la variable, entra la clave pública de prueba");
+    }
 
     UEnv env("ganchos", configured_update_keys());
     env.http = nullptr;  // el servicio usará el cliente por omisión: la fuente local
@@ -1378,8 +1384,10 @@ static void test_hooks_or_their_absence() {
 #else
     std::cout << "[TEST] B11: en esta compilación NO existen los ganchos de prueba de actualizaciones..." << std::endl;
     // Aunque la variable exista, no se activa ninguna fuente local ni clave de prueba.
+    _putenv_s("CAFETERIA_UPDATE_TEST_SOURCE", "");
+    const auto embedded_keys = configured_update_keys();
     _putenv_s("CAFETERIA_UPDATE_TEST_SOURCE", g_root.u8string().c_str());
-    TEST_CHECK(configured_update_keys().empty(), "Sin ganchos: la variable de prueba no añade ninguna clave");
+    TEST_CHECK(configured_update_keys() == embedded_keys, "Sin ganchos: la variable de prueba no añade ninguna clave");
     _putenv_s("CAFETERIA_UPDATE_TEST_SOURCE", "");
     const auto client = make_default_update_http_client();
     TEST_CHECK(client != nullptr, "El cliente por omisión es el real");
